@@ -103,6 +103,10 @@ export interface PopupSettings extends HideSettings {
   // Ear Protection setting (Issue #6)
   volumeBalancerEnabled: boolean;
 
+  // Volume Booster settings
+  volumeBoosterEnabled: boolean;
+  volumeBoosterLevel: number; // Percentage: 100 to 500
+
   // Extension state
   extensionEnabled: boolean;
   themeMode: ThemeMode;
@@ -183,6 +187,9 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   skipSilenceLowCpu: false,
 
   volumeBalancerEnabled: false,
+
+  volumeBoosterEnabled: false,
+  volumeBoosterLevel: 150,
 
   extensionEnabled: true,
   themeMode: 'dark',

@@ -7,6 +7,7 @@ import {
 import { ContentState, HideSettings, StateChangeListener, ThemeMode, VideoQuality } from './types';
 import { resolveSafeSpeedShortcuts, sanitizeSpeedShortcut } from '../shared/shortcuts';
 import { clamp, sanitizeSnapPoints } from '../shared/utils';
+import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../shared/audio';
 
 export { DEFAULT_HIDE_SETTINGS, sanitizeSnapPoints };
 
@@ -188,6 +189,9 @@ const CUSTOM_KEY_APPLIERS: Record<string, (raw: unknown) => void> = {
   },
   skipSilenceMinDuration: (raw) => {
     state.skipSilenceMinDuration = parseFloatWithFallback(raw, 0.5);
+  },
+  volumeBoosterLevel: (raw) => {
+    state.volumeBoosterLevel = sanitizeVolumeBoosterLevel(raw, VOLUME_BOOSTER_DEFAULT);
   },
   themeMode: (raw) => {
     state.themeMode = (raw as ThemeMode) || 'dark';
