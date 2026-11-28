@@ -5,6 +5,7 @@ import {
   redirectToNativePdfIfOnNotesPage,
 } from '../../../shared/pdf';
 import { state } from '../../state';
+import { dispatchToBridge } from '../bridge-messenger';
 
 let isRequestListenerBound = false;
 
@@ -21,15 +22,7 @@ function clearLegacyLocalStorageFlag(): void {
 }
 
 function dispatchNativePdfState(enabled: boolean): void {
-  try {
-    window.dispatchEvent(
-      new CustomEvent(PW_NATIVE_PDF_EVENT, {
-        detail: { enabled },
-      }),
-    );
-  } catch {
-    // Ignored
-  }
+  dispatchToBridge(PW_NATIVE_PDF_EVENT, { enabled });
 }
 
 function ensureBridgeRequestListener(): void {

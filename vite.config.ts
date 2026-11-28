@@ -116,15 +116,10 @@ function copyExtensionAssetsPlugin(): Plugin {
             targetManifest.background.scripts = [targetManifest.background.service_worker];
             delete targetManifest.background.service_worker;
           }
-          // Filter out world: MAIN for older Firefox engine compatibility
-          if (Array.isArray(targetManifest.content_scripts)) {
-            targetManifest.content_scripts = targetManifest.content_scripts.filter(
-              (cs: any) => cs.world !== 'MAIN'
-            );
-          }
           targetManifest.browser_specific_settings = {
             gecko: {
               id: 'pw-control@visha.dev',
+              strict_min_version: '128.0',
               data_collection_permissions: { required: ['none'] },
             },
           };

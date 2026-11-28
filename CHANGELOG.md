@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Native Browser PDF Viewer**: Added an opt-in toggle under Focus → Smart Lecture Tools to open Class Notes and DPP PDFs directly in your browser's built-in PDF viewer for faster, lag-free reading (contributed by [@MAYANK-MAHAUR](https://github.com/MAYANK-MAHAUR) in [#64](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/64)).
 
+### Fixed
+
+- **Constant Video Quality on Firefox**: Fixed cross-world event security blocking and late helper loading so Constant Video Quality (along with background poll blocking and PDF viewer sync) works reliably on Firefox 128+ while keeping Chrome and Edge behavior unchanged.
+
 ### Removed
 
 - **Player Quality Widget**: Completely removed the on-screen video quality widget from the video player and replaced the popup's "Hide Quality Widget" toggle with a "Removed" notice showing the explanation on hover (video quality continues to be applied automatically in the background).

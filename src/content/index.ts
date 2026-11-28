@@ -65,8 +65,10 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     applySpeedToActiveVideo();
     syncAutoHide();
     syncTimelineSlideActions();
-    syncConstantQuality(currentState.constantVideoQuality);
-    if (currentState.constantVideoQuality) {
+    const effectiveConstantQuality =
+      currentState.extensionEnabled && currentState.constantVideoQuality;
+    syncConstantQuality(effectiveConstantQuality);
+    if (effectiveConstantQuality) {
       applyQuality(currentState.preferredQuality);
     }
     const initVid = getActiveVideo();
@@ -100,6 +102,13 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       injectInstantHideButton();
       syncVolumeBalancer();
       syncNativePdfViewer();
+      syncPollSuppressionClass();
+      const effectiveConstantQuality =
+        currentState.extensionEnabled && currentState.constantVideoQuality;
+      syncConstantQuality(effectiveConstantQuality);
+      if (effectiveConstantQuality) {
+        applyQuality(currentState.preferredQuality);
+      }
       focusChanged = true;
     }
 

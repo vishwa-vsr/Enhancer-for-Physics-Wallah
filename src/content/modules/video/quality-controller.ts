@@ -1,6 +1,6 @@
 import { state, safeSetSettings } from '../../state';
 import { VideoQuality } from '../../types';
-import { updateQualityHUD } from '../ui/quality-hud';
+import { dispatchToBridge, PWC_REQUEST_BRIDGE_STATE_EVENT } from '../bridge-messenger';
 
 let currentQuality: VideoQuality = '720p';
 let availableQualities: number[] = [720, 480, 360, 240];
@@ -14,36 +14,57 @@ export function getAvailableQualities(): number[] {
   return availableQualities;
 }
 
+function syncBridgeQualityState(): void {
+  const active = Boolean(state.extensionEnabled && state.constantVideoQuality);
+  syncConstantQuality(active);
+  if (active) {
+    applyQuality(state.preferredQuality);
+  }
+}
+
 export function initQualityController(): void {
   if (isListening) return;
   isListening = true;
 
   // Listen for state broadcasts from engine-bridge running in MAIN world
   window.addEventListener('PWC_QUALITY_STATE', ((e: CustomEvent) => {
-    if (e.detail) {
-      if (e.detail.currentQuality) {
-        currentQuality = e.detail.currentQuality;
+    try {
+      if (e.detail) {
+        if (e.detail.currentQuality) {
+          currentQuality = String(e.detail.currentQuality) as VideoQuality;
+        }
+        const rawQualities = e.detail.availableQualities;
+        if (rawQualities && typeof rawQualities.length === 'number' && rawQualities.length > 0) {
+          availableQualities = Array.from(rawQualities as ArrayLike<number>).filter(
+            (n) => typeof n === 'number' && !isNaN(n),
+          );
+        }
       }
-      if (Array.isArray(e.detail.availableQualities) && e.detail.availableQualities.length > 0) {
-        availableQualities = e.detail.availableQualities;
-      }
-      updateQualityHUD();
+    } catch {
+      // Ignore cross-world property read errors
     }
   }) as EventListener);
 
+  // If the bridge boots asynchronously after content.js (e.g. fallback injection), replay settings
+  window.addEventListener(PWC_REQUEST_BRIDGE_STATE_EVENT, () => {
+    syncBridgeQualityState();
+  });
+
   // Request current state from bridge
-  window.dispatchEvent(new CustomEvent('PWC_REQUEST_QUALITY'));
+  dispatchToBridge('PWC_REQUEST_QUALITY');
 
   // Ensure bridge script is injected if not already running via manifest world: MAIN
   ensureBridgeInjected();
 }
 
-// Fallback dynamic injection in case browser doesn't support world: MAIN or blocked
-export function ensureBridgeInjected(): void {
+function injectBridgeScriptTag(): void {
   if (document.documentElement?.dataset?.pwcBridgeLoaded === '1') return;
 
   const SCRIPT_ID = 'pwc-engine-bridge-script';
   if (document.getElementById(SCRIPT_ID)) return;
+
+  const parent = document.head || document.documentElement;
+  if (!parent) return;
 
   try {
     if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
@@ -53,15 +74,28 @@ export function ensureBridgeInjected(): void {
       script.addEventListener(
         'load',
         () => {
-          window.dispatchEvent(new CustomEvent('PWC_REQUEST_QUALITY'));
+          syncBridgeQualityState();
+          dispatchToBridge('PWC_REQUEST_QUALITY');
         },
         { once: true },
       );
-      (document.head || document.documentElement)?.appendChild(script);
+      parent.appendChild(script);
     }
   } catch (_e) {
     // Suppress if runtime unavailable
   }
+}
+
+// Fallback dynamic injection in case browser doesn't support world: MAIN or blocked
+export function ensureBridgeInjected(): void {
+  if (document.documentElement?.dataset?.pwcBridgeLoaded === '1') return;
+
+  if (document.head || document.documentElement) {
+    injectBridgeScriptTag();
+    return;
+  }
+
+  document.addEventListener('DOMContentLoaded', injectBridgeScriptTag, { once: true });
 }
 
 // Sync constant quality state to localStorage and notify bridge
@@ -72,13 +106,7 @@ export function syncConstantQuality(enabled: boolean): void {
     // Ignored: localStorage not writable
   }
 
-  window.dispatchEvent(
-    new CustomEvent('PWC_SET_CONSTANT_QUALITY_ENABLED', {
-      detail: { enabled },
-    }),
-  );
-
-  updateQualityHUD();
+  dispatchToBridge('PWC_SET_CONSTANT_QUALITY_ENABLED', { enabled });
 }
 
 // Apply quality to player via engine bridge
@@ -86,13 +114,8 @@ export function applyQuality(quality: VideoQuality): void {
   if (!state.extensionEnabled || !state.constantVideoQuality) return;
   const target = quality || state.preferredQuality || '720p';
   currentQuality = target;
-  updateQualityHUD();
 
-  window.dispatchEvent(
-    new CustomEvent('PWC_SET_QUALITY', {
-      detail: { quality: target },
-    }),
-  );
+  dispatchToBridge('PWC_SET_QUALITY', { quality: target });
 }
 
 // Save user preferred quality setting and apply it immediately

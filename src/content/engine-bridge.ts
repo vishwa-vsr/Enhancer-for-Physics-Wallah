@@ -822,6 +822,7 @@ import {
   // Request current state in case the bridge loaded asynchronously after content.js (e.g. Firefox)
   try {
     window.dispatchEvent(new CustomEvent(PW_NATIVE_PDF_REQUEST_EVENT));
+    window.dispatchEvent(new CustomEvent('PWC_REQUEST_BRIDGE_STATE'));
   } catch {
     // Ignored
   }

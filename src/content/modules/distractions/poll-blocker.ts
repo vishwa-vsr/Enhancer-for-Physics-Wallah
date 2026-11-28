@@ -2,6 +2,7 @@ import { state } from '../../state';
 import { getActiveVideo } from '../video/detector';
 import { isLiveVideo } from '../ui/finish-time';
 import { isUserTyping } from '../shortcuts/keyboard';
+import { dispatchToBridge, PWC_REQUEST_BRIDGE_STATE_EVENT } from '../bridge-messenger';
 import {
   POLL_CLOSE_CANDIDATE_SELECTOR,
   findGenuinePollCloseButton,
@@ -96,15 +97,7 @@ export function syncPollSuppressionClass(): void {
   }
 
   // Sync state to Main World Engine Bridge (Path A)
-  try {
-    window.dispatchEvent(
-      new CustomEvent('PWC_SET_BLOCK_RECORDED_POLLS', {
-        detail: { enabled: shouldSuppress },
-      }),
-    );
-  } catch {
-    // Ignore
-  }
+  dispatchToBridge('PWC_SET_BLOCK_RECORDED_POLLS', { enabled: shouldSuppress });
 }
 
 function hasElementMutation(mutations: MutationRecord[]): boolean {
@@ -180,6 +173,13 @@ export function clearPollSuppressionNow(): void {
 export function initPollBlocker(): void {
   if (blockerInitialized || typeof window === 'undefined') return;
   blockerInitialized = true;
+
+  // Replay current poll suppression state if the MAIN-world bridge loads late
+  window.addEventListener(PWC_REQUEST_BRIDGE_STATE_EVENT, () => {
+    if (lastSyncedPollSuppression !== null) {
+      dispatchToBridge('PWC_SET_BLOCK_RECORDED_POLLS', { enabled: lastSyncedPollSuppression });
+    }
+  });
 
   // Track explicit student manual clicks on the poll trigger icon vs close button
   window.addEventListener(
