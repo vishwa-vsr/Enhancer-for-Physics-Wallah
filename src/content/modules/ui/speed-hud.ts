@@ -151,6 +151,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
   let mouseLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   let wheelDeltaAccumulator = 0;
   let wheelResetTimer: ReturnType<typeof setTimeout> | null = null;
+  let activeDragCleanup: (() => void) | null = null;
 
   const releaseSliderFocus = () => {
     if (activeDraggingSlider === slider) return;
@@ -160,6 +161,10 @@ export function setupUIEventListeners(container: HTMLElement): void {
   };
 
   const onSliderInteractionEnd = () => {
+    if (activeDragCleanup) {
+      activeDragCleanup();
+      return;
+    }
     if (activeDraggingSlider === slider) {
       activeDraggingSlider = null;
     }
@@ -262,16 +267,23 @@ export function setupUIEventListeners(container: HTMLElement): void {
     if (container.classList.contains('pwc-speed-editing')) {
       saveAndCloseEditing(false);
     }
+    if (activeDragCleanup) return;
     const cleanup = () => {
+      activeDragCleanup = null;
       window.removeEventListener('pointerup', cleanup, true);
+      window.removeEventListener('pointercancel', cleanup, true);
       window.removeEventListener('mouseup', cleanup, true);
       window.removeEventListener('touchend', cleanup, true);
+      window.removeEventListener('touchcancel', cleanup, true);
       window.removeEventListener('blur', cleanup);
       onSliderInteractionEnd();
     };
+    activeDragCleanup = cleanup;
     window.addEventListener('pointerup', cleanup, true);
+    window.addEventListener('pointercancel', cleanup, true);
     window.addEventListener('mouseup', cleanup, true);
     window.addEventListener('touchend', cleanup, true);
+    window.addEventListener('touchcancel', cleanup, true);
     window.addEventListener('blur', cleanup);
   };
 

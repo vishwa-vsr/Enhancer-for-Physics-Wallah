@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Constant Video Quality on Firefox**: Fixed cross-world event security blocking and late helper loading so Constant Video Quality (along with background poll blocking and PDF viewer sync) works reliably on Firefox 128+ while keeping Chrome and Edge behavior unchanged.
 - **Lecture Finish Time Cutoff**: Reclaimed unused spacer width in the player footer bar so the finish time (`Ends at ...`) no longer gets clipped when native player icons (Ask AI, Comments, Doubts, etc.) are visible, and prevented mid-word text clipping on narrow windows.
-- **Speed Slider Drag & Scroll Accuracy (Firefox & Chrome)**: Fixed speed slider dragging failing in Firefox, stopped background storage echoes and intermediate rate events from making scroll speed adjustments bounce backwards, and prevented hover collapse while dragging.
+- **Speed Slider Drag & Scroll Accuracy (Firefox & Chrome) ([#66](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/66))**: Fixed speed slider dragging failing in Firefox, stopped background storage echoes and intermediate rate events from making scroll speed adjustments bounce backwards, and prevented hover collapse while dragging.
 - **Popup Snap Points Backspace Editing**: Fixed the `Pt 1`–`Pt 4` speed snap-point inputs in the Playback tab so Backspace clears digits cleanly without jumping or re-sorting mid-typing, saving and sorting once you press `Enter` or click outside.
 
 ### Removed

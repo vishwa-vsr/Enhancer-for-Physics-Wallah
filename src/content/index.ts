@@ -7,7 +7,7 @@ import {
 import {
   initQualityController,
   applyQuality,
-  syncConstantQuality,
+  syncBridgeQualityState,
 } from './modules/video/quality-controller';
 import {
   applySettingsHTML,
@@ -65,12 +65,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     applySpeedToActiveVideo();
     syncAutoHide();
     syncTimelineSlideActions();
-    const effectiveConstantQuality =
-      currentState.extensionEnabled && currentState.constantVideoQuality;
-    syncConstantQuality(effectiveConstantQuality);
-    if (effectiveConstantQuality) {
-      applyQuality(currentState.preferredQuality);
-    }
+    syncBridgeQualityState();
     const initVid = getActiveVideo();
     if (
       ((currentState.skipSilenceEnabled && currentState.skipSilenceActive) ||
@@ -103,12 +98,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncVolumeBalancer();
       syncNativePdfViewer();
       syncPollSuppressionClass();
-      const effectiveConstantQuality =
-        currentState.extensionEnabled && currentState.constantVideoQuality;
-      syncConstantQuality(effectiveConstantQuality);
-      if (effectiveConstantQuality) {
-        applyQuality(currentState.preferredQuality);
-      }
+      syncBridgeQualityState();
       focusChanged = true;
     }
 
@@ -234,15 +224,12 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     }
 
     if (changedKeys.includes('constantVideoQuality')) {
-      syncConstantQuality(currentState.constantVideoQuality);
-      if (currentState.constantVideoQuality) {
-        applyQuality(currentState.preferredQuality);
-      }
+      syncBridgeQualityState();
       focusChanged = true;
     }
 
     if (changedKeys.includes('preferredQuality')) {
-      if (currentState.constantVideoQuality) {
+      if (currentState.extensionEnabled && currentState.constantVideoQuality) {
         applyQuality(currentState.preferredQuality);
       }
     }

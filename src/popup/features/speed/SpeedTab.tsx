@@ -352,7 +352,10 @@ export function SpeedTab() {
                         editingSnapIndexRef.current = i;
                       }}
                       onInput={(e) => handleSnapInput(i, (e.target as HTMLInputElement).value)}
-                      onBlur={() => commitSnapDraft(i)}
+                      onBlur={() => {
+                        if (editingSnapIndexRef.current !== i) return;
+                        commitSnapDraft(i);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.isComposing) {
                           e.preventDefault();

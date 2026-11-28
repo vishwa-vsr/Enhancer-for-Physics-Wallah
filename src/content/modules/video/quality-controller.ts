@@ -14,7 +14,7 @@ export function getAvailableQualities(): number[] {
   return availableQualities;
 }
 
-function syncBridgeQualityState(): void {
+export function syncBridgeQualityState(): void {
   const active = Boolean(state.extensionEnabled && state.constantVideoQuality);
   syncConstantQuality(active);
   if (active) {

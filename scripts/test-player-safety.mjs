@@ -249,6 +249,13 @@ const featureDom = new JSDOM(featureHtml, {
 const fWin = featureDom.window;
 fWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
 fWin.HTMLMediaElement.prototype.pause = () => {};
+let featureOnChangedListener = null;
+const dispatchedBridgeEvents = [];
+for (const evtName of ['PWC_SET_CONSTANT_QUALITY_ENABLED', 'PWC_SET_QUALITY']) {
+  fWin.addEventListener(evtName, (e) => {
+    dispatchedBridgeEvents.push({ type: evtName, detail: e.detail });
+  });
+}
 fWin.chrome = {
   runtime: { id: 'feature-test-id', getURL: (p) => p },
   storage: {
@@ -268,7 +275,11 @@ fWin.chrome = {
       },
       set: (obj, cb) => cb && cb(),
     },
-    onChanged: { addListener: () => {} },
+    onChanged: {
+      addListener: (fn) => {
+        featureOnChangedListener = fn;
+      },
+    },
   },
 };
 
@@ -361,6 +372,63 @@ if (Math.abs(fVideo.playbackRate - 1.1) > 0.01) {
 }
 
 console.log('PASS: Timeline/time hiding and speed wheel regression tests passed.');
+
+// Quality guard when extensionEnabled is false + slider pointercancel recovery
+if (!featureOnChangedListener) {
+  console.error('FAIL: storage.onChanged listener was not registered in featureDom!');
+  process.exit(1);
+}
+featureOnChangedListener({ extensionEnabled: { newValue: false } }, 'local');
+dispatchedBridgeEvents.length = 0;
+featureOnChangedListener({ constantVideoQuality: { newValue: true } }, 'local');
+featureOnChangedListener({ preferredQuality: { newValue: '480p' } }, 'local');
+const leakedQualityEnable = dispatchedBridgeEvents.some(
+  (e) =>
+    (e.type === 'PWC_SET_CONSTANT_QUALITY_ENABLED' && e.detail?.enabled === true) ||
+    e.type === 'PWC_SET_QUALITY',
+);
+if (leakedQualityEnable) {
+  console.error(
+    'FAIL: Constant quality activated while extensionEnabled was false!',
+    dispatchedBridgeEvents,
+  );
+  process.exit(1);
+}
+
+featureOnChangedListener({ extensionEnabled: { newValue: true } }, 'local');
+const enabledAfterToggle = dispatchedBridgeEvents.some(
+  (e) => e.type === 'PWC_SET_CONSTANT_QUALITY_ENABLED' && e.detail?.enabled === true,
+);
+const appliedPreferredAfterToggle = dispatchedBridgeEvents.some(
+  (e) => e.type === 'PWC_SET_QUALITY' && e.detail?.quality === '480p',
+);
+if (!enabledAfterToggle || !appliedPreferredAfterToggle) {
+  console.error(
+    'FAIL: Constant quality did not re-sync when extensionEnabled flipped back to true!',
+    dispatchedBridgeEvents,
+  );
+  process.exit(1);
+}
+
+const fSlider = speedContainer.querySelector('.pwc-speed-slider');
+if (!fSlider) {
+  console.error('FAIL: .pwc-speed-slider missing inside #pwc-speed-control!');
+  process.exit(1);
+}
+fSlider.dispatchEvent(new fWin.Event('pointerdown', { bubbles: true }));
+fSlider.dispatchEvent(new fWin.Event('mousedown', { bubbles: true }));
+fSlider.value = '500';
+featureOnChangedListener({ preferredSpeed: { newValue: 1.8 } }, 'local');
+if (fSlider.value !== '500') {
+  console.error(`FAIL: Active drag slider value was overwritten mid-drag (${fSlider.value})!`);
+  process.exit(1);
+}
+fWin.dispatchEvent(new fWin.Event('pointercancel'));
+if (fSlider.value !== '533') {
+  console.error(`FAIL: pointercancel did not unlock and sync slider value (got ${fSlider.value})!`);
+  process.exit(1);
+}
+console.log('PASS: Extension-off quality guard and slider pointercancel recovery tests passed.');
 
 // ============================================================================
 // Layer 4: Regression Checks for Native PDF Viewer Safety & Scoping
@@ -495,4 +563,143 @@ if (
 }
 
 console.log('PASS: Native PDF viewer safety and notes-only isolation tests passed.');
+
+// ============================================================================
+// Layer 5: Popup SpeedTab Snap-Point Escape/Enter Regression Checks
+// ============================================================================
+console.log('[Test 5/5] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
+
+const cssModuleStubPlugin = {
+  name: 'css-module-stub',
+  setup(build) {
+    build.onResolve({ filter: /\.module\.css$/ }, (args) => ({
+      path: args.path,
+      namespace: 'css-stub',
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'css-stub' }, () => ({
+      contents: 'export default new Proxy({}, { get: (_, prop) => String(prop) });',
+      loader: 'js',
+    }));
+  },
+};
+
+const speedTabBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { h, render } from 'preact';
+      import { SpeedTab } from './src/popup/features/speed/SpeedTab';
+      export { h, render, SpeedTab };
+    `,
+    resolveDir: rootDir,
+    loader: 'tsx',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  plugins: [cssModuleStubPlugin],
+});
+
+const popupDom = new JSDOM('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+  url: 'https://example.invalid/popup.html',
+  runScripts: 'dangerously',
+});
+const pWin = popupDom.window;
+const pDoc = pWin.document;
+const popupStorageSets = [];
+
+const prevWindow = globalThis.window;
+const prevDocument = globalThis.document;
+const prevHTMLElement = globalThis.HTMLElement;
+const prevHTMLInputElement = globalThis.HTMLInputElement;
+const prevChrome = globalThis.chrome;
+
+globalThis.window = pWin;
+globalThis.document = pDoc;
+globalThis.HTMLElement = pWin.HTMLElement;
+globalThis.HTMLInputElement = pWin.HTMLInputElement;
+globalThis.chrome = {
+  runtime: { id: 'popup-test-id' },
+  storage: {
+    local: {
+      get: (_keys, cb) => cb({ snapPoints: [1.0, 1.5, 2.0, 2.5], preferredSpeed: 1.0 }),
+      set: (obj, cb) => {
+        popupStorageSets.push(obj);
+        if (cb) cb();
+      },
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+try {
+  const speedTabMod = { exports: {} };
+  new Function('exports', 'module', speedTabBuild.outputFiles[0].text)(
+    speedTabMod.exports,
+    speedTabMod,
+  );
+  const { h, render, SpeedTab } = speedTabMod.exports;
+  const mount = pDoc.getElementById('app');
+  render(h(SpeedTab, null), mount);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const pt1Input = mount.querySelector('input[aria-label="Snap point 1 speed"]');
+  if (!pt1Input) {
+    console.error('FAIL: Snap point 1 input not rendered in SpeedTab!');
+    process.exit(1);
+  }
+
+  // Pressing Escape must cancel edit without committing stale draft on synchronous blur
+  pt1Input.focus();
+  pt1Input.dispatchEvent(new pWin.FocusEvent('focus', { bubbles: true }));
+  pt1Input.value = '3.3';
+  pt1Input.dispatchEvent(new pWin.Event('input', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  pt1Input.dispatchEvent(
+    new pWin.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const snapSavesAfterEscape = popupStorageSets.filter((s) => 'snapPoints' in s);
+  if (snapSavesAfterEscape.length !== 0 || pt1Input.value !== '1.0') {
+    console.error('FAIL: Escape in snap point input committed stale draft or failed to revert!', {
+      snapSavesAfterEscape,
+      value: pt1Input.value,
+    });
+    process.exit(1);
+  }
+
+  // Pressing Enter must save once (not twice via onBlur)
+  pt1Input.focus();
+  pt1Input.dispatchEvent(new pWin.FocusEvent('focus', { bubbles: true }));
+  pt1Input.value = '2.2';
+  pt1Input.dispatchEvent(new pWin.Event('input', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  pt1Input.dispatchEvent(
+    new pWin.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const snapSavesAfterEnter = popupStorageSets.filter((s) => 'snapPoints' in s);
+  if (
+    snapSavesAfterEnter.length !== 1 ||
+    JSON.stringify(snapSavesAfterEnter[0].snapPoints) !== JSON.stringify([1.5, 2.0, 2.2, 2.5])
+  ) {
+    console.error('FAIL: Enter in snap point input did not save exactly once cleanly!', {
+      snapSavesAfterEnter,
+    });
+    process.exit(1);
+  }
+} finally {
+  globalThis.window = prevWindow;
+  globalThis.document = prevDocument;
+  globalThis.HTMLElement = prevHTMLElement;
+  globalThis.HTMLInputElement = prevHTMLInputElement;
+  globalThis.chrome = prevChrome;
+}
+
+console.log('PASS: SpeedTab snap-point Escape cancellation and single Enter save tests passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');
