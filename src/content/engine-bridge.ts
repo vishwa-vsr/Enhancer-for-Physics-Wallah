@@ -3,11 +3,13 @@
 // Directly interacts with Video.js, VHS, and stream quality levels
 
 import {
+  LEGACY_PW_NATIVE_PDF_STORAGE_KEY,
   PW_NATIVE_PDF_EVENT,
-  PW_NATIVE_PDF_STORAGE_KEY,
+  PW_NATIVE_PDF_REQUEST_EVENT,
   extractPdfUrlFromNotesUrl,
   isDirectPdfAssetUrl,
   isPwNotesViewerPath,
+  redirectToNativePdfIfOnNotesPage,
 } from '../shared/pdf';
 
 (function initPwcEngineBridge() {
@@ -799,39 +801,30 @@ import {
   // ===== Native Browser PDF Viewer Bypass =====
   let isNativePdfViewerEnabled = false;
   try {
-    isNativePdfViewerEnabled = localStorage.getItem(PW_NATIVE_PDF_STORAGE_KEY) === 'true';
+    localStorage.removeItem(LEGACY_PW_NATIVE_PDF_STORAGE_KEY);
   } catch {
     // Ignored: localStorage unavailable
   }
 
   function redirectCurrentNotesUrl(): boolean {
     if (!isNativePdfViewerEnabled) return false;
-    const targetPdfUrl = extractPdfUrlFromNotesUrl(window.location.href);
-    if (targetPdfUrl && targetPdfUrl !== window.location.href) {
-      window.location.replace(targetPdfUrl);
-      return true;
-    }
-    return false;
+    return redirectToNativePdfIfOnNotesPage();
   }
-
-  // Run immediately at document_start if PW notes viewer was opened directly
-  redirectCurrentNotesUrl();
 
   window.addEventListener(PW_NATIVE_PDF_EVENT, (event: Event) => {
     const customEvt = event as CustomEvent<{ enabled?: boolean }>;
     if (customEvt && customEvt.detail !== undefined) {
       isNativePdfViewerEnabled = !!customEvt.detail.enabled;
-      try {
-        localStorage.setItem(
-          PW_NATIVE_PDF_STORAGE_KEY,
-          isNativePdfViewerEnabled ? 'true' : 'false',
-        );
-      } catch {
-        // Ignored: localStorage not writable
-      }
       redirectCurrentNotesUrl();
     }
   });
+
+  // Request current state in case the bridge loaded asynchronously after content.js (e.g. Firefox)
+  try {
+    window.dispatchEvent(new CustomEvent(PW_NATIVE_PDF_REQUEST_EVENT));
+  } catch {
+    // Ignored
+  }
 
   // Intercept PW opening /study-v2/notes?pdf=... in a new tab so it loads the raw PDF directly
   try {
@@ -855,31 +848,18 @@ import {
   }
 
   // Intercept client-side SPA navigations to /study-v2/notes?pdf=...
+  function wrapHistoryMethod(methodName: 'pushState' | 'replaceState'): void {
+    const original = history[methodName];
+    history[methodName] = function (this: History, ...args: unknown[]) {
+      const result = original.apply(this, args as Parameters<History['pushState']>);
+      redirectCurrentNotesUrl();
+      return result;
+    };
+  }
+
   try {
-    const origPushState = history.pushState;
-    history.pushState = function (
-      this: History,
-      data: unknown,
-      unused: string,
-      url?: string | URL | null,
-    ) {
-      const result = origPushState.apply(this, [data, unused, url]);
-      redirectCurrentNotesUrl();
-      return result;
-    };
-
-    const origReplaceState = history.replaceState;
-    history.replaceState = function (
-      this: History,
-      data: unknown,
-      unused: string,
-      url?: string | URL | null,
-    ) {
-      const result = origReplaceState.apply(this, [data, unused, url]);
-      redirectCurrentNotesUrl();
-      return result;
-    };
-
+    wrapHistoryMethod('pushState');
+    wrapHistoryMethod('replaceState');
     window.addEventListener('popstate', () => {
       redirectCurrentNotesUrl();
     });
@@ -935,8 +915,9 @@ import {
             typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url;
           if (rawUrl) {
             const pdfAssetUrl = isDirectPdfAssetUrl(rawUrl, window.location.origin);
-            if (pdfAssetUrl) {
+            if (pdfAssetUrl && pdfAssetUrl !== window.location.href) {
               window.location.replace(pdfAssetUrl);
+              return new Promise<Response>(() => {});
             }
           }
         }

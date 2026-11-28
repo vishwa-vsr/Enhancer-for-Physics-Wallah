@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
-- **Native Browser PDF Viewer**: Added an opt-in toggle under Focus → Smart Lecture Tools to bypass PW's custom `react-pdf` viewer on `/study-v2/notes` and open Class Notes and DPP PDFs directly in the browser's built-in native PDF viewer (@MAYANK-MAHAUR).
+- **Native Browser PDF Viewer**: Added an opt-in toggle under Focus → Smart Lecture Tools to open Class Notes and DPP PDFs directly in your browser's built-in PDF viewer for faster, lag-free reading (contributed by [@MAYANK-MAHAUR](https://github.com/MAYANK-MAHAUR) in [#64](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/64)).
 
 ## [1.1.0.14] - 2026-11-27
 

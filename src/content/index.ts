@@ -48,52 +48,44 @@ import {
 import { hideVolumeHudImmediately } from './modules/ui/volume-hud';
 import { isPwNotesViewerPath } from '../shared/pdf';
 import { syncNativePdfViewer } from './modules/pdf/native-pdf-viewer';
-import { HideSettings } from './types';
+import { ContentState, HideSettings } from './types';
 
-// Entry point initialization
-function init(): void {
-  // Guard against non-video subframes (e.g. payment, quizzes, chat frames)
-  if (
-    window.top !== window.self &&
-    !document.querySelector('video') &&
-    !isPwNotesViewerPath(window.location.pathname)
-  ) {
-    return;
-  }
-
+function bootPlayerFeatures(applyInitialImmediately = false): void {
   // 1. Subscribe to reactive state updates from storage
   let previousSkipSilenceEnabled = state.skipSilenceEnabled;
+
+  const applyInitialState = (currentState: ContentState) => {
+    syncNativePdfViewer();
+    handlePromoAds();
+    handleRecordedPolls();
+    syncPollSuppressionClass();
+    applyAlwaysExpandState();
+    applySettingsHTML(currentState.hideSettings);
+    applyDistractorsState();
+    applySpeedToActiveVideo();
+    syncAutoHide();
+    syncTimelineSlideActions();
+    syncConstantQuality(currentState.constantVideoQuality);
+    if (currentState.constantVideoQuality) {
+      applyQuality(currentState.preferredQuality);
+    }
+    const initVid = getActiveVideo();
+    if (
+      ((currentState.skipSilenceEnabled && currentState.skipSilenceActive) ||
+        currentState.volumeBalancerEnabled) &&
+      initVid &&
+      !initVid.paused
+    ) {
+      ensureAudioPipelineRunning();
+    }
+    previousSkipSilenceEnabled = currentState.skipSilenceEnabled;
+  };
 
   subscribeState((currentState, changedKeys) => {
     let focusChanged = false;
 
     if (changedKeys.includes('*')) {
-      // Initial state loaded
-      syncNativePdfViewer();
-      handlePromoAds();
-
-      handleRecordedPolls();
-      syncPollSuppressionClass();
-      applyAlwaysExpandState();
-      applySettingsHTML(currentState.hideSettings);
-      applyDistractorsState();
-      applySpeedToActiveVideo();
-      syncAutoHide();
-      syncTimelineSlideActions();
-      syncConstantQuality(currentState.constantVideoQuality);
-      if (currentState.constantVideoQuality) {
-        applyQuality(currentState.preferredQuality);
-      }
-      const initVid = getActiveVideo();
-      if (
-        ((currentState.skipSilenceEnabled && currentState.skipSilenceActive) ||
-          currentState.volumeBalancerEnabled) &&
-        initVid &&
-        !initVid.paused
-      ) {
-        ensureAudioPipelineRunning();
-      }
-      previousSkipSilenceEnabled = currentState.skipSilenceEnabled;
+      applyInitialState(currentState);
       return;
     }
 
@@ -273,8 +265,12 @@ function init(): void {
   // 2. Initialize quality controller & bridge listener
   initQualityController();
 
-  // 3. Initialize state from storage
-  initState();
+  // 3. Initialize state from storage (or apply already-loaded state after leaving a notes page)
+  if (applyInitialImmediately) {
+    applyInitialState(state);
+  } else {
+    initState();
+  }
 
   // 4. Register user interactions & global listeners
   initGlobalGestureUnlock();
@@ -296,6 +292,63 @@ function init(): void {
     applyDistractorsState();
   });
   window.addEventListener('resize', throttledMonitor);
+}
+
+function initNotesOnlyMode(watchNavigation: boolean): void {
+  let isNotesOnlyActive = true;
+  let initialStateLoaded = false;
+
+  const unsubscribe = subscribeState((_currentState, changedKeys) => {
+    if (!isNotesOnlyActive) return;
+    if (changedKeys.includes('*')) {
+      initialStateLoaded = true;
+      syncNativePdfViewer();
+      return;
+    }
+    if (changedKeys.includes('extensionEnabled') || changedKeys.includes('nativePdfViewer')) {
+      syncNativePdfViewer();
+    }
+  });
+
+  initState();
+
+  if (!watchNavigation) return;
+
+  const maybeUpgradeToPlayer = () => {
+    if (!isNotesOnlyActive) return;
+    if (!isPwNotesViewerPath(window.location.pathname) || document.querySelector('video')) {
+      isNotesOnlyActive = false;
+      unsubscribe();
+      window.removeEventListener('popstate', maybeUpgradeToPlayer);
+      window.removeEventListener('hashchange', maybeUpgradeToPlayer);
+      bootPlayerFeatures(initialStateLoaded);
+    }
+  };
+
+  window.addEventListener('popstate', maybeUpgradeToPlayer);
+  window.addEventListener('hashchange', maybeUpgradeToPlayer);
+}
+
+// Entry point initialization
+function init(): void {
+  const hasVideo = Boolean(document.querySelector('video'));
+  const onNotesViewer = isPwNotesViewerPath(window.location.pathname);
+
+  // Guard against non-video subframes (e.g. payment, quizzes, chat frames, notes subframes)
+  if (window.top !== window.self && !hasVideo) {
+    if (onNotesViewer) {
+      initNotesOnlyMode(false);
+    }
+    return;
+  }
+
+  // Keep all video-player tools asleep while viewing a PW notes PDF page
+  if (onNotesViewer && !hasVideo) {
+    initNotesOnlyMode(true);
+    return;
+  }
+
+  bootPlayerFeatures(false);
 }
 
 // Execute immediately upon content script injection

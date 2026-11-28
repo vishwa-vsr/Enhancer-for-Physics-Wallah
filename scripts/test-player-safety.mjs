@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import esbuild from 'esbuild';
-import { JSDOM } from 'jsdom';
+import { JSDOM, VirtualConsole } from 'jsdom';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -361,4 +361,138 @@ if (Math.abs(fVideo.playbackRate - 1.1) > 0.01) {
 }
 
 console.log('PASS: Timeline/time hiding and speed wheel regression tests passed.');
+
+// ============================================================================
+// Layer 4: Regression Checks for Native PDF Viewer Safety & Scoping
+// ============================================================================
+console.log('[Test 4/4] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
+
+const pdfBuild = esbuild.buildSync({
+  entryPoints: [path.join(rootDir, 'src/shared/pdf.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+});
+const pdfMod = { exports: {} };
+new Function('exports', 'module', pdfBuild.outputFiles[0].text)(pdfMod.exports, pdfMod);
+
+// Bug 2: Reject non-PDF external URLs and insecure http:// URLs; allow https .pdf and official PW hosts
+const blockedExample = pdfMod.exports.extractPdfUrlFromNotesUrl(
+  'https://www.pw.live/study-v2/notes?pdf=https://example.com',
+);
+const blockedHttp = pdfMod.exports.extractPdfUrlFromNotesUrl(
+  'https://www.pw.live/study-v2/notes?pdf=http://static.pw.live/file.pdf',
+);
+const allowedPwPdf = pdfMod.exports.extractPdfUrlFromNotesUrl(
+  'https://www.pw.live/study-v2/notes?pdf=https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/4043a0c4-faa9-4c4a-9445-08ab030723ff.pdf&permissions=eyJkb3dubG9hZCI6dHJ1ZSwicHJpbnQiOnRydWV9',
+);
+const allowedCdnPdf = pdfMod.exports.extractPdfUrlFromNotesUrl(
+  'https://www.pw.live/study-v2/notes?pdf=https://d2bps9p1kiy4ka.cloudfront.net/lecture/notes.pdf?Signature=abc',
+);
+
+if (blockedExample !== null || blockedHttp !== null) {
+  console.error('FAIL: Unsafe ?pdf= URL was not blocked!', { blockedExample, blockedHttp });
+  process.exit(1);
+}
+if (!allowedPwPdf || !allowedCdnPdf) {
+  console.error('FAIL: Valid HTTPS .pdf URL was unexpectedly blocked!', {
+    allowedPwPdf,
+    allowedCdnPdf,
+  });
+  process.exit(1);
+}
+
+// Bug 1 & Bug 3: Stale localStorage must not trigger redirect; contentId fetch must not double-fetch
+const bridgeBuild = esbuild.buildSync({
+  entryPoints: [path.join(rootDir, 'src/content/engine-bridge.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'iife',
+});
+let openedUrls = [];
+let navigationCount = 0;
+let underlyingFetchCalls = 0;
+const vc = new VirtualConsole();
+vc.on('jsdomError', (err) => {
+  if (err && String(err.message).includes('Not implemented: navigation')) {
+    navigationCount++;
+  }
+});
+const notesBridgeDom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
+  url: 'https://www.pw.live/study-v2/notes?contentId=abc123',
+  runScripts: 'dangerously',
+  virtualConsole: vc,
+});
+const nbWin = notesBridgeDom.window;
+nbWin.localStorage.setItem('pwc_native_pdf_viewer', 'true');
+nbWin.open = (u) => {
+  openedUrls.push(String(u));
+  return null;
+};
+nbWin.fetch = () => {
+  underlyingFetchCalls++;
+  return Promise.resolve({ ok: true });
+};
+nbWin.eval(bridgeBuild.outputFiles[0].text);
+
+if (nbWin.localStorage.getItem('pwc_native_pdf_viewer') !== null || navigationCount !== 0) {
+  console.error('FAIL: Stale localStorage triggered or was not cleared on startup!');
+  process.exit(1);
+}
+
+// When nativePdfViewer is enabled via event, window.open blocks example.com, redirects .pdf, and contentId fetch avoids double-fetch
+nbWin.dispatchEvent(
+  new nbWin.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: true } }),
+);
+nbWin.open('/study-v2/notes?pdf=https://static.pw.live/lecture.pdf');
+nbWin.open('/study-v2/notes?pdf=https://example.com');
+if (
+  openedUrls[0] !== 'https://static.pw.live/lecture.pdf' ||
+  openedUrls[1] !== '/study-v2/notes?pdf=https://example.com'
+) {
+  console.error('FAIL: window.open PDF filtering behaved unexpectedly!', { openedUrls });
+  process.exit(1);
+}
+
+nbWin.fetch('https://static.pw.live/admin/test-notes.pdf');
+if (navigationCount !== 1 || underlyingFetchCalls !== 0) {
+  console.error('FAIL: contentId fetch did not redirect cleanly or double-fetched!', {
+    navigationCount,
+    underlyingFetchCalls,
+  });
+  process.exit(1);
+}
+
+// Bug 4: Video tools must stay asleep on /study-v2/notes when nativePdfViewer is off
+const notesContentDom = new JSDOM(
+  '<!DOCTYPE html><html><body><div id="root"></div></body></html>',
+  {
+    url: 'https://www.pw.live/study-v2/notes?pdf=https://static.pw.live/notes.pdf',
+    runScripts: 'dangerously',
+  },
+);
+const ncWin = notesContentDom.window;
+ncWin.chrome = {
+  runtime: { id: 'notes-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) => cb({ extensionEnabled: true, nativePdfViewer: false }),
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+ncWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 80));
+if (
+  ncWin.document.getElementById('pwc-speed-control') ||
+  ncWin.document.getElementById('pwc-engine-bridge-script')
+) {
+  console.error('FAIL: Video player tools or bridge woke up on a PDF notes page!');
+  process.exit(1);
+}
+
+console.log('PASS: Native PDF viewer safety and notes-only isolation tests passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

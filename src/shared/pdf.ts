@@ -1,20 +1,31 @@
-export const PW_NATIVE_PDF_STORAGE_KEY = 'pwc_native_pdf_viewer';
 export const PW_NATIVE_PDF_EVENT = 'PWC_SET_NATIVE_PDF_VIEWER';
+export const PW_NATIVE_PDF_REQUEST_EVENT = 'PWC_REQUEST_NATIVE_PDF_VIEWER';
+export const LEGACY_PW_NATIVE_PDF_STORAGE_KEY = 'pwc_native_pdf_viewer';
 
 const NOTES_VIEWER_PATHS = new Set(['/study-v2/notes', '/study/notes', '/notes']);
+const OFFICIAL_PW_HOST_SUFFIXES = ['pw.live', 'penpencil.co', 'penpencil.xyz', 'pwnet.in'];
 
 export function isPwNotesViewerPath(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '').toLowerCase();
   return NOTES_VIEWER_PATHS.has(normalized);
 }
 
-function parseHttpUrl(candidate: string): string | null {
+function isOfficialPwHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return OFFICIAL_PW_HOST_SUFFIXES.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+function parseAllowedPdfUrl(candidate: string): string | null {
   try {
     const parsed = new URL(candidate);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    if (parsed.protocol !== 'https:') {
       return null;
     }
     if (isPwNotesViewerPath(parsed.pathname)) {
+      return null;
+    }
+    const isPdfPath = parsed.pathname.toLowerCase().endsWith('.pdf');
+    if (!isPdfPath && !isOfficialPwHostname(parsed.hostname)) {
       return null;
     }
     return parsed.href;
@@ -24,7 +35,7 @@ function parseHttpUrl(candidate: string): string | null {
 }
 
 /**
- * Decodes PW's `pdf` query parameter (either base64-encoded or URI-encoded http/https URL).
+ * Decodes PW's `pdf` query parameter (either base64-encoded or URI-encoded https PDF/PW URL).
  */
 export function decodePdfParamValue(rawPdf: string | null | undefined): string | null {
   if (!rawPdf) return null;
@@ -35,7 +46,7 @@ export function decodePdfParamValue(rawPdf: string | null | undefined): string |
   if (/^[A-Za-z0-9+/=]+$/.test(trimmed)) {
     try {
       const decoded = atob(trimmed).trim();
-      const validDecoded = parseHttpUrl(decoded);
+      const validDecoded = parseAllowedPdfUrl(decoded);
       if (validDecoded) {
         return validDecoded;
       }
@@ -44,12 +55,12 @@ export function decodePdfParamValue(rawPdf: string | null | undefined): string |
     }
   }
 
-  const direct = parseHttpUrl(trimmed);
+  const direct = parseAllowedPdfUrl(trimmed);
   if (direct) return direct;
 
   try {
     const uriDecoded = decodeURIComponent(trimmed).trim();
-    return parseHttpUrl(uriDecoded);
+    return parseAllowedPdfUrl(uriDecoded);
   } catch {
     return null;
   }
@@ -75,12 +86,15 @@ export function extractPdfUrlFromNotesUrl(
 }
 
 /**
- * Checks whether a fetch/resource URL points directly to a PDF asset (used for contentId fallback).
+ * Checks whether a fetch/resource URL points directly to an HTTPS PDF asset (used for contentId fallback).
  */
 export function isDirectPdfAssetUrl(rawUrl: string, baseOrigin?: string): string | null {
   try {
     const parsed = new URL(rawUrl, baseOrigin || 'https://www.pw.live');
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    if (parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (isPwNotesViewerPath(parsed.pathname)) {
       return null;
     }
     if (!parsed.pathname.toLowerCase().endsWith('.pdf')) {
@@ -90,4 +104,19 @@ export function isDirectPdfAssetUrl(rawUrl: string, baseOrigin?: string): string
   } catch {
     return null;
   }
+}
+
+/**
+ * Redirects the current window to the underlying PDF URL when on a PW notes viewer page.
+ */
+export function redirectToNativePdfIfOnNotesPage(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const targetPdfUrl = extractPdfUrlFromNotesUrl(window.location.href);
+  if (!targetPdfUrl || targetPdfUrl === window.location.href) {
+    return false;
+  }
+  window.location.replace(targetPdfUrl);
+  return true;
 }
