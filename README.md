@@ -74,7 +74,7 @@ Install the extension directly with one click from your browser's official store
 * **Strict study lock:** Locks into fullscreen mode and reminds you to stay on track if you try to switch tabs or exit fullscreen.
 * **Auto-pause on tab switch:** Pauses your lecture automatically when you switch to another tab or minimize your browser, and resumes when you return.
 * **Hide distracting elements:** Hide individual items you do not need, such as the Ask AI button, doubts panel, live chat, notes, and the video progress bar.
-* - **Native browser PDF viewer (optional):** Open class notes and DPP PDFs in your browser's built-in PDF viewer instead of PW's custom one for smoother scrolling on large files. Turn it on in the extension popup under **Focus → Smart Lecture Tools**. It is off by default. 
+* - **Native browser PDF viewer (optional):** Open class notes and DPP PDFs in your browser's built-in PDF viewer instead of PW's custom one for smoother scrolling on large files. Turn it on in the extension popup under **Focus → Smart Lecture Tools**. It is off by default can be toggled for better experiences . 
 ---
 
 ### 5. Study planner and to-do list
