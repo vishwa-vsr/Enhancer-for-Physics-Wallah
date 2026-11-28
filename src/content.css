@@ -396,11 +396,6 @@ html.pwc-hide-speed #pwc-speed-control {
   display: none !important;
 }
 
-/* --- Hide Quality Widget: our injected quality control badge and menu --- */
-html.pwc-hide-quality #pwc-quality-control {
-  display: none !important;
-}
-
 /* --- Hide Settings Icon: VideoJS setting icon or any gear/quality controls --- */
 html.pwc-hide-setting #setting-icon,
 html.pwc-hide-setting [id*='setting-icon'],
@@ -628,7 +623,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 
 .pwc-controls-tray > #pwc-finish-time-badge,
 .pwc-controls-tray > #pwc-ss-container,
-.pwc-controls-tray > #pwc-quality-control,
 .pwc-controls-tray > #pwc-speed-control {
   margin: 0 !important;
 }
@@ -645,11 +639,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 
 .pwc-controls-tray.pwc-tray-compact .pwc-finish-left {
   display: none !important;
-}
-
-.pwc-controls-tray.pwc-tray-compact .pwc-quality-btn {
-  padding: 0 4px !important;
-  gap: 4px !important;
 }
 
 .pwc-controls-tray.pwc-tray-compact
@@ -673,7 +662,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
   display: none !important;
 }
 
-.pwc-controls-tray.pwc-tray-tight .pwc-quality-btn svg,
 .pwc-controls-tray.pwc-tray-tight .pwc-ss-status {
   display: none !important;
 }
@@ -707,11 +695,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
     display: none !important;
   }
 
-  .pwc-controls-tray .pwc-quality-btn {
-    padding: 0 4px !important;
-    gap: 4px !important;
-  }
-
   .pwc-controls-tray
     .pwc-speed-container:not(.pwc-escape-collapsed):hover
     .pwc-speed-slider-container,
@@ -730,7 +713,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 
   .pwc-controls-tray .pwc-finish-prefix,
   .pwc-controls-tray .pwc-finish-left,
-  .pwc-controls-tray .pwc-quality-btn svg,
   .pwc-controls-tray .pwc-ss-status {
     display: none !important;
   }
@@ -832,7 +814,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 .pwc-collapsed-state #pwc-controls-tray,
 .pwc-collapsed-state #pwc-controls-tray *,
 .pwc-collapsed-state #pwc-speed-control,
-.pwc-collapsed-state #pwc-quality-control,
 .pwc-collapsed-state #pwc-ss-container,
 .pwc-collapsed-state #pwc-finish-time-badge,
 .pwc-collapsed-state #pwc-instant-hide-btn {
@@ -1166,148 +1147,6 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
   letter-spacing: 0.01em;
 }
 
-/* ==========================================================================
-   PW Control Quality Quick-Switch Widget & Options Popup
-   ========================================================================== */
-
-.pwc-quality-container {
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  margin: 0 4px;
-  font-family:
-    'RedditSans',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  user-select: none;
-}
-
-.pwc-quality-btn {
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0 6px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 100%;
-  outline: none;
-  transition: color 0.2s ease;
-}
-
-.pwc-quality-btn:hover {
-  color: #ffffff;
-}
-
-.pwc-quality-btn svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  stroke-width: 2;
-  fill: none;
-  transition: transform 0.2s ease;
-}
-
-.pwc-quality-btn:hover svg {
-  transform: scale(1.1);
-}
-
-.pwc-quality-badge {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  transition: background 0.2s ease;
-}
-
-.pwc-quality-btn:hover .pwc-quality-badge {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-/* Quality Options Popup Menu */
-.pwc-quality-menu {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%) translateY(6px);
-  min-width: 80px;
-  width: max-content;
-  background: rgba(23, 23, 28, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: none;
-  border-radius: 12px;
-  padding: 5px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  z-index: 2000;
-}
-
-.pwc-quality-container.pwc-menu-open .pwc-quality-menu {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
-}
-
-.pwc-quality-menu-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: normal;
-  color: rgba(255, 255, 255, 0.9);
-  padding: 4px 6px 6px;
-  text-align: center;
-  border-bottom: none;
-  margin-bottom: 3px;
-}
-
-.pwc-quality-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  padding: 5px 8px;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  text-align: center;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-  font-family: inherit;
-  box-sizing: border-box;
-}
-
-.pwc-quality-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.pwc-quality-item.pwc-active-quality {
-  background: rgba(90, 75, 218, 0.26);
-  color: #ffffff;
-  font-weight: 600;
-}
-
 /* ===== Auto-Hide Controls & Mouse Cursor (Issue #14) ===== */
 .pwc-autohide-inactive,
 .pwc-autohide-inactive * {
@@ -1336,7 +1175,6 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
 .pwc-autohide-inactive #pwc-controls-tray,
 .pwc-autohide-inactive #pwc-controls-tray *,
 .pwc-autohide-inactive #pwc-speed-control,
-.pwc-autohide-inactive #pwc-quality-control,
 .pwc-autohide-inactive #pwc-ss-container,
 .pwc-autohide-inactive #pwc-finish-time-badge,
 .pwc-autohide-inactive #pwc-instant-hide-btn {

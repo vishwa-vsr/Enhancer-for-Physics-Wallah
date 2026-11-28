@@ -435,74 +435,6 @@ import {
     return null;
   }
 
-  function getAvailableHeights(levels: QualityLevelList | null): number[] {
-    if (!levels || levels.length === 0) {
-      // Check VHS representations if qualityLevels plugin not populated
-      const player = getPlayer();
-      const tech =
-        typeof player?.tech === 'function' ? player.tech({ IWillNotUseThisInPlugins: true }) : null;
-      const reps = tech?.vhs?.representations ? tech.vhs.representations() : null;
-      if (reps && reps.length > 0) {
-        const heights: number[] = [];
-        for (const r of reps) {
-          if (r.height && !heights.includes(r.height)) heights.push(r.height);
-        }
-        heights.sort((a, b) => b - a);
-        if (heights.length > 0) return heights;
-      }
-      return [720, 480, 360, 240];
-    }
-
-    const heights: number[] = [];
-    for (let i = 0; i < levels.length; i++) {
-      const h = levels[i]?.height;
-      if (typeof h === 'number' && !isNaN(h) && h > 0 && !heights.includes(h)) {
-        heights.push(h);
-      }
-    }
-    heights.sort((a, b) => b - a);
-    return heights.length > 0 ? heights : [720, 480, 360, 240];
-  }
-
-  function getCurrentQualityLabel(levels: QualityLevelList | null): string {
-    if (!levels || levels.length === 0) return targetQuality || '720p';
-
-    if (!targetQuality || targetQuality === 'auto') {
-      return 'auto';
-    }
-
-    let enabledCount = 0;
-    let enabledHeight = 0;
-    for (let i = 0; i < levels.length; i++) {
-      if (levels[i]?.enabled) {
-        enabledCount++;
-        enabledHeight = levels[i]?.height || 0;
-      }
-    }
-
-    if (enabledCount === 1 && enabledHeight) {
-      return `${enabledHeight}p`;
-    }
-
-    // Keep user's chosen target quality instead of reverting to 'auto' during buffering
-    return targetQuality;
-  }
-
-  function broadcastState(levels?: QualityLevelList | null) {
-    const lvls = levels || getQualityLevels();
-    const available = getAvailableHeights(lvls);
-    const current = getCurrentQualityLabel(lvls);
-
-    window.dispatchEvent(
-      new CustomEvent('PWC_QUALITY_STATE', {
-        detail: {
-          currentQuality: current,
-          availableQualities: available,
-        },
-      }),
-    );
-  }
-
   // Shared helper to find the closest item index by resolution height
   function findClosestIndexByHeight(
     items: Array<{ height?: number }>,
@@ -581,20 +513,14 @@ import {
 
     const onAdd = () => {
       if (targetQuality) applyQuality(targetQuality);
-      broadcastState(levels);
-    };
-    const onChange = () => {
-      broadcastState(levels);
     };
 
     try {
       if (typeof levels.on === 'function') {
         levels.on('addqualitylevel', onAdd);
-        levels.on('change', onChange);
       }
       if (typeof levels.addEventListener === 'function') {
         levels.addEventListener('addqualitylevel', onAdd);
-        levels.addEventListener('change', onChange);
       }
     } catch {
       // Ignored: quality level listeners failed
@@ -640,7 +566,6 @@ import {
         }
         applied = matchIdx !== -1;
       }
-      broadcastState(levels);
     }
 
     // Layer 2: Apply via VHS representations API (fallback if qualityLevels not present)
@@ -673,7 +598,6 @@ import {
               applied = true;
             }
           }
-          broadcastState();
         }
       } catch {
         // Ignored: VHS representations API not accessible
@@ -699,7 +623,6 @@ import {
       if (hasLevels) {
         attachLevelsListeners(levels);
         const success = applyQuality(targetQuality);
-        broadcastState(levels);
         if (success || attempts > 20) {
           if (activePollTimer !== undefined) {
             clearInterval(activePollTimer);
@@ -766,10 +689,6 @@ import {
         // Ignored: localStorage not writable
       }
     }
-  });
-
-  window.addEventListener('PWC_REQUEST_QUALITY', () => {
-    broadcastState();
   });
 
   // Start initial enforcement loop if enabled

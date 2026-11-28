@@ -29,7 +29,6 @@ export const classMap: Record<keyof HideSettings, string> = {
   hideTimeLine: 'pwc-hide-timeline',
   hideTimeText: 'pwc-hide-timetext',
   hideSpeed: 'pwc-hide-speed',
-  hideQuality: 'pwc-hide-quality',
   hideSetting: 'pwc-hide-setting',
 };
 
@@ -125,12 +124,6 @@ export function applyDistractorsState(): void {
         setHidden(el, false);
       }
     }
-  }
-
-  // Handle quality widget removal (widget retired from player)
-  const qualityContainer = document.getElementById('pwc-quality-control');
-  if (qualityContainer) {
-    qualityContainer.remove();
   }
 
   // Handle Skip Silence icon hiding

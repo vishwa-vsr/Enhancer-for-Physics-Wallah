@@ -17,8 +17,6 @@ const EXCLUDED_CONTROLS_SELECTOR = [
   '.vjs-control-bar',
   '.pwc-speed-container',
   '#pwc-speed-control',
-  '.pwc-quality-container',
-  '#pwc-quality-control',
   '.pwc-ss-container',
   '#pwc-finish-time-badge',
   'button',

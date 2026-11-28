@@ -38,16 +38,10 @@ export function areControlsHealthy(): boolean {
     return (
       !document.getElementById(CONTROLS_TRAY_ID) &&
       !document.getElementById('pwc-speed-control') &&
-      !document.getElementById('pwc-quality-control') &&
       !document.getElementById('pwc-ss-container') &&
       !document.getElementById('pwc-finish-time-badge') &&
       !document.getElementById('pwc-instant-hide-btn')
     );
-  }
-
-  // Quality widget has been retired - if any stale instance exists, trigger cleanup
-  if (document.getElementById('pwc-quality-control')) {
-    return false;
   }
 
   const toolbar = findControlsToolbar();
@@ -247,10 +241,6 @@ export function monitor(): void {
 
     isModifyingDOM = true;
     try {
-      const staleQualityCtrl = document.getElementById('pwc-quality-control');
-      if (staleQualityCtrl) {
-        staleQualityCtrl.remove();
-      }
       injectFinishTimeBadge();
       injectSkipSilenceButton();
       injectSpeedControl();

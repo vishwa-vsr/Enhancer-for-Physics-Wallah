@@ -14,7 +14,6 @@ export interface HideSettings {
   hideTimeLine: boolean;
   hideTimeText: boolean;
   hideSpeed: boolean;
-  hideQuality: boolean;
   hideSetting: boolean;
 }
 
@@ -27,7 +26,6 @@ export const DEFAULT_HIDE_SETTINGS: HideSettings = {
   hideTimeLine: false,
   hideTimeText: false,
   hideSpeed: false,
-  hideQuality: true,
   hideSetting: false,
 };
 

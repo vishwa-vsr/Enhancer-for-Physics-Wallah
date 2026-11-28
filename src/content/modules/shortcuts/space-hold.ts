@@ -95,7 +95,7 @@ function isInteractiveControlTarget(target: EventTarget | null): boolean {
         '#progress-control, .vjs-progress-control, .vjs-progress-holder, ' +
         '[class*="progress-control" i], [class*="progress-bar" i], [class*="seekbar" i], [class*="seek-bar" i], ' +
         '.vjs-control-bar, .vjs-menu, .vjs-setting-menu, [data-headlessui-state], ' +
-        '#pwc-speed-control, #pwc-ss-container, #pwc-quality-control, #pwc-instant-hide-btn, ' +
+        '#pwc-speed-control, #pwc-ss-container, #pwc-instant-hide-btn, ' +
         '#pwc-finish-time-badge, button, input, select, textarea, a, ' +
         '[role="button"], [role="slider"], [role="menu"], [role="menuitem"]',
     ),

@@ -1,18 +1,8 @@
-import { state, safeSetSettings } from '../../state';
+import { state } from '../../state';
 import { VideoQuality } from '../../types';
 import { dispatchToBridge, PWC_REQUEST_BRIDGE_STATE_EVENT } from '../bridge-messenger';
 
-let currentQuality: VideoQuality = '720p';
-let availableQualities: number[] = [720, 480, 360, 240];
 let isListening = false;
-
-export function getCurrentQuality(): VideoQuality {
-  return currentQuality;
-}
-
-export function getAvailableQualities(): number[] {
-  return availableQualities;
-}
 
 export function syncBridgeQualityState(): void {
   const active = Boolean(state.extensionEnabled && state.constantVideoQuality);
@@ -26,32 +16,10 @@ export function initQualityController(): void {
   if (isListening) return;
   isListening = true;
 
-  // Listen for state broadcasts from engine-bridge running in MAIN world
-  window.addEventListener('PWC_QUALITY_STATE', ((e: CustomEvent) => {
-    try {
-      if (e.detail) {
-        if (e.detail.currentQuality) {
-          currentQuality = String(e.detail.currentQuality) as VideoQuality;
-        }
-        const rawQualities = e.detail.availableQualities;
-        if (rawQualities && typeof rawQualities.length === 'number' && rawQualities.length > 0) {
-          availableQualities = Array.from(rawQualities as ArrayLike<number>).filter(
-            (n) => typeof n === 'number' && !isNaN(n),
-          );
-        }
-      }
-    } catch {
-      // Ignore cross-world property read errors
-    }
-  }) as EventListener);
-
   // If the bridge boots asynchronously after content.js (e.g. fallback injection), replay settings
   window.addEventListener(PWC_REQUEST_BRIDGE_STATE_EVENT, () => {
     syncBridgeQualityState();
   });
-
-  // Request current state from bridge
-  dispatchToBridge('PWC_REQUEST_QUALITY');
 
   // Ensure bridge script is injected if not already running via manifest world: MAIN
   ensureBridgeInjected();
@@ -75,7 +43,6 @@ function injectBridgeScriptTag(): void {
         'load',
         () => {
           syncBridgeQualityState();
-          dispatchToBridge('PWC_REQUEST_QUALITY');
         },
         { once: true },
       );
@@ -113,18 +80,8 @@ export function syncConstantQuality(enabled: boolean): void {
 export function applyQuality(quality: VideoQuality): void {
   if (!state.extensionEnabled || !state.constantVideoQuality) return;
   const target = quality || state.preferredQuality || '720p';
-  currentQuality = target;
 
   dispatchToBridge('PWC_SET_QUALITY', { quality: target });
-}
-
-// Save user preferred quality setting and apply it immediately
-export function saveQuality(quality: VideoQuality): void {
-  state.preferredQuality = quality;
-  safeSetSettings({ preferredQuality: quality });
-  if (state.constantVideoQuality) {
-    applyQuality(quality);
-  }
 }
 
 // Automatically apply user preferred quality when video starts / loads

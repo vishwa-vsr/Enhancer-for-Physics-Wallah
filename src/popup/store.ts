@@ -30,7 +30,6 @@ export const hideNoteTimeline = signal(DEFAULT_SETTINGS.hideNoteTimeline);
 export const hideTimeLine = signal(DEFAULT_SETTINGS.hideTimeLine);
 export const hideTimeText = signal(DEFAULT_SETTINGS.hideTimeText);
 export const hideSpeed = signal(DEFAULT_SETTINGS.hideSpeed);
-export const hideQuality = signal(DEFAULT_SETTINGS.hideQuality);
 export const hideSetting = signal(DEFAULT_SETTINGS.hideSetting);
 export const enableInstantHide = signal(DEFAULT_SETTINGS.enableInstantHide);
 export const autoSkipPromoAds = signal(DEFAULT_SETTINGS.autoSkipPromoAds);
@@ -158,7 +157,6 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['hideTimeLine', hideTimeLine, false],
   ['hideTimeText', hideTimeText, false],
   ['hideSpeed', hideSpeed, false],
-  ['hideQuality', hideQuality, true],
   ['hideSetting', hideSetting, false],
   ['enableInstantHide', enableInstantHide, false],
   ['autoSkipPromoAds', autoSkipPromoAds, false],

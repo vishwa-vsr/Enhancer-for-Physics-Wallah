@@ -25,12 +25,12 @@ const OPEN_PANEL_SELECTOR =
 const NON_VIDEO_OVERLAY_SELECTOR = `${OPEN_PANEL_SELECTOR}, .pwc-focus-lock-overlay, #pwc-focus-lock-interstitial`;
 
 const INTERACTIVE_MENU_SELECTOR =
-  '[role="menu"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="listbox"], [role="option"], [data-headlessui-state*="open"], .vjs-menu, .vjs-setting-menu, .pwc-quality-menu, .pwc-speed-container.pwc-speed-editing, .pwc-speed-container.pwc-expanded:not(.pwc-always-expanded)';
+  '[role="menu"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="listbox"], [role="option"], [data-headlessui-state*="open"], .vjs-menu, .vjs-setting-menu, .pwc-speed-container.pwc-speed-editing, .pwc-speed-container.pwc-expanded:not(.pwc-always-expanded)';
 
 const IGNORED_WAKE_SELECTOR = `${NON_VIDEO_OVERLAY_SELECTOR}, #pwc-player-banner, #pwc-instant-hide-btn, ${INTERACTIVE_MENU_SELECTOR}`;
 
 const CONTROLS_HOVER_SELECTOR =
-  '#player-footer-controls, .player-footer, #progress-placeholder, #progress-control, #footer-left-section, #footer-right-section, #pwc-controls-tray, #pwc-instant-hide-btn, .pwc-speed-container, .pwc-speed-slider-container, .pwc-quality-container, .pwc-quality-menu, .vjs-progress-control, .vjs-control-bar';
+  '#player-footer-controls, .player-footer, #progress-placeholder, #progress-control, #footer-left-section, #footer-right-section, #pwc-controls-tray, #pwc-instant-hide-btn, .pwc-speed-container, .pwc-speed-slider-container, .vjs-progress-control, .vjs-control-bar';
 
 const SLIDER_DRAG_SELECTOR =
   'input[type="range"], .pwc-speed-slider, .pwc-slider-wrapper, .vjs-progress-control, .vjs-progress-holder, .vjs-slider, [role="slider"], #progress-placeholder, #progress-control';
@@ -101,10 +101,6 @@ function isMenuOrPopupOpen(): boolean {
     '[data-headlessui-state*="open"], [aria-expanded="true"]:not(.pwc-speed-badge)',
   );
   if (openHeadless) return true;
-
-  // Check our custom quality menu
-  const qualityMenu = document.querySelector('.pwc-quality-container.pwc-menu-open');
-  if (qualityMenu) return true;
 
   // Check temporarily expanded / inline-editing speed control (do not block Auto-Hide when always-expanded)
   const speedPopup = scope.querySelector(
