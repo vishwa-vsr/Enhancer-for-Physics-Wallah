@@ -82,6 +82,14 @@ export function SpeedTab() {
   const pts = snapPoints.value;
   const speed = preferredSpeed.value;
   const percent = speedToSliderPercent(speed, pts);
+  const [snapDrafts, setSnapDrafts] = useState<string[]>(() => pts.map((pt) => pt.toFixed(1)));
+  const editingSnapIndexRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (editingSnapIndexRef.current === null) {
+      setSnapDrafts(pts.map((pt) => pt.toFixed(1)));
+    }
+  }, [pts]);
 
   useEffect(() => {
     if (sliderRef.current && !isDraggingRef.current) {
@@ -169,20 +177,38 @@ export function SpeedTab() {
     saveSetting('preferredSpeed', 1.0);
   };
 
-  const handleSnapInputChange = (index: number, valStr: string) => {
-    const parsed = parseFloat(valStr);
-    if (isNaN(parsed)) return;
+  const handleSnapInput = (index: number, raw: string) => {
+    // Allow free editing and Backspace to empty without mutating snap points mid-typing
+    if (raw !== '' && !/^\d*\.?\d*$/.test(raw)) return;
+    setSnapDrafts((prev) => {
+      const next = [...prev];
+      next[index] = raw;
+      return next;
+    });
+  };
+
+  const commitSnapDraft = (index: number) => {
+    editingSnapIndexRef.current = null;
+    const raw = (snapDrafts[index] ?? '').trim();
+    const parsed = parseFloat(raw);
+    if (!raw || isNaN(parsed)) {
+      setSnapDrafts(pts.map((pt) => pt.toFixed(1)));
+      return;
+    }
     const newPts = [...pts];
     newPts[index] = parsed;
     const sanitized = sanitizeSnapPoints(newPts);
     snapPoints.value = sanitized;
     saveSetting('snapPoints', sanitized);
+    setSnapDrafts(sanitized.map((pt) => pt.toFixed(1)));
   };
 
   const resetSnapDefaults = () => {
+    editingSnapIndexRef.current = null;
     const defaults = [1.0, 1.5, 2.0, 2.5];
     snapPoints.value = defaults;
     saveSetting('snapPoints', defaults);
+    setSnapDrafts(defaults.map((pt) => pt.toFixed(1)));
   };
 
   const validateSpeedKey = (keyType: SpeedKeyType) => (candidateKey: string) => {
@@ -310,20 +336,35 @@ export function SpeedTab() {
               </button>
             </div>
             <div class={styles.presetsEditorGrid}>
-              {pts.map((pt, i) => (
+              {pts.map((_pt, i) => (
                 <div key={i} class={styles.presetEditBox}>
                   <span class={styles.presetLabel}>Pt {i + 1}</span>
                   <div class={styles.snapInputWrapper}>
                     <input
-                      type="number"
-                      min="0.5"
-                      max="4.0"
-                      step="0.1"
-                      value={pt.toFixed(1)}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      spellcheck={false}
+                      value={snapDrafts[i] ?? ''}
                       class={styles.snapEditInput}
-                      onChange={(e) =>
-                        handleSnapInputChange(i, (e.target as HTMLInputElement).value)
-                      }
+                      aria-label={`Snap point ${i + 1} speed`}
+                      onFocus={() => {
+                        editingSnapIndexRef.current = i;
+                      }}
+                      onInput={(e) => handleSnapInput(i, (e.target as HTMLInputElement).value)}
+                      onBlur={() => commitSnapDraft(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.isComposing) {
+                          e.preventDefault();
+                          commitSnapDraft(i);
+                          (e.target as HTMLInputElement).blur();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          editingSnapIndexRef.current = null;
+                          setSnapDrafts(pts.map((pt) => pt.toFixed(1)));
+                          (e.target as HTMLInputElement).blur();
+                        }
+                      }}
                     />
                     <span class={styles.snapUnit}>x</span>
                   </div>

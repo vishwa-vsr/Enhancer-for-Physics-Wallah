@@ -78,10 +78,49 @@ export function safeGetSettings(callback: (result: Record<string, any>) => void)
   }
 }
 
+// Track values written by this content script so chrome.storage.onChanged echoes never revert newer local state
+const recentLocalWrites = new Map<string, Array<{ value: unknown; expiresAt: number }>>();
+const LOCAL_WRITE_ECHO_TTL_MS = 2000;
+
+function recordLocalWrite(key: string, value: unknown): void {
+  const now = Date.now();
+  const list = (recentLocalWrites.get(key) || []).filter((entry) => entry.expiresAt > now);
+  list.push({ value, expiresAt: now + LOCAL_WRITE_ECHO_TTL_MS });
+  recentLocalWrites.set(key, list);
+}
+
+function consumeMatchingLocalWrite(key: string, newValue: unknown): boolean {
+  const now = Date.now();
+  const list = recentLocalWrites.get(key);
+  if (!list || list.length === 0) return false;
+
+  const active = list.filter((entry) => entry.expiresAt > now);
+  const idx = active.findIndex((entry) => entry.value === newValue);
+  if (idx !== -1) {
+    active.splice(idx, 1);
+    if (active.length > 0) {
+      recentLocalWrites.set(key, active);
+    } else {
+      recentLocalWrites.delete(key);
+    }
+    return true;
+  }
+
+  if (active.length > 0) {
+    recentLocalWrites.set(key, active);
+  } else {
+    recentLocalWrites.delete(key);
+  }
+  return false;
+}
+
 // Helper to safely write chrome storage without throwing context invalidated exceptions
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function safeSetSettings(data: Record<string, any>): void {
   if (!hasChromeStorage()) return;
+  for (const key of Object.keys(data)) {
+    recordLocalWrite(key, data[key]);
+  }
   try {
     chrome.storage.local.set(data, function () {
       // Read lastError to suppress orphaned context developer warnings in console
@@ -264,7 +303,11 @@ export function initState(onLoaded?: () => void): void {
 
           const changedKeys: string[] = [];
           for (const key of Object.keys(changes)) {
-            if (applySingleSetting(key, changes[key].newValue)) {
+            const nextVal = changes[key].newValue;
+            if (consumeMatchingLocalWrite(key, nextVal)) {
+              continue;
+            }
+            if (applySingleSetting(key, nextVal)) {
               changedKeys.push(key);
             }
           }

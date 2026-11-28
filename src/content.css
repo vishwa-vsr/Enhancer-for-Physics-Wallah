@@ -10,12 +10,12 @@
     url('chrome-extension://__MSG_@@extension_id__/assets/InterVariable.woff2') format('woff2');
 }
 
-/* Main Container - row places button on left and expands slider to the right */
+/* Main Container - row places expandable slider on left and keeps badge anchored on the right */
 .pwc-speed-container {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   height: 100%;
   margin: 0 6px;
   font-family:
@@ -32,7 +32,7 @@
   flex-shrink: 0 !important;
 }
 
-/* Slider Container (slides out on hover to the right) */
+/* Slider Container (expands out from the right badge toward the left) */
 .pwc-speed-slider-container {
   width: 0px;
   flex: 0 0 0;
@@ -43,26 +43,27 @@
     width 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
     flex-basis 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
     opacity 0.2s ease,
-    padding-left 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+    padding 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   height: 100%;
-  padding-left: 0;
+  padding: 0;
 }
 
-/* Slide out when container is hovered or active */
+/* Slide out to the left when container is hovered or active */
 .pwc-speed-container:not(.pwc-escape-collapsed):hover .pwc-speed-slider-container,
 .pwc-speed-container.pwc-expanded .pwc-speed-slider-container {
   width: 200px;
   flex: 0 0 200px;
   opacity: 1;
-  padding-left: 14px;
+  padding: 0 14px 0 6px;
   overflow: visible !important;
   transition:
     width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
     flex-basis 0.32s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.18s ease,
-    padding-left 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    padding 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Escape can intentionally close the menu while the pointer remains over it. */
@@ -70,7 +71,7 @@
   width: 0 !important;
   flex-basis: 0 !important;
   opacity: 0 !important;
-  padding-left: 0 !important;
+  padding: 0 !important;
   overflow: hidden !important;
 }
 
@@ -79,7 +80,7 @@
   width: 200px !important;
   flex-basis: 200px !important;
   opacity: 1 !important;
-  padding-left: 14px !important;
+  padding: 0 14px 0 6px !important;
   overflow: visible !important;
 }
 
@@ -188,8 +189,10 @@
 @media (prefers-reduced-motion: reduce) {
   .pwc-speed-slider-container,
   .pwc-speed-container:not(.pwc-escape-collapsed):hover .pwc-speed-slider-container,
-  .pwc-speed-container.pwc-expanded .pwc-speed-slider-container {
+  .pwc-speed-container.pwc-expanded .pwc-speed-slider-container,
+  .pwc-slider-ticks {
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
 
@@ -204,31 +207,57 @@
   height: 24px;
 }
 
-/* Range Input styling */
+/* Visual 3px white track spanning exact distance from starting dot to ending dot */
+.pwc-slider-wrapper::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 5.5px;
+  right: 5.5px;
+  height: 3px;
+  transform: translateY(-50%);
+  background: #ffffff;
+  border-radius: 1.5px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Range Input styling (tall transparent hit target for reliable dragging in Firefox & Chrome) */
 .pwc-speed-slider {
   -webkit-appearance: none;
   appearance: none;
+  box-sizing: border-box;
   width: 100%;
-  height: 3px;
-  background: #ffffff !important;
-  border-radius: 1.5px;
+  height: 24px;
+  background: transparent !important;
+  border: 0;
+  border-radius: 0;
   outline: none;
   cursor: pointer;
   margin: 0;
-  z-index: 2;
+  padding: 0;
+  position: relative;
+  z-index: 3;
 }
 
 .pwc-speed-slider:focus-visible {
   outline: 2px solid #a78bfa;
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
-/* Webkit Slider Thumb styling */
+/* Webkit Slider Track & Thumb styling */
+.pwc-speed-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+  border: 0;
+}
+
 .pwc-speed-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 11px;
   height: 11px;
+  margin-top: -4px;
   border-radius: 50%;
   background: #5a4bda;
   border: none;
@@ -240,7 +269,19 @@
   transform: scale(1.2);
 }
 
-/* Firefox Slider Thumb styling */
+/* Firefox Slider Track & Thumb styling */
+.pwc-speed-slider::-moz-range-track {
+  height: 3px;
+  background: transparent;
+  border: 0;
+}
+
+.pwc-speed-slider::-moz-range-progress {
+  height: 3px;
+  background: transparent;
+  border: 0;
+}
+
 .pwc-speed-slider::-moz-range-thumb {
   width: 11px;
   height: 11px;
@@ -264,8 +305,22 @@
   width: calc(100% - 11px);
   height: 100%;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
   box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.08s ease;
+}
+
+.pwc-speed-container:not(.pwc-escape-collapsed):hover .pwc-slider-ticks,
+.pwc-speed-container.pwc-expanded .pwc-slider-ticks,
+.pwc-speed-container.pwc-always-expanded .pwc-slider-ticks {
+  opacity: 1;
+  transition: opacity 0.16s ease 0.08s;
+}
+
+.pwc-speed-container.pwc-escape-collapsed:hover .pwc-slider-ticks {
+  opacity: 0 !important;
+  transition-delay: 0ms !important;
 }
 
 /* Tick label style */
@@ -552,6 +607,19 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
   padding: 0 !important;
 }
 
+/* Reclaim unused middle spacer width so #pwc-finish-time-badge is not trapped in 1/3 footer width */
+#footer-right-section:has(> #pwc-controls-tray),
+div:has(> #footer-right-section > #pwc-controls-tray) > #footer-left-section {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+
+div:has(> #footer-right-section > #pwc-controls-tray)
+  > div:not(#footer-left-section):not(#footer-right-section):not(:has(*)) {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+}
+
 /* Keep native PW right-hand buttons (Settings, Fullscreen) un-squashed alongside the tray */
 #footer-right-section > :not(#pwc-controls-tray),
 .vjs-control-bar > :not(#pwc-controls-tray) {
@@ -566,11 +634,8 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
 }
 
 .pwc-controls-tray > #pwc-finish-time-badge {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  flex-shrink: 1 !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
 }
 
 /* Auto-compacting layout when viewport or player container width shrinks (never overlaps Settings/Fullscreen) */
@@ -596,7 +661,7 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
   .pwc-speed-slider-container {
   width: 145px !important;
   flex: 0 0 145px !important;
-  padding-left: 10px !important;
+  padding: 0 10px 0 4px !important;
 }
 
 .pwc-controls-tray.pwc-tray-tight {
@@ -630,10 +695,10 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
   .pwc-speed-slider-container {
   width: 116px !important;
   flex: 0 0 116px !important;
-  padding-left: 6px !important;
+  padding: 0 6px 0 2px !important;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 920px) {
   .pwc-controls-tray {
     gap: 4px !important;
   }
@@ -654,11 +719,11 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
   .pwc-controls-tray .pwc-speed-container.pwc-always-expanded .pwc-speed-slider-container {
     width: 145px !important;
     flex: 0 0 145px !important;
-    padding-left: 10px !important;
+    padding: 0 10px 0 4px !important;
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   .pwc-controls-tray {
     gap: 2px !important;
   }
@@ -685,7 +750,7 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
   .pwc-controls-tray .pwc-speed-container.pwc-always-expanded .pwc-speed-slider-container {
     width: 116px !important;
     flex: 0 0 116px !important;
-    padding-left: 6px !important;
+    padding: 0 6px 0 2px !important;
   }
 }
 

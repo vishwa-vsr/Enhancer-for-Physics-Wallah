@@ -27,6 +27,30 @@ let activeVideo: HTMLVideoElement | null = null;
 let isSettingRate = false;
 let lastSetRate: number | null = null;
 let settingRateTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSpeedSaveTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSpeedToSave: number | null = null;
+let flushListenersBound = false;
+
+function flushPendingSpeedSave(): void {
+  if (pendingSpeedSaveTimer !== null) {
+    clearTimeout(pendingSpeedSaveTimer);
+    pendingSpeedSaveTimer = null;
+  }
+  if (pendingSpeedToSave !== null) {
+    const speed = pendingSpeedToSave;
+    pendingSpeedToSave = null;
+    safeSetSettings({ preferredSpeed: speed });
+  }
+}
+
+function ensureSpeedFlushListeners(): void {
+  if (flushListenersBound || typeof window === 'undefined') return;
+  flushListenersBound = true;
+  window.addEventListener('pagehide', flushPendingSpeedSave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushPendingSpeedSave();
+  });
+}
 
 export function getActiveVideoElement(): HTMLVideoElement | null {
   return activeVideo;
@@ -206,6 +230,13 @@ export function onRateChange(): void {
   }
 
   if (isPointerHolding()) return;
+  // Ignore stale/intermediate ratechange events fired while our own rapid scroll/drag updates are settling
+  if (isSettingRate) {
+    if (Math.abs(activeVideo.playbackRate - state.currentSpeed) > 0.02) {
+      setVideoPlaybackRate(state.currentSpeed);
+    }
+    return;
+  }
   state.currentSpeed = activeVideo.playbackRate;
   updateUI();
 }
@@ -232,9 +263,16 @@ export function onVideoPause(): void {
 
 // Save the speed setting and apply it to the video
 export function saveSpeed(speed: number): void {
+  ensureSpeedFlushListeners();
   state.currentSpeed = speed;
   applySpeedToActiveVideo();
-  safeSetSettings({ preferredSpeed: speed });
+  pendingSpeedToSave = speed;
+  if (pendingSpeedSaveTimer !== null) {
+    clearTimeout(pendingSpeedSaveTimer);
+  }
+  pendingSpeedSaveTimer = setTimeout(() => {
+    flushPendingSpeedSave();
+  }, 150);
 }
 
 // Helper to toggle play/pause natively through player controls

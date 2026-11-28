@@ -15,8 +15,8 @@ let observedWidthElement: Element | null = null;
 
 function updateTrayCompactClasses(tray: HTMLElement, width: number): void {
   if (width <= 0) return;
-  tray.classList.toggle('pwc-tray-compact', width <= 960);
-  tray.classList.toggle('pwc-tray-tight', width <= 720);
+  tray.classList.toggle('pwc-tray-compact', width <= 920);
+  tray.classList.toggle('pwc-tray-tight', width <= 640);
 }
 
 function disconnectTrayResizeObserver(): void {

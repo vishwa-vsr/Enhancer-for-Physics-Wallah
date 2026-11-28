@@ -134,11 +134,8 @@ export function applyAlwaysExpandState(targetContainer?: HTMLElement | null): vo
   }
 }
 
-// Update the progress track background of the range input dynamically
-export function updateSliderBackground(slider: HTMLInputElement | null, _val?: number): void {
-  if (!slider) return;
-  slider.style.setProperty('background', '#ffffff', 'important');
-}
+// Track the slider element currently being dragged so updateUI never overwrites its value mid-drag (critical in Firefox)
+let activeDraggingSlider: HTMLInputElement | null = null;
 
 // Bind mouse drag and input events to a speed control container
 export function setupUIEventListeners(container: HTMLElement): void {
@@ -151,19 +148,23 @@ export function setupUIEventListeners(container: HTMLElement): void {
   slider.tabIndex = -1;
   badge.tabIndex = -1;
 
-  updateSliderBackground(slider, state.currentSpeed);
-
   let mouseLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   let wheelDeltaAccumulator = 0;
   let wheelResetTimer: ReturnType<typeof setTimeout> | null = null;
 
   const releaseSliderFocus = () => {
+    if (activeDraggingSlider === slider) return;
     if (document.activeElement === slider) {
       slider.blur();
     }
   };
 
   const onSliderInteractionEnd = () => {
+    if (activeDraggingSlider === slider) {
+      activeDraggingSlider = null;
+    }
+    const pct = speedToSliderPercent(state.currentSpeed, state.snapPoints);
+    slider.value = String(Math.round(pct * 10));
     releaseSliderFocus();
     window.setTimeout(releaseSliderFocus, 0);
   };
@@ -218,9 +219,11 @@ export function setupUIEventListeners(container: HTMLElement): void {
 
   container.addEventListener('mouseleave', () => {
     container.classList.remove('pwc-escape-collapsed');
+    if (activeDraggingSlider === slider) return;
     releaseSliderFocus();
     if (state.alwaysExpandWidget) return;
     mouseLeaveTimer = setTimeout(() => {
+      if (activeDraggingSlider === slider) return;
       if (container.classList.contains('pwc-speed-editing')) saveAndCloseEditing(false);
       releaseSliderFocus();
       if (document.activeElement === badge) badge.blur();
@@ -255,6 +258,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
   });
 
   const bindWindowSliderRelease = () => {
+    activeDraggingSlider = slider;
     if (container.classList.contains('pwc-speed-editing')) {
       saveAndCloseEditing(false);
     }
@@ -288,25 +292,26 @@ export function setupUIEventListeners(container: HTMLElement): void {
     if (isSpeedAdjustmentBlocked()) {
       const pct = speedToSliderPercent(state.currentSpeed, state.snapPoints);
       target.value = String(Math.round(pct * 10));
-      releaseSliderFocus();
       return;
     }
     const percent = parseFloat(target.value) / 10;
     let val = sliderPercentToSpeed(percent, state.snapPoints);
 
-    // Magnetic attraction snapping effect within ~2.2% of any snap point
+    // Magnetic attraction snapping (~7px pull zone on 186px track) with live center lock on the dot
     const snapPercents = [0, 100 / 3, 200 / 3, 100];
     for (let i = 0; i < snapPercents.length; i++) {
-      if (Math.abs(percent - snapPercents[i]) <= 2.2) {
+      if (Math.abs(percent - snapPercents[i]) <= 3.8) {
         val = state.snapPoints[i];
+        const snapSliderVal = String(Math.round(snapPercents[i] * 10));
+        if (target.value !== snapSliderVal) {
+          target.value = snapSliderVal;
+        }
         break;
       }
     }
 
-    updateSliderBackground(slider, val);
     target.setAttribute('aria-valuetext', `${formatSpeed(val)}x`);
     saveSpeed(val);
-    releaseSliderFocus();
   });
 
   speedInput.addEventListener('click', (e: MouseEvent) => {
@@ -423,6 +428,12 @@ export function setupUIEventListeners(container: HTMLElement): void {
         direction = e.deltaY < 0 ? 1 : -1;
       } else {
         const TRACKPAD_STEP_THRESHOLD = 28;
+        if (
+          wheelDeltaAccumulator !== 0 &&
+          Math.sign(e.deltaY) !== Math.sign(wheelDeltaAccumulator)
+        ) {
+          wheelDeltaAccumulator = 0;
+        }
         wheelDeltaAccumulator += e.deltaY;
         if (wheelResetTimer) clearTimeout(wheelResetTimer);
         wheelResetTimer = setTimeout(() => {
@@ -440,7 +451,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
       const val = stepSpeed(direction);
       saveSpeed(val);
     },
-    { passive: false },
+    { passive: false, capture: true },
   );
 }
 
@@ -448,31 +459,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
 export function buildSpeedControl(container: HTMLElement): void {
   container.textContent = '';
 
-  // Speed badge doubles as the precise-entry trigger
-
-  // Make the existing speed badge the precise-entry trigger.
-  const badge = document.createElement('button');
-  badge.type = 'button';
-  badge.className = 'pwc-speed-badge';
-  badge.tabIndex = -1;
-  badge.dataset.editHint = 'Click to edit';
-  badge.setAttribute('aria-label', 'Click to edit playback speed');
-  badge.setAttribute('aria-expanded', 'false');
-  badge.textContent = `${formatSpeed(state.currentSpeed)}x`;
-  container.appendChild(badge);
-
-  const speedInput = document.createElement('input');
-  speedInput.type = 'text';
-  speedInput.className = 'pwc-speed-badge-input';
-  speedInput.inputMode = 'decimal';
-  speedInput.autocomplete = 'off';
-  speedInput.spellcheck = false;
-  speedInput.hidden = true;
-  speedInput.value = formatSpeed(state.currentSpeed);
-  speedInput.setAttribute('aria-label', `Playback speed, ${MIN_SPEED} to ${MAX_SPEED}`);
-  container.appendChild(speedInput);
-
-  // Create slider container
+  // Create slider container first so it expands right-to-left while keeping the badge pinned on the right
   const sliderContainer = document.createElement('div');
   sliderContainer.className = 'pwc-speed-slider-container';
 
@@ -511,6 +498,29 @@ export function buildSpeedControl(container: HTMLElement): void {
   sliderWrapper.appendChild(ticks);
   sliderContainer.appendChild(sliderWrapper);
   container.appendChild(sliderContainer);
+
+  // Speed badge doubles as the precise-entry trigger on the right side
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.className = 'pwc-speed-badge';
+  badge.tabIndex = -1;
+  badge.dataset.editHint = 'Click to edit';
+  badge.setAttribute('aria-label', 'Click to edit playback speed');
+  badge.setAttribute('aria-expanded', 'false');
+  badge.textContent = `${formatSpeed(state.currentSpeed)}x`;
+  container.appendChild(badge);
+
+  const speedInput = document.createElement('input');
+  speedInput.type = 'text';
+  speedInput.className = 'pwc-speed-badge-input';
+  speedInput.inputMode = 'decimal';
+  speedInput.autocomplete = 'off';
+  speedInput.spellcheck = false;
+  speedInput.hidden = true;
+  speedInput.value = formatSpeed(state.currentSpeed);
+  speedInput.setAttribute('aria-label', `Playback speed, ${MIN_SPEED} to ${MAX_SPEED}`);
+  container.appendChild(speedInput);
+
   applyAlwaysExpandState(container);
 }
 
@@ -569,10 +579,11 @@ export function updateUI(): void {
   });
 
   document.querySelectorAll<HTMLInputElement>('.pwc-speed-slider').forEach((slider) => {
-    const pct = speedToSliderPercent(state.currentSpeed, state.snapPoints);
-    slider.value = String(Math.round(pct * 10));
+    if (slider !== activeDraggingSlider) {
+      const pct = speedToSliderPercent(state.currentSpeed, state.snapPoints);
+      slider.value = String(Math.round(pct * 10));
+    }
     slider.setAttribute('aria-valuetext', `${formatSpeed(state.currentSpeed)}x`);
-    updateSliderBackground(slider, state.currentSpeed);
   });
 
   document.querySelectorAll<HTMLElement>('.pwc-tick-label').forEach((label) => {
