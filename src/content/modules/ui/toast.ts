@@ -7,7 +7,6 @@ export const CONTROLS_TRAY_ID = 'pwc-controls-tray';
 export const TRAY_CONTROL_ORDER = [
   'pwc-finish-time-badge',
   'pwc-ss-container',
-  'pwc-quality-control',
   'pwc-speed-control',
 ] as const;
 

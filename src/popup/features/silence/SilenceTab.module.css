@@ -128,3 +128,18 @@
   position: relative;
   z-index: 100;
 }
+
+.removedText {
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: help;
+  user-select: none;
+  transition: color var(--transition-fast, 150ms ease);
+}
+
+.removedText:hover,
+.removedText:focus-visible {
+  color: var(--text-primary);
+  outline: none;
+}

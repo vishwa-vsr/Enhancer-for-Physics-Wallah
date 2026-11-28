@@ -10,7 +10,6 @@ import { handlePromoAds } from '../distractions/promo-skipper';
 import { handleRecordedPolls } from '../distractions/poll-blocker';
 import { applyDistractorsState } from '../distractions/focus-css';
 import { injectSpeedControl } from '../ui/speed-hud';
-import { injectQualityControl } from '../ui/quality-hud';
 import { injectSkipSilenceButton } from '../ui/silence-hud';
 import { injectInstantHideButton, isInstantHideButtonHealthy } from '../ui/focus-mode';
 import { injectFinishTimeBadge } from '../ui/finish-time';
@@ -46,6 +45,11 @@ export function areControlsHealthy(): boolean {
     );
   }
 
+  // Quality widget has been retired - if any stale instance exists, trigger cleanup
+  if (document.getElementById('pwc-quality-control')) {
+    return false;
+  }
+
   const toolbar = findControlsToolbar();
   const tray = document.getElementById(CONTROLS_TRAY_ID);
   if (!toolbar || !tray || !tray.isConnected || tray.parentElement !== toolbar) {
@@ -67,13 +71,6 @@ export function areControlsHealthy(): boolean {
   if (needsFinishBadge) {
     if (!isInsideControlsTray(finishBadge)) return false;
   } else if (finishBadge) {
-    return false;
-  }
-
-  const qualityCtrl = document.getElementById('pwc-quality-control');
-  if (state.constantVideoQuality) {
-    if (!isInsideControlsTray(qualityCtrl)) return false;
-  } else if (qualityCtrl) {
     return false;
   }
 
@@ -250,9 +247,12 @@ export function monitor(): void {
 
     isModifyingDOM = true;
     try {
+      const staleQualityCtrl = document.getElementById('pwc-quality-control');
+      if (staleQualityCtrl) {
+        staleQualityCtrl.remove();
+      }
       injectFinishTimeBadge();
       injectSkipSilenceButton();
-      injectQualityControl();
       injectSpeedControl();
       injectInstantHideButton();
       syncTimelineSlideActions();

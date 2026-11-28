@@ -127,13 +127,10 @@ export function applyDistractorsState(): void {
     }
   }
 
-  // Handle quality widget hiding
+  // Handle quality widget removal (widget retired from player)
   const qualityContainer = document.getElementById('pwc-quality-control');
   if (qualityContainer) {
-    setHidden(
-      qualityContainer,
-      !state.extensionEnabled || !state.constantVideoQuality || activeSettings.hideQuality,
-    );
+    qualityContainer.remove();
   }
 
   // Handle Skip Silence icon hiding

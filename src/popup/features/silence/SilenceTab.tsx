@@ -17,7 +17,6 @@ import {
   skipSilenceLowCpu,
   constantVideoQuality,
   preferredQuality,
-  hideQuality,
   skipSilenceActive,
   volumeBalancerEnabled,
 } from '@popup/store';
@@ -107,12 +106,18 @@ export function SilenceTab() {
               />
             </div>
 
-            <SubToggleRow
-              label="Hide Quality Widget"
-              sig={hideQuality}
-              settingKey="hideQuality"
-              ariaLabel="Toggle Hide Quality Widget"
-            />
+            <div class={shared.featureConfigRow}>
+              <span class={shared.configLabel}>Quality Widget</span>
+              <span
+                class={styles.removedText}
+                title="Quality widget has been removed from the video player. Quality is now applied automatically in the background."
+                aria-label="Quality widget has been removed from video player"
+                role="status"
+                tabIndex={0}
+              >
+                Removed
+              </span>
+            </div>
           </CollapsibleSubOption>
         </div>
       </section>
