@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.1.1.0] - 2026-11-29
+
 ### Added
 
 - **Native Browser PDF Viewer**: Added an opt-in toggle under Focus → Smart Lecture Tools to open Class Notes and DPP PDFs directly in your browser's built-in PDF viewer for faster, lag-free reading (contributed by [@MAYANK-MAHAUR](https://github.com/MAYANK-MAHAUR) in [#64](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/64)).
