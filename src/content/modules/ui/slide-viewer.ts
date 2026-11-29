@@ -267,18 +267,8 @@ export function findActiveSlideIndex(cards: SlideItem[]): number {
     ) {
       return i;
     }
-    const nativeBadge =
-      card.querySelector('[class*="bottom-0"][class*="left-0"]') || card.querySelector('div');
-    if (nativeBadge) {
-      const cls = nativeBadge.className || '';
-      const style = nativeBadge.getAttribute('style') || '';
-      if (
-        cls.includes('bg-[#ffffff]') ||
-        cls.includes('bg-white') ||
-        style.includes('255, 255, 255')
-      ) {
-        return i;
-      }
+    if (isNativeSlideBadgeWhite(card)) {
+      return i;
     }
   }
   return 0;
@@ -350,7 +340,20 @@ const SVG_SYNC_VIDEO = `
   <line x1="18" y1="4" x2="18" y2="20" stroke-width="2.5"></line>
 </svg>`;
 
-// Inject [ ⤢ ] enlarge-only badge onto every slide card in the timeline sidebar
+function isNativeSlideBadgeWhite(card: HTMLElement): boolean {
+  const nativeBadge =
+    card.querySelector('[class*="bottom-0"][class*="left-0"]') || card.querySelector('div');
+  if (!nativeBadge) return false;
+  const cls = nativeBadge.className || '';
+  const style = nativeBadge.getAttribute('style') || '';
+  return (
+    cls.includes('bg-[#ffffff]') ||
+    cls.includes('bg-white') ||
+    style.includes('255, 255, 255')
+  );
+}
+
+// Inject [ ⤢ ] enlarge-only button onto every slide card in the timeline sidebar
 export function syncTimelineSlideActions(): void {
   if (!state.extensionEnabled || !state.enableSlideViewer) {
     removeAllSlideActions();
@@ -367,31 +370,21 @@ export function syncTimelineSlideActions(): void {
   cards.forEach((item) => {
     const card = item.element;
     const existingBadge = card.querySelector(`.${ACTION_BADGE_CLASS}`) as HTMLElement | null;
-    const nativeBadge =
-      card.querySelector('[class*="bottom-0"][class*="left-0"]') || card.querySelector('div');
-    const isNativeWhite =
-      nativeBadge &&
-      (nativeBadge.classList.contains('bg-[#ffffff]') ||
-        nativeBadge.classList.contains('bg-white') ||
-        (nativeBadge.getAttribute('style') || '').includes('255, 255, 255'));
+    const isNativeWhite = isNativeSlideBadgeWhite(card);
 
     if (existingBadge) {
-      existingBadge.classList.toggle('pwc-badge-active', !!isNativeWhite);
+      existingBadge.classList.toggle('pwc-badge-active', isNativeWhite);
       existingBadge.classList.toggle('pwc-badge-inactive', !isNativeWhite);
       return;
     }
 
-    // Badge styled matching native bottom-left badge, positioned at bottom-right
-    const badge = document.createElement('div');
-    badge.className = `${ACTION_BADGE_CLASS} pwc-slide-actions-badge`;
-    badge.classList.toggle('pwc-badge-active', !!isNativeWhite);
-    badge.classList.toggle('pwc-badge-inactive', !isNativeWhite);
-    badge.setAttribute('data-pwc-injected', 'true');
-
-    // Single Enlarge Button (per Issue #15 user request)
+    // Single clickable button matching native bottom-left badge, positioned at bottom-right
     const enlargeBtn = document.createElement('button');
     enlargeBtn.type = 'button';
-    enlargeBtn.className = 'pwc-slide-card-action-btn pwc-slide-card-enlarge';
+    enlargeBtn.className = `${ACTION_BADGE_CLASS} pwc-slide-actions-badge pwc-slide-card-enlarge`;
+    enlargeBtn.classList.toggle('pwc-badge-active', isNativeWhite);
+    enlargeBtn.classList.toggle('pwc-badge-inactive', !isNativeWhite);
+    enlargeBtn.setAttribute('data-pwc-injected', 'true');
     const shortcutKey = (state.keySlideViewer || 't').toUpperCase();
     enlargeBtn.title = `Current slide in fullscreen (Shift+${shortcutKey})`;
     enlargeBtn.setAttribute('aria-label', `Enlarge Slide ${item.slideNumber}`);
@@ -402,14 +395,9 @@ export function syncTimelineSlideActions(): void {
       e.preventDefault();
       openSlideViewer(item.index);
     });
+    enlargeBtn.addEventListener('mousedown', (e) => e.stopPropagation());
 
-    badge.appendChild(enlargeBtn);
-
-    // Stop click events on badge from seeking the video
-    badge.addEventListener('click', (e) => e.stopPropagation());
-    badge.addEventListener('mousedown', (e) => e.stopPropagation());
-
-    card.appendChild(badge);
+    card.appendChild(enlargeBtn);
   });
 }
 

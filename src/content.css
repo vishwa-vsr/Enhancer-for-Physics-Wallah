@@ -1505,21 +1505,34 @@ video.vjs-tech:focus-visible {
    Timeline Slide Viewer & 1-Click Download (Issue #15)
    ========================================================================== */
 
-/* Twin action badge at the bottom-right of each slide card in the timeline */
+/* Single fullscreen action button at the bottom-right of each slide card in the timeline */
 .pwc-slide-actions-badge {
   position: absolute !important;
   bottom: 0 !important;
   right: 0 !important;
-  display: flex !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
-  padding: 3px 6px !important;
+  justify-content: center !important;
+  width: 36px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
   border-radius: 6px !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+  appearance: none !important;
+  cursor: pointer !important;
+  outline: none !important;
   z-index: 3 !important;
   transition:
     background-color 0.15s ease,
     color 0.15s ease !important;
+}
+
+.pwc-slide-actions-badge:focus-visible {
+  outline: 2px solid #ffffff !important;
+  outline-offset: -2px !important;
 }
 
 /* Inactive slide (matching default bg-primary text-white) */
@@ -1529,12 +1542,12 @@ video.vjs-tech:focus-visible {
   color: #ffffff !important;
 }
 
-.pwc-slide-actions-badge.pwc-badge-inactive .pwc-slide-card-action-btn {
-  color: #ffffff !important;
+.pwc-slide-actions-badge.pwc-badge-inactive:hover {
+  background: #7e73e2 !important;
 }
 
-.pwc-slide-actions-badge.pwc-badge-inactive .pwc-slide-card-action-btn:hover {
-  background: rgba(255, 255, 255, 0.22) !important;
+.pwc-slide-actions-badge.pwc-badge-inactive:active {
+  background: #9387ff !important;
 }
 
 /* Active slide (matching active bg-[#ffffff] text-primary) */
@@ -1543,32 +1556,16 @@ video.vjs-tech:focus-visible {
   color: #5a4bda !important;
 }
 
-.pwc-slide-actions-badge.pwc-badge-active .pwc-slide-card-action-btn {
-  color: #5a4bda !important;
-}
-
-.pwc-slide-actions-badge.pwc-badge-active .pwc-slide-card-action-btn:hover {
+.pwc-slide-actions-badge.pwc-badge-active:hover {
   background: #f3f0ff !important;
 }
 
-.pwc-slide-card-action-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 24px !important;
-  height: 24px !important;
-  padding: 0 !important;
-  border: none !important;
-  border-radius: 4px !important;
-  background: transparent !important;
-  cursor: pointer !important;
-  transition:
-    background-color 0.15s ease,
-    opacity 0.15s ease !important;
+.pwc-slide-actions-badge.pwc-badge-active:active {
+  background: #e4ddff !important;
 }
 
-.pwc-slide-card-action-btn:active {
-  background: rgba(255, 255, 255, 0.32) !important;
+.pwc-slide-actions-badge svg {
+  pointer-events: none !important;
 }
 
 /* Modal Overlay */
