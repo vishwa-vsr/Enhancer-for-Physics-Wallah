@@ -1,32 +1,31 @@
-## 📝 Description
+## Description
 
-Please provide a brief summary of what your pull request does and the problem it solves.
-
----
-
-## 🛠️ Type of Change
-
-- [ ] 🚀 New feature (non-breaking change which adds functionality)
-- [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
-- [ ] 🎨 UI / UX / Styling polish
-- [ ] ⚡ Performance improvement
-- [ ] 📖 Documentation update
+Provide a short summary of what this pull request changes and what problem it solves.
 
 ---
 
-## ✅ Contributor Checklist
+## Type of Change
 
-Please verify each item before submitting your pull request:
-
-- [ ] **Up to Date**: My branch is created from and rebased on the latest `main` branch.
-- [ ] **Tested on PhysicsWallah**: I loaded the unpacked extension and tested this directly on a live `pw.live` lecture video.
-- [ ] **No Shaking or Layout Bugs**: The video player controls remain rock-solid (no elements jumping, shaking, or crowding out other buttons).
-- [ ] **Smooth Animations**: Any animations or transitions feel natural and snappy (~0.25s).
-- [ ] **Build Check**: I ran `npm run build` locally and verified that TypeScript compiles and the build completes with zero errors.
-- [ ] **Changelog**: I added a short, user-friendly entry to `CHANGELOG.md` with my GitHub handle and PR number.
+- [ ] New feature (non-breaking change that adds functionality)
+- [ ] Bug fix (non-breaking change that fixes an issue)
+- [ ] UI / styling update
+- [ ] Performance improvement
+- [ ] Documentation update
 
 ---
 
-## 📸 Screenshots or Demo (Optional)
+## Contributor Checklist
 
-If your PR introduces or changes visual elements on the player, please attach a screenshot or quick GIF of it running on `pw.live`.
+Before submitting your pull request, please verify:
+
+- [ ] My branch is up to date with `main`.
+- [ ] I tested the built extension on a `pw.live` lecture video.
+- [ ] Player controls stay aligned without jumping, clipping, or overlapping other buttons.
+- [ ] Any new animations or transitions feel smooth (~0.25s).
+- [ ] `npm run build` and `npm run lint` pass locally with zero errors.
+
+---
+
+## Screenshots or Demo (Optional)
+
+If your PR changes visible player, popup, or dashboard UI, attach a screenshot or short GIF.

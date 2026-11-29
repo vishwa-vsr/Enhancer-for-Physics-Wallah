@@ -1,14 +1,8 @@
 <div align="center">
   <img src="assets/logo_300.png" width="120" height="120" alt="Enhancer for Physics Wallah Logo" />
-  
-  # Enhancer for Physics Wallah
-  ### Enhance your lecture experience on `pw.live`: Speed up lectures up to 4.0x with speed widget, automatically skip teacher pauses with real-time audio detection, organize preparation with a built-in study planner, constant 720p HD video quality, calculate real finish times, auto-pause when switching tabs, customizable Keyboard Shortcuts, and instantly hide all icons with one click.
 
-  [![Version: 1.1.0.0](https://img.shields.io/badge/version-1.1.0.0-blue.svg)](#)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-  [![Manifest V3](https://img.shields.io/badge/Manifest-V3-success)](#)
-  [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#-privacy--security)
-  [![Official Website](https://img.shields.io/badge/Website-enhancerforpw.vercel.app-blueviolet)](https://enhancerforpw.vercel.app/)
+  # Enhancer for Physics Wallah
+  Fixing everything PW's player somehow fumbled: lock 720p video quality (goodbye potato mode), auto-skip silence, customizable shortcuts, an icon and cursor hider, and more.
 
   <p align="center">
     <a href="https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github"><img src="https://developer.chrome.com/static/docs/webstore/branding/image/206x58-chrome-web-bcb82d15b2486.png" alt="Available in the Chrome Web Store" height="46"></a>
@@ -22,178 +16,113 @@
     <img src="assets/promo-posters/Comp%202.png" alt="Enhancer for Physics Wallah On-Player Controls" width="100%" />
   </p>
 
-  [Website](https://enhancerforpw.vercel.app/) • [Install](#-installation) • [Features](#-features) • [Hotkeys](#-keyboard-shortcuts) • [FAQ](#-frequently-asked-questions) • [Privacy](#-privacy--security) • [Contributing](CONTRIBUTING.md)
+  [Website](https://enhancerforpw.vercel.app/) | [Install](#installation) | [Features](#features) | [Shortcuts](#keyboard-shortcuts) | [FAQ](#frequently-asked-questions) | [Privacy](#privacy) | [Contributing](CONTRIBUTING.md)
 </div>
 
 ---
 
-## 🚀 Installation
+## Installation
 
-Install the extension directly with one click from your browser's official store:
+Install directly from your browser's store:
 
 | Store Link | Active Users | Rating & Reviews |
 | :--- | :--- | :--- |
 | [**Chrome Web Store**](https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) | [![Chrome Web Store Users](https://img.shields.io/chrome-web-store/users/ibepglcdcaanmkledmpgfapaffkhbadj?style=flat&logo=google-chrome&logoColor=white&color=blue&label=Users)](https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) | [![Chrome Web Store Rating](https://img.shields.io/chrome-web-store/rating/ibepglcdcaanmkledmpgfapaffkhbadj?style=flat&logo=google-chrome&logoColor=white&color=brightgreen&label=Rating)](https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) |
 | [**Firefox Add-ons**](https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Users](https://img.shields.io/amo/users/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=orange&label=Users)](https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Rating](https://img.shields.io/amo/rating/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=brightgreen&label=Rating)](https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/) |
-| [**Microsoft Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Users](https://img.shields.io/badge/Users-Active-0078D7?style=flat&logo=microsoft-edge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Rating](https://img.shields.io/badge/Rating-★★★★★-brightgreen?style=flat&logo=microsoft-edge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) |
+| [**Microsoft Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Users](https://img.shields.io/badge/dynamic/json?style=flat&logo=microsoft-edge&logoColor=white&color=0078D7&label=Users&query=%24.activeInstallCount&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fcnoboofnelihfmnjfbpbelpfdmogfaan)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Rating](https://img.shields.io/badge/dynamic/json?style=flat&logo=microsoft-edge&logoColor=white&color=brightgreen&label=Rating&suffix=%2F5&query=%24.averageRating&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fcnoboofnelihfmnjfbpbelpfdmogfaan)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) |
+
+Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 
 ---
 
-## ✨ Features
+## Features
 
 <p align="center">
   <img src="assets/promo-posters/Comp%203.png" alt="Enhancer for Physics Wallah Popup Controls" width="100%" />
 </p>
 
-### 1. Video playback and speed controls
-* **Extended speed range:** Adjust lecture speed from `0.5x` up to `4.0x` in smooth `0.1x` steps.
-* **Quick-snap presets:** Click preset buttons to jump straight to your favorite speeds like `1.0x`, `2.0x`, `3.0x`, or `4.0x`.
-* **Mouse wheel speed control:** Hover your mouse over the speed badge on the video player and scroll up or down to change speed.
-* **Hold Spacebar to boost:** Press and hold the <kbd>Spacebar</kbd> to temporarily speed up playback, and let go to return to your normal speed. A quick tap plays or pauses the video.
+### Video playback and speed
 
----
+- Adjust lecture speed from `0.5x` to `4.0x` in `0.1x` steps.
+- Jump between 4 customizable snap points on the slider (default: `1.0x`, `1.5x`, `2.0x`, `2.5x`).
+- Scroll over the speed badge on the player to change speed, or turn on volume scroll over the video.
+- Optional Hold Spacebar to boost speed (default `2.0x`) while held; tapping Spacebar still plays or pauses.
+- Constant Video Quality lets you lock your preferred resolution (`720p`, `480p`, `360p`, `240p`, or `Auto`).
 
-### 2. Skip silence & audio controls
-* **Skip quiet gaps:** Fast-forwards through teacher pauses, whiteboard writing, and silent thinking time.
-* **Smart sound detection:** Automatically detects room noise so it speeds up only when the teacher stops speaking.
-* **Ear protection:** Automatically clamps sudden loud shouting or screaming during lectures to protect headphone users.
-* **Custom sensitivity:** Adjust the sound sensitivity slider if your teacher has a noisy room or a soft microphone.
-* **Mute during silence:** Optional toggle to silence audio while the video speeds through quiet parts.
-* **Time saved counter:** Shows you exactly how many minutes of study time you saved during your lecture.
+### Skip silence and audio
 
----
+- Speeds through teacher pauses and quiet gaps (`1.5x` to `16.0x`, default `6.0x`), with an option to mute during silence and a low-CPU mode.
+- Uses automatic noise calibration by default, or lets you set a manual dB threshold and minimum pause length.
+- Tracks how much lecture time you saved.
+- Ear Protection clamps sudden loud audio spikes.
 
-### 3. Lecture finish time
-* **Real finish clock:** Displays the exact time your lecture will end, updating right away whenever you change playback speed or skip ahead.
-* **Flexible display:** Choose between a simple clock time like `10:45 AM` or a detailed format like `Ends at 10:45 AM (28m left)`.
+### Lecture finish time
 
----
+- Shows the real clock time when your lecture will finish, updating as speed changes.
+- Switch between a short clock format (`10:45 AM`) and a detailed format (`Ends at 10:45 AM (28m left)`).
+- Shows how far behind live you are during live streams.
 
-### 4. Focus mode and distraction remover
-* **One-click focus mode:** Click the arrow icon on the toolbar to hide the sidebars, chat, and controls for clean full-screen viewing. Move your mouse anytime to bring them back.
-* **Strict study lock:** Locks into fullscreen mode and reminds you to stay on track if you try to switch tabs or exit fullscreen.
-* **Auto-pause on tab switch:** Pauses your lecture automatically when you switch to another tab or minimize your browser, and resumes when you return.
-* **Hide distracting elements:** Hide individual items you do not need, such as the Ask AI button, doubts panel, live chat, notes, and the video progress bar.
+### Focus mode and lecture tools
 
----
+- Optional Instant Hide button on the toolbar hides sidebars, chat, and controls; move your mouse or tap to bring them back.
+- Auto-hide player controls and cursor after inactivity.
+- Focus Lock puts the lecture in fullscreen and pauses with a reminder if you exit fullscreen or switch tabs.
+- Auto-pause pauses playback when you switch tabs or minimize, and resumes when you come back.
+- Hide individual items you do not want to see: Live Chat, Doubt Q&A, Ask AI, Study Notes, Note Timeline, Timeline Line, Time Display, Settings Icon, and the Speed Widget.
+- Extra lecture tools: Auto-Skip Promo Ads, Block Recorded Poll Popups, Timeline Slide Viewer (`Shift + T` for fullscreen slides), and Native Browser PDF Viewer for opening notes and DPPs directly in your browser.
 
-### 5. Study planner and to-do list
+### Study planner
 
 <p align="center">
   <img src="assets/promo-posters/Comp%204.png" alt="Enhancer for Physics Wallah Study Planner Dashboard" width="100%" />
 </p>
 
-* **All-in-one preparation board:** Keep track of your lectures, revision chapters, and daily DPP practice in one clean dashboard.
-* **Organized task columns:** Sort your study routine into Overdue, Today, Tomorrow, and upcoming days so you never fall behind.
-* **Subject tags:** Tag tasks by subject (Physics, Chemistry, Maths, Biology) to keep your daily preparation balanced.
+- Organize lectures, revision, and DPPs by subjects and chapters in a List or Board view.
+- Group tasks by due date (Overdue, Today, Tomorrow, upcoming days) or by label (`Lecture`, `DPP`, `Revision`, `Notes`, `NCERT`, `Test`, or your own tags).
 
 ---
 
-## ⌨️ Keyboard Shortcuts
+## Keyboard Shortcuts
 
-Hotkeys can be customized or toggled on/off in the extension popup:
-
-### Speed Hotkeys (Playback Tab)
-| Action | Default Shortcut | Description |
-| :--- | :---: | :--- |
-| **Speed Up** | <kbd>h</kbd> | Increases playback speed by `0.1x` |
-| **Slow Down** | <kbd>j</kbd> | Decreases playback speed by `0.1x` |
-| **Reset Speed** | <kbd>l</kbd> | Resets playback speed back to `1.0x` |
-| **Hold Boost** | <kbd>Space</kbd> *(Hold)* | Plays at boost speed while held down |
-| **Play / Pause** | <kbd>Space</kbd> *(Tap)* | Standard play / pause toggle |
-
-### Focus Hotkeys (Focus Tab)
-| Action | Default Shortcut | Description |
-| :--- | :---: | :--- |
-| **Toggle Chat** | <kbd>c</kbd> | Shows or hides the live chat panel |
-| **Toggle Timeline** | <kbd>t</kbd> | Shows or hides the lecture seekbar |
-| **Toggle Notes** | <kbd>n</kbd> | Shows or hides lecture notes |
-| **Toggle Doubts** | <kbd>d</kbd> | Shows or hides the student doubts panel |
-| **Fullscreen** | <kbd>f</kbd> | Enters or exits full-screen mode |
-| **Quick Exit** | <kbd>e</kbd> | Safely exits Focus Lock mode |
+Playback and focus shortcuts (speed, chat, notes, doubts, timeline, fullscreen, and quick exit) are off by default so they never clash when you type, and you can enable or remap any key in the extension popup. The fullscreen slide viewer shortcut is also customizable under Smart Lecture Tools.
 
 ---
 
-## ❓ Frequently Asked Questions
+## Frequently Asked Questions
 
 <details>
-<summary><b>1. Why is the extension not showing up or working on PW?</b></summary>
+<summary><b>1. Why is the extension not showing up on PW?</b></summary>
 <br/>
-If you already had Physics Wallah open before installing or updating the extension, the page does not have the extension scripts running yet. Simply refresh or reload your PW tab (press <b>F5</b> or <b>Ctrl + R</b>), and the controls will appear on the video player.
+If Physics Wallah was already open before you installed or updated the extension, reload the tab (`F5` or `Ctrl + R`) so the scripts load on that page.
 </details>
 
 <details>
-<summary><b>2. Will my PW account get banned or flagged for using this?</b></summary>
+<summary><b>2. Will my PW account get banned for using this?</b></summary>
 <br/>
-No. The extension runs 100% locally in your browser on your computer. It acts just like a video player remote control. It does not tamper with test papers, modify batch contents, or send your login details anywhere.
+No. Everything runs locally in your browser like a remote control for the video player. It does not change test papers, modify batch access, or send your account details anywhere.
 </details>
 
 <details>
-<summary><b>3. Does it work on other browsers like Brave, Edge, or Opera?</b></summary>
+<summary><b>3. Does it work on live lectures or only recorded videos?</b></summary>
 <br/>
-Yes. You can install it on any Chromium browser that supports Chrome Web Store extensions, including Brave, Microsoft Edge, Opera, and Vivaldi.
-</details>
-
-<details>
-<summary><b>4. Why aren't keyboard shortcuts working when I press keys?</b></summary>
-<br/>
-Keyboard shortcuts are turned off by default so they do not get in your way while typing search queries, comments, or study notes. You can turn them on anytime inside the extension popup under the <b>Playback</b> tab.
-</details>
-
-<details>
-<summary><b>5. How does Skip Silence detect teacher pauses?</b></summary>
-<br/>
-Skip Silence monitors the lecture audio directly inside your browser. When the sound drops below speaking volume, it speeds up the video until the teacher starts talking again.
-</details>
-
-<details>
-<summary><b>6. How do I exit Instant Focus Mode?</b></summary>
-<br/>
-Move your mouse cursor or tap anywhere on your screen. The player controls, toolbar, and badges will appear right away.
-</details>
-
-<details>
-<summary><b>7. Does this work on live lectures or only recorded videos?</b></summary>
-<br/>
-All speed controls, focus mode tools, and finish time estimates work on recorded batch lectures. On live streams, speed changes work within the available live broadcast buffer.
+Speed controls, focus tools, and finish time work on recorded lectures. On live streams, speed changes work within the buffered live stream, and the live catch-up indicator shows how far behind live you are.
 </details>
 
 ---
 
-## 🔒 Privacy & Security
+## Privacy
 
-This extension runs **100% locally** on your computer:
-* **Zero Telemetry / Analytics:** No personal information, watch history, or login credentials are saved or transmitted to any external server.
-* **Local Storage Only:** Settings (custom speeds, hotkeys, theme) are saved strictly inside your browser's local storage.
-* **Official Domains Only:** Operates exclusively on Physics Wallah portals (`pw.live`, `penpencil.co`, `penpencil.xyz`, `pwnet.in`).
+- Zero analytics, tracking, or remote servers.
+- Settings and Study Planner data stay in your browser's local storage (`chrome.storage.local`).
+- Runs only on Physics Wallah domains (`pw.live`, `penpencil.co`, `penpencil.xyz`, `pwnet.in`).
 
-Read our complete [Privacy Policy](PRIVACY_POLICY.md) for details.
-
----
-
-## 👥 Contributors
-
-Thanks to everyone who has contributed to Enhancer for Physics Wallah:
-
-<a href="https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=vishwa-vsr/Enhancer-for-Physics-Wallah" alt="Enhancer for Physics Wallah Contributors" />
-</a>
+See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full policy.
 
 ---
 
-## 👩‍💻 Want to Build or Contribute?
+## Contributing and License
 
-We welcome open-source contributions! Whether you want to add new features, fix a bug, or improve styling, check out our developer guide:
+Want to fix a bug or add a feature? Check [CONTRIBUTING.md](CONTRIBUTING.md) for setup, architecture, and pull request steps.
 
-👉 **[Read CONTRIBUTING.md](CONTRIBUTING.md)** for:
-- 🛠️ Local development setup (`git clone`, `npm run dev`)
-- 🗺️ Complete TypeScript architecture map
-- 🍳 Step-by-step developer recipes (Adding toggles, HUD widgets, hotkeys)
-- 🔍 Testing, debugging & PR guidelines
-
----
-
-## 📄 License & Acknowledgements
-
-* **License:** Distributed under the [MIT License](LICENSE).
-* **Acknowledgements:** Special thanks to [vantezzen/skip-silence](https://github.com/vantezzen/skip-silence) for the open-source audio processing ideas that inspired our Skip Silence feature.
+- Licensed under the [MIT License](LICENSE).
+- Skip Silence audio ideas were inspired by [vantezzen/skip-silence](https://github.com/vantezzen/skip-silence).
