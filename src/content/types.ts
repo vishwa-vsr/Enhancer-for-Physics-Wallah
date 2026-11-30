@@ -33,6 +33,7 @@ export interface AudioGraph {
   delayNode?: DelayNode | null;
   compressorNode?: DynamicsCompressorNode | null;
   balancerGainNode?: GainNode | null;
+  boosterGainNode?: GainNode | null;
   gainNode?: GainNode | null;
   workletNode?: AudioWorkletNode | null;
   analyserNode?: AnalyserNode | null;

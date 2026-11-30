@@ -12,6 +12,7 @@ import {
   resolveSafeSpeedShortcuts,
   sanitizeSpeedShortcut,
 } from '@shared/shortcuts';
+import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audio';
 
 export { getReservedShortcutWarning, sanitizeSpeedShortcut };
 
@@ -134,8 +135,10 @@ export const skipSilenceTimeSaved = signal(DEFAULT_SETTINGS.skipSilenceTimeSaved
 export const skipSilenceMinDuration = signal(DEFAULT_SETTINGS.skipSilenceMinDuration);
 export const skipSilenceLowCpu = signal(DEFAULT_SETTINGS.skipSilenceLowCpu);
 
-// ===== Ear Protection signal (Issue #6) =====
+// ===== Ear Protection & Volume Booster signals =====
 export const volumeBalancerEnabled = signal(DEFAULT_SETTINGS.volumeBalancerEnabled);
+export const volumeBoosterEnabled = signal(DEFAULT_SETTINGS.volumeBoosterEnabled);
+export const volumeBoosterLevel = signal(DEFAULT_SETTINGS.volumeBoosterLevel);
 
 // ===== Review prompt & onboarding signals =====
 export const installDate = signal(DEFAULT_SETTINGS.installDate);
@@ -190,6 +193,7 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['skipSilenceMute', skipSilenceMute, false],
   ['skipSilenceLowCpu', skipSilenceLowCpu, false],
   ['volumeBalancerEnabled', volumeBalancerEnabled, false],
+  ['volumeBoosterEnabled', volumeBoosterEnabled, false],
   ['hasSeenRefreshPrompt', hasSeenRefreshPrompt, false],
 ];
 
@@ -236,6 +240,9 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
   finishTimeFormat: (val) => {
     finishTimeFormat.value = val === 'full' ? 'full' : 'clock';
   },
+  volumeBoosterLevel: (val) => {
+    volumeBoosterLevel.value = sanitizeVolumeBoosterLevel(val, VOLUME_BOOSTER_DEFAULT);
+  },
   installDate: (val) => {
     installDate.value = (val as number) || 0;
   },
@@ -274,6 +281,7 @@ export async function initStore() {
     'snapPoints',
     'keySlideViewer',
     'finishTimeFormat',
+    'volumeBoosterLevel',
     'installDate',
     'reviewPromptStatus',
     'reviewPromptNextShowTime',
