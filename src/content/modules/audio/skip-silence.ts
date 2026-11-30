@@ -18,7 +18,9 @@ import { updateSkipSilenceUI, manageSSVisualizerInterval } from '../ui/silence-h
 import { updateUI } from '../ui/speed-hud';
 import { applyVolumeBalancerToGraph } from './volume-balancer';
 import {
+  VOLUME_BOOSTER_HEADROOM,
   applyVolumeBoosterToGraph,
+  getBoosterSoftClipCurve,
   getEffectiveVolumeBoosterGain,
   isVolumeBoosterActive,
 } from './volume-booster';
@@ -365,6 +367,8 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
       let compressorNode: DynamicsCompressorNode | null = null;
       let balancerGainNode: GainNode | null = null;
       let boosterGainNode: GainNode | null = null;
+      let boosterPreScaleNode: GainNode | null = null;
+      let boosterShaperNode: WaveShaperNode | null = null;
       let gainNode: GainNode | null = null;
 
       // Only route to destination if using MediaElementAudioSourceNode.
@@ -381,12 +385,26 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
         gainNode = audioCtx.createGain();
         gainNode.gain.value = 1.0;
 
-        // Sound Pipeline: source -> delay (for skip-silence) -> boosterGain -> compressor -> balancerGain -> muteGain -> speakers
+        // Sound Pipeline: source -> delay (for skip-silence) -> earProtection -> balancerGain -> boosterGain -> softClipper -> muteGain -> speakers
         sourceNode.connect(delayNode);
-        delayNode.connect(boosterGainNode);
-        boosterGainNode.connect(compressorNode);
+        delayNode.connect(compressorNode);
         compressorNode.connect(balancerGainNode);
-        balancerGainNode.connect(gainNode);
+        balancerGainNode.connect(boosterGainNode);
+
+        if (typeof audioCtx.createWaveShaper === 'function') {
+          boosterPreScaleNode = audioCtx.createGain();
+          boosterPreScaleNode.gain.value = 1 / VOLUME_BOOSTER_HEADROOM;
+          boosterShaperNode = audioCtx.createWaveShaper();
+          boosterShaperNode.curve = getBoosterSoftClipCurve();
+          boosterShaperNode.oversample = '2x';
+
+          boosterGainNode.connect(boosterPreScaleNode);
+          boosterPreScaleNode.connect(boosterShaperNode);
+          boosterShaperNode.connect(gainNode);
+        } else {
+          boosterGainNode.connect(gainNode);
+        }
+
         gainNode.connect(audioCtx.destination);
       } else {
         // Silent drain: route through gain = 0 to audio destination.
@@ -427,6 +445,8 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
         compressorNode: compressorNode,
         balancerGainNode: balancerGainNode,
         boosterGainNode: boosterGainNode,
+        boosterPreScaleNode: boosterPreScaleNode,
+        boosterShaperNode: boosterShaperNode,
         gainNode: gainNode,
         workletNode: workletNode,
         analyserNode: analyserNode,

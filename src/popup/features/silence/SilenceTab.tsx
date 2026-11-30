@@ -254,8 +254,8 @@ export function SilenceTab() {
 
                 {volumeBoosterLevel.value > 300 && (
                   <div class={styles.vbWarningRow} role="status">
-                    High boost levels may distort speakers. Enable Ear Protection above to tame loud
-                    peaks.
+                    High boost levels may sound harsh on small speakers. Enable Ear Protection above
+                    to tame sudden shouting.
                   </div>
                 )}
               </div>

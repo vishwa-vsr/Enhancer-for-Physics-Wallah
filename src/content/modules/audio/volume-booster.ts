@@ -2,7 +2,46 @@ import { AudioGraph, ContentState } from '../../types';
 import { state } from '../../state';
 import { getActiveVideo } from '../video/detector';
 import { getCachedAudioGraph } from './skip-silence';
-import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../../../shared/audio';
+import {
+  VOLUME_BOOSTER_DEFAULT,
+  VOLUME_BOOSTER_MAX,
+  sanitizeVolumeBoosterLevel,
+} from '../../../shared/audio';
+
+export const VOLUME_BOOSTER_HEADROOM = VOLUME_BOOSTER_MAX / 100;
+const SOFT_CLIP_KNEE = 0.85;
+let cachedSoftClipCurve: Float32Array<ArrayBuffer> | null = null;
+
+/**
+ * Builds a smooth sample-by-sample soft-clipping curve scaled for up to 500% boost.
+ * Signals up to 85% peak pass through untouched (100% linear) with zero volume ducking,
+ * while higher spikes round smoothly toward +/-1.0 instead of harsh digital clipping.
+ */
+export function getBoosterSoftClipCurve(samples = 8193): Float32Array<ArrayBuffer> {
+  if (cachedSoftClipCurve && cachedSoftClipCurve.length === samples) {
+    return cachedSoftClipCurve;
+  }
+
+  const curve = new Float32Array(new ArrayBuffer(samples * Float32Array.BYTES_PER_ELEMENT));
+  const kneeRange = 1 - SOFT_CLIP_KNEE;
+
+  for (let i = 0; i < samples; i++) {
+    const u = (i * 2) / (samples - 1) - 1;
+    const v = u * VOLUME_BOOSTER_HEADROOM;
+    const absV = Math.abs(v);
+    if (absV <= SOFT_CLIP_KNEE) {
+      curve[i] = v;
+    } else {
+      const overshoot = absV - SOFT_CLIP_KNEE;
+      curve[i] = Math.sign(v) * (SOFT_CLIP_KNEE + kneeRange * Math.tanh(overshoot / kneeRange));
+    }
+  }
+
+  if (samples === 8193) {
+    cachedSoftClipCurve = curve;
+  }
+  return curve;
+}
 
 /**
  * Returns true when Volume Booster is actively amplifying audio above 100%.

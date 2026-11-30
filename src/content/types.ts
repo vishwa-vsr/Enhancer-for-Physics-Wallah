@@ -34,6 +34,8 @@ export interface AudioGraph {
   compressorNode?: DynamicsCompressorNode | null;
   balancerGainNode?: GainNode | null;
   boosterGainNode?: GainNode | null;
+  boosterPreScaleNode?: GainNode | null;
+  boosterShaperNode?: WaveShaperNode | null;
   gainNode?: GainNode | null;
   workletNode?: AudioWorkletNode | null;
   analyserNode?: AnalyserNode | null;
