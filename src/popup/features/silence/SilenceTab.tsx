@@ -7,7 +7,6 @@ import { saveSetting } from '@shared/storage';
 import {
   VOLUME_BOOSTER_MAX,
   VOLUME_BOOSTER_MIN,
-  VOLUME_BOOSTER_PRESETS,
   VOLUME_BOOSTER_STEP,
   sanitizeVolumeBoosterLevel,
 } from '@shared/audio';
@@ -87,16 +86,6 @@ export function SilenceTab() {
     volumeBoosterLevel.value = sanitized;
     saveSetting('volumeBoosterLevel', sanitized);
   };
-
-  const boostPercentFill = Math.max(
-    0,
-    Math.min(
-      100,
-      ((volumeBoosterLevel.value - VOLUME_BOOSTER_MIN) /
-        (VOLUME_BOOSTER_MAX - VOLUME_BOOSTER_MIN)) *
-        100,
-    ),
-  );
 
   return (
     <div class={styles.mediaContainer}>
@@ -184,81 +173,25 @@ export function SilenceTab() {
             </FeatureRow>
 
             <CollapsibleSubOption isOpen={volumeBoosterEnabled.value}>
-              <div class={shared.settingRowGroup} id="vb-controls-card">
-                <div class={shared.featureConfigRow}>
-                  <span class={shared.configLabel}>Boost Level</span>
-                  <div class={styles.vbValueGroup}>
-                    <button
-                      type="button"
-                      class={`${shared.settingsToggleBtn} ${shared.resetSpeedBtn} ${styles.vbResetBtn}`}
-                      id="vb-reset-btn"
-                      onClick={() => handleVolumeBoostChange(VOLUME_BOOSTER_MIN)}
-                      title="Reset boost to 100%"
-                      aria-label="Reset Volume Boost to 100%"
-                    >
-                      <svg
-                        class={shared.resetIcon}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                        <path d="M3 3v5h5" />
-                      </svg>
-                    </button>
-                    <span class={styles.ssSensitivityValue} id="vb-level-value">
-                      {volumeBoosterLevel.value}%
-                    </span>
-                  </div>
-                </div>
-
-                <div class={styles.ssSensitivityRow}>
-                  <span class={styles.ssRangeLabel}>{VOLUME_BOOSTER_MIN}%</span>
-                  <input
-                    type="range"
-                    id="vb-level-slider"
-                    class={styles.ssThresholdSlider}
-                    min={VOLUME_BOOSTER_MIN}
-                    max={VOLUME_BOOSTER_MAX}
-                    step={VOLUME_BOOSTER_STEP}
-                    value={volumeBoosterLevel.value}
-                    style={{ '--percent': `${boostPercentFill}%` }}
-                    onInput={(e) => {
-                      const val = Number((e.target as HTMLInputElement).value);
-                      handleVolumeBoostChange(val);
-                    }}
-                    aria-label="Volume Boost Level Slider"
-                  />
-                  <span class={styles.ssRangeLabel}>{VOLUME_BOOSTER_MAX}%</span>
-                </div>
-
-                <div class={styles.vbPresetsRow} role="group" aria-label="Volume Boost Presets">
-                  {VOLUME_BOOSTER_PRESETS.map((preset) => {
-                    const isActive = volumeBoosterLevel.value === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        class={`${styles.vbPresetBtn} ${isActive ? styles.vbPresetBtnActive : ''}`}
-                        aria-pressed={isActive}
-                        onClick={() => handleVolumeBoostChange(preset)}
-                      >
-                        {preset}%
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {volumeBoosterLevel.value > 300 && (
-                  <div class={styles.vbWarningRow} role="status">
-                    High boost levels may sound harsh on small speakers. Enable Ear Protection above
-                    to tame sudden shouting.
-                  </div>
-                )}
+              <div class={shared.featureConfigRow}>
+                <span class={shared.configLabel}>Boost Level</span>
+                <Stepper
+                  className={`${shared.stepperCard} ${styles.vbStepper}`}
+                  value={volumeBoosterLevel.value}
+                  min={VOLUME_BOOSTER_MIN}
+                  max={VOLUME_BOOSTER_MAX}
+                  step={VOLUME_BOOSTER_STEP}
+                  unit="%"
+                  onChange={handleVolumeBoostChange}
+                />
               </div>
+
+              {volumeBoosterLevel.value > 300 && (
+                <div class={styles.vbWarningRow} role="status">
+                  High boost levels may sound harsh on small speakers. Enable Ear Protection above
+                  to tame sudden shouting.
+                </div>
+              )}
             </CollapsibleSubOption>
           </div>
         </div>
