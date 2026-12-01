@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Volume Booster**: Added a Volume Booster toggle with a 100–500 boost level and clean Ear Protection compatibility (contributed by [@MAYANK-MAHAUR](https://github.com/MAYANK-MAHAUR) in [#63](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/63)).
+
 ## [1.1.1.0] - 2026-11-29
 
 ### Added
