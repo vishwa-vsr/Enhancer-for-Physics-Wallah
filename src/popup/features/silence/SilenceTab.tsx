@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Toggle } from '@shared/components/Toggle';
 import { FeatureRow } from '@shared/components/FeatureRow';
 import { Stepper } from '@shared/components/Stepper';
@@ -76,6 +77,31 @@ function SubToggleRow({
 }
 
 export function SilenceTab() {
+  const [showBoostWarning, setShowBoostWarning] = useState(false);
+  const boostWarningTimerRef = useRef<number | null>(null);
+
+  const clearBoostWarningTimer = () => {
+    if (boostWarningTimerRef.current !== null) {
+      clearTimeout(boostWarningTimerRef.current);
+      boostWarningTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearBoostWarningTimer(), []);
+
+  const syncBoostWarning = (enabled: boolean, level: number) => {
+    clearBoostWarningTimer();
+    if (!enabled || level <= 300) {
+      setShowBoostWarning(false);
+      return;
+    }
+    setShowBoostWarning(true);
+    boostWarningTimerRef.current = window.setTimeout(() => {
+      setShowBoostWarning(false);
+      boostWarningTimerRef.current = null;
+    }, 3600);
+  };
+
   const handleResetTimeSaved = () => {
     skipSilenceTimeSaved.value = 0;
     saveSetting('skipSilenceTimeSaved', 0);
@@ -85,6 +111,7 @@ export function SilenceTab() {
     const sanitized = sanitizeVolumeBoosterLevel(rawLevel, VOLUME_BOOSTER_MIN);
     volumeBoosterLevel.value = sanitized;
     saveSetting('volumeBoosterLevel', sanitized);
+    syncBoostWarning(volumeBoosterEnabled.value, sanitized);
   };
 
   return (
@@ -167,6 +194,7 @@ export function SilenceTab() {
                 onChange={(val) => {
                   volumeBoosterEnabled.value = val;
                   saveSetting('volumeBoosterEnabled', val);
+                  syncBoostWarning(val, volumeBoosterLevel.value);
                 }}
                 ariaLabel="Toggle Volume Booster"
               />
@@ -181,13 +209,17 @@ export function SilenceTab() {
                   min={VOLUME_BOOSTER_MIN}
                   max={VOLUME_BOOSTER_MAX}
                   step={VOLUME_BOOSTER_STEP}
-                  unit="%"
+                  unit=""
                   onChange={handleVolumeBoostChange}
                 />
               </div>
 
-              {volumeBoosterLevel.value > 300 && (
-                <div class={styles.vbWarningRow} role="status">
+              {showBoostWarning && (
+                <div
+                  class={`${shared.hotkeyNotice} ${styles.vbWarningRow}`}
+                  role="status"
+                  aria-live="polite"
+                >
                   High boost levels may sound harsh on small speakers. Enable Ear Protection above
                   to tame sudden shouting.
                 </div>

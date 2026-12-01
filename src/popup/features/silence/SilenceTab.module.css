@@ -99,11 +99,6 @@
 
 .vbWarningRow {
   padding: 8px 14px 10px 14px;
-  background: var(--card-sub-bg, var(--bg-control));
-  color: var(--warning-text);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.35;
 }
 
 .ssTimeSavedValue {
