@@ -1,7 +1,7 @@
 import { AudioGraph } from '../../types';
 import { state } from '../../state';
 import { getActiveVideo } from '../video/detector';
-import { getCachedAudioGraph } from './skip-silence';
+import { getCachedAudioGraph } from './audio-graph';
 
 export interface VolumeBalancerPreset {
   threshold: number; // Decibels (dB)
@@ -31,6 +31,14 @@ export const EAR_PROTECTION_PRESET: VolumeBalancerPreset = {
  */
 export function applyVolumeBalancerToGraph(graph: AudioGraph | null): void {
   if (!graph || !graph.context || graph.context.state === 'closed') return;
+  if (graph.isStream) {
+    if (state.extensionEnabled && state.volumeBalancerEnabled) {
+      console.warn(
+        'PW Control: Ear Protection cannot alter speaker audio while video is in captureStream fallback mode.',
+      );
+    }
+    return;
+  }
   const { context, compressorNode, balancerGainNode } = graph;
   if (!compressorNode || !balancerGainNode) return;
 

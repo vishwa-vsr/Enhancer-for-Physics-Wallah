@@ -2,6 +2,7 @@ export const VOLUME_BOOSTER_MIN = 100;
 export const VOLUME_BOOSTER_MAX = 500;
 export const VOLUME_BOOSTER_DEFAULT = 150;
 export const VOLUME_BOOSTER_STEP = 10;
+export const VOLUME_BOOSTER_WARNING_THRESHOLD = 300;
 
 export function sanitizeVolumeBoosterLevel(
   value: unknown,

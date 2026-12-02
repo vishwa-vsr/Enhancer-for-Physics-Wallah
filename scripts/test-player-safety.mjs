@@ -702,4 +702,232 @@ try {
 }
 
 console.log('PASS: SpeedTab snap-point Escape cancellation and single Enter save tests passed.');
+
+// ============================================================================
+// Layer 6: Audio Booster Bypass, Skip-Silence Delay & Warning Persistence Tests
+// ============================================================================
+console.log('[Test 6/6] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
+
+const audioGraphBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { state } from './src/content/state';
+      import { getOrCreateAudioGraph } from './src/content/modules/audio/audio-graph';
+      import { applyVolumeBoosterToGraph } from './src/content/modules/audio/volume-booster';
+      export { state, getOrCreateAudioGraph, applyVolumeBoosterToGraph };
+    `,
+    resolveDir: rootDir,
+    loader: 'ts',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+});
+
+const audioDom = new JSDOM('<!DOCTYPE html><html><body><video></video><video></video></body></html>', {
+  url: 'https://www.pw.live/watch',
+});
+const aWin = audioDom.window;
+const aDoc = aWin.document;
+
+function makeParam(initial = 0) {
+  return {
+    value: initial,
+    cancelled: 0,
+    targets: [],
+    cancelScheduledValues() {
+      this.cancelled += 1;
+    },
+    setTargetAtTime(val, _t, _tc) {
+      this.targets.push(val);
+      this.value = val;
+    },
+  };
+}
+
+function makeMockAudioContext() {
+  const mkNode = (extra = {}) => ({
+    connect() {},
+    ...extra,
+  });
+  return {
+    state: 'running',
+    currentTime: 1.0,
+    destination: {},
+    resume: () => Promise.resolve(),
+    createMediaElementSource: () => mkNode(),
+    createDelay: () => mkNode({ delayTime: makeParam(0) }),
+    createDynamicsCompressor: () =>
+      mkNode({
+        threshold: makeParam(0),
+        knee: makeParam(0),
+        ratio: makeParam(1),
+        attack: makeParam(0.003),
+        release: makeParam(0.25),
+      }),
+    createGain: () => mkNode({ gain: makeParam(1) }),
+    createWaveShaper: () => mkNode({ curve: null, oversample: 'none' }),
+    createAnalyser: () => mkNode({ fftSize: 256 }),
+  };
+}
+
+const prevAWin = globalThis.window;
+const prevADoc = globalThis.document;
+const prevAChrome = globalThis.chrome;
+
+globalThis.window = aWin;
+globalThis.document = aDoc;
+globalThis.chrome = { runtime: { id: 'audio-test-id' }, storage: { local: { get: () => {} } } };
+aWin.AudioContext = function MockAudioContext() {
+  return makeMockAudioContext();
+};
+
+try {
+  const audioMod = { exports: {} };
+  new Function('exports', 'module', audioGraphBuild.outputFiles[0].text)(
+    audioMod.exports,
+    audioMod,
+  );
+  const { state: audioState, getOrCreateAudioGraph, applyVolumeBoosterToGraph } = audioMod.exports;
+  const videos = aDoc.querySelectorAll('video');
+
+  // Case 1: Skip Silence disabled, Volume Booster at 100% -> 0ms delay and soft clipper bypassed
+  audioState.extensionEnabled = true;
+  audioState.skipSilenceEnabled = false;
+  audioState.volumeBoosterEnabled = true;
+  audioState.volumeBoosterLevel = 100;
+
+  const graphOff = await getOrCreateAudioGraph(videos[0]);
+  if (
+    !graphOff ||
+    graphOff.delayNode.delayTime.value !== 0 ||
+    graphOff.boosterDryGainNode.gain.value !== 1 ||
+    graphOff.boosterWetGainNode.gain.value !== 0
+  ) {
+    console.error('FAIL: Expected 0ms delay and soft-clipper bypass when boost is 100% and Skip Silence is off!', {
+      delay: graphOff?.delayNode?.delayTime?.value,
+      dry: graphOff?.boosterDryGainNode?.gain?.value,
+      wet: graphOff?.boosterWetGainNode?.gain?.value,
+    });
+    process.exit(1);
+  }
+
+  // Raising boost to 250% cancels scheduled ramps and routes through soft clipper
+  audioState.volumeBoosterLevel = 250;
+  applyVolumeBoosterToGraph(graphOff);
+  if (
+    graphOff.boosterGainNode.gain.value !== 2.5 ||
+    graphOff.boosterGainNode.gain.cancelled < 2 ||
+    graphOff.boosterDryGainNode.gain.value !== 0 ||
+    graphOff.boosterWetGainNode.gain.value !== 1
+  ) {
+    console.error('FAIL: Expected 2.5x gain, cancelled prior ramps, and active soft clipper at 250%!', {
+      gain: graphOff.boosterGainNode.gain.value,
+      cancelled: graphOff.boosterGainNode.gain.cancelled,
+      dry: graphOff.boosterDryGainNode.gain.value,
+      wet: graphOff.boosterWetGainNode.gain.value,
+    });
+    process.exit(1);
+  }
+
+  // Case 2: Skip Silence enabled -> 60ms delay applied at startup
+  audioState.skipSilenceEnabled = true;
+  const graphSS = await getOrCreateAudioGraph(videos[1]);
+  if (!graphSS || graphSS.delayNode.delayTime.value !== 0.06) {
+    console.error('FAIL: Expected 0.06s delay when Skip Silence is enabled at graph creation!', {
+      delay: graphSS?.delayNode?.delayTime?.value,
+    });
+    process.exit(1);
+  }
+} finally {
+  globalThis.window = prevAWin;
+  globalThis.document = prevADoc;
+  globalThis.chrome = prevAChrome;
+}
+
+const silenceTabBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { h, render } from 'preact';
+      import { initStore, volumeBoosterLevel } from './src/popup/store';
+      import { SilenceTab } from './src/popup/features/silence/SilenceTab';
+      export { h, render, initStore, volumeBoosterLevel, SilenceTab };
+    `,
+    resolveDir: rootDir,
+    loader: 'tsx',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  plugins: [cssModuleStubPlugin],
+});
+
+const silenceDom = new JSDOM('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+  url: 'https://example.invalid/popup.html',
+});
+const sWin = silenceDom.window;
+const sDoc = sWin.document;
+
+globalThis.window = sWin;
+globalThis.document = sDoc;
+globalThis.HTMLElement = sWin.HTMLElement;
+globalThis.HTMLInputElement = sWin.HTMLInputElement;
+globalThis.chrome = {
+  runtime: { id: 'silence-test-id' },
+  storage: {
+    local: {
+      get: (_keys, cb) => cb({ volumeBoosterEnabled: true, volumeBoosterLevel: 350 }),
+      set: (_obj, cb) => {
+        if (cb) cb();
+      },
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+try {
+  const silenceTabMod = { exports: {} };
+  new Function('exports', 'module', silenceTabBuild.outputFiles[0].text)(
+    silenceTabMod.exports,
+    silenceTabMod,
+  );
+  const { h, render, initStore, volumeBoosterLevel, SilenceTab } = silenceTabMod.exports;
+  await initStore();
+  const mount = sDoc.getElementById('app');
+  render(h(SilenceTab, null), mount);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const statusText = mount.textContent || '';
+  if (
+    !statusText.includes('High boost levels may sound harsh') ||
+    statusText.includes('Enable Ear Protection above to tame sudden shouting')
+  ) {
+    console.error('FAIL: SilenceTab high-boost warning missing or still makes misleading Ear Protection promise!', {
+      statusText,
+    });
+    process.exit(1);
+  }
+
+  // Dropping below threshold hides the warning immediately
+  volumeBoosterLevel.value = 300;
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if ((mount.textContent || '').includes('High boost levels may sound harsh')) {
+    console.error('FAIL: SilenceTab high-boost warning should hide at 300!');
+    process.exit(1);
+  }
+} finally {
+  globalThis.window = prevWindow;
+  globalThis.document = prevDocument;
+  globalThis.HTMLElement = prevHTMLElement;
+  globalThis.HTMLInputElement = prevHTMLInputElement;
+  globalThis.chrome = prevChrome;
+}
+
+console.log('PASS: Volume Booster bypass, delay, and persistent warning tests passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

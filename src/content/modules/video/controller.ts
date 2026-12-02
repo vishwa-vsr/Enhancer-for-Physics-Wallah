@@ -11,9 +11,8 @@ import {
   ssDestroy,
   onSSVideoPause,
   resetSSSessionSaved,
-  ensureAudioPipelineRunning,
 } from '../audio/skip-silence';
-import { isVolumeBoosterActive } from '../audio/volume-booster';
+import { ensureAudioPipelineIfNeeded } from '../audio/audio-graph';
 import {
   isUserHoldingSpace,
   isPointerHolding,
@@ -188,13 +187,7 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
   // Auto-apply preferred quality when video is loaded/switched
   autoApplyPreferredQuality();
 
-  if (
-    !video.paused &&
-    state.extensionEnabled &&
-    (state.volumeBalancerEnabled || isVolumeBoosterActive())
-  ) {
-    ensureAudioPipelineRunning();
-  }
+  ensureAudioPipelineIfNeeded(video);
 }
 
 // Update speed UI when speed changes (syncs with native controls)
@@ -253,19 +246,11 @@ export function onRateChange(): void {
 
 // Apply speed and wake up audio immediately on play to preserve user gesture
 export function onVideoPlay(): void {
-  if (state.skipSilenceEnabled && state.skipSilenceActive && !isSSEngineRunning()) {
-    ssInit();
-  } else if (state.extensionEnabled && (state.volumeBalancerEnabled || isVolumeBoosterActive())) {
-    ensureAudioPipelineRunning();
-  }
+  ensureAudioPipelineIfNeeded();
   setTimeout(() => {
     applySpeedToActiveVideo();
     autoApplyPreferredQuality();
-    if (state.skipSilenceEnabled && state.skipSilenceActive && !isSSEngineRunning()) {
-      ssInit();
-    } else if (state.extensionEnabled && (state.volumeBalancerEnabled || isVolumeBoosterActive())) {
-      ensureAudioPipelineRunning();
-    }
+    ensureAudioPipelineIfNeeded();
   }, 200);
 }
 

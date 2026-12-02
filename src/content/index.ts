@@ -26,12 +26,11 @@ import {
   getSSCurrentState,
   getSSAudioContext,
   getSSGainNode,
-  initGlobalGestureUnlock,
   syncSSLowCpuMode,
-  ensureAudioPipelineRunning,
 } from './modules/audio/skip-silence';
+import { ensureAudioPipelineIfNeeded, initGlobalGestureUnlock } from './modules/audio/audio-graph';
 import { syncVolumeBalancer } from './modules/audio/volume-balancer';
-import { isVolumeBoosterActive, syncVolumeBooster } from './modules/audio/volume-booster';
+import { syncVolumeBooster } from './modules/audio/volume-booster';
 import { getActiveVideo } from './modules/video/detector';
 import { initKeyboardShortcuts } from './modules/shortcuts/keyboard';
 import { initSpaceHold, cancelPointerHold, cancelSpaceHold } from './modules/shortcuts/space-hold';
@@ -67,17 +66,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     syncAutoHide();
     syncTimelineSlideActions();
     syncBridgeQualityState();
-    const initVid = getActiveVideo();
-    if (
-      currentState.extensionEnabled &&
-      ((currentState.skipSilenceEnabled && currentState.skipSilenceActive) ||
-        currentState.volumeBalancerEnabled ||
-        isVolumeBoosterActive(currentState)) &&
-      initVid &&
-      !initVid.paused
-    ) {
-      ensureAudioPipelineRunning();
-    }
+    ensureAudioPipelineIfNeeded(getActiveVideo());
     previousSkipSilenceEnabled = currentState.skipSilenceEnabled;
   };
 
@@ -96,11 +85,8 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
         deactivateFocusLock();
         cancelPointerHold();
         cancelSpaceHold();
-      } else if (currentState.volumeBalancerEnabled || isVolumeBoosterActive(currentState)) {
-        const activeVid = getActiveVideo();
-        if (activeVid && !activeVid.paused) {
-          ensureAudioPipelineRunning();
-        }
+      } else {
+        ensureAudioPipelineIfNeeded();
       }
       injectInstantHideButton();
       syncVolumeBalancer();
@@ -215,12 +201,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     }
 
     if (changedKeys.includes('volumeBalancerEnabled')) {
-      if (currentState.volumeBalancerEnabled) {
-        const activeVid = getActiveVideo();
-        if (activeVid && !activeVid.paused) {
-          ensureAudioPipelineRunning();
-        }
-      }
+      ensureAudioPipelineIfNeeded();
       syncVolumeBalancer();
     }
 
@@ -228,12 +209,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       changedKeys.includes('volumeBoosterEnabled') ||
       changedKeys.includes('volumeBoosterLevel')
     ) {
-      if (isVolumeBoosterActive(currentState)) {
-        const activeVid = getActiveVideo();
-        if (activeVid && !activeVid.paused) {
-          ensureAudioPipelineRunning();
-        }
-      }
+      ensureAudioPipelineIfNeeded();
       syncVolumeBooster();
     }
     if (changedKeys.includes('snapPoints')) {

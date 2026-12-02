@@ -23,9 +23,8 @@ import {
   isInsideControlsTray,
   removeControlsTrayIfEmpty,
 } from '../ui/toast';
-import { ensureAudioPipelineRunning } from '../audio/skip-silence';
+import { ensureAudioPipelineIfNeeded } from '../audio/audio-graph';
 import { redirectIfPwNotesPage } from '../pdf/native-pdf-viewer';
-import { isVolumeBoosterActive } from '../audio/volume-booster';
 import { isUserTyping } from '../shortcuts/keyboard';
 
 let isModifyingDOM = false;
@@ -230,16 +229,7 @@ export function monitor(): void {
       } finally {
         isModifyingDOM = false;
       }
-      if (
-        video &&
-        state.extensionEnabled &&
-        ((state.skipSilenceEnabled && state.skipSilenceActive) ||
-          state.volumeBalancerEnabled ||
-          isVolumeBoosterActive()) &&
-        !video.paused
-      ) {
-        ensureAudioPipelineRunning();
-      }
+      ensureAudioPipelineIfNeeded(video);
       return;
     }
 
@@ -261,16 +251,7 @@ export function monitor(): void {
     } finally {
       isModifyingDOM = false;
     }
-    if (
-      video &&
-      state.extensionEnabled &&
-      ((state.skipSilenceEnabled && state.skipSilenceActive) ||
-        state.volumeBalancerEnabled ||
-        isVolumeBoosterActive()) &&
-      !video.paused
-    ) {
-      ensureAudioPipelineRunning();
-    }
+    ensureAudioPipelineIfNeeded(video);
   }
 }
 

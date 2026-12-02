@@ -1,7 +1,7 @@
 import { AudioGraph, ContentState } from '../../types';
 import { state } from '../../state';
 import { getActiveVideo } from '../video/detector';
-import { getCachedAudioGraph } from './skip-silence';
+import { getCachedAudioGraph } from './audio-graph';
 import {
   VOLUME_BOOSTER_DEFAULT,
   VOLUME_BOOSTER_MAX,
@@ -71,18 +71,38 @@ export function getEffectiveVolumeBoosterGain(targetState: ContentState = state)
 
 /**
  * Smoothly applies Volume Booster gain to the given AudioGraph
- * using exponential ramping (setTargetAtTime) to avoid clicks or pops.
+ * using exponential ramping (setTargetAtTime) to avoid clicks or pops,
+ * and bypasses the soft clipper whenever boost is inactive (100% / off).
  */
 export function applyVolumeBoosterToGraph(graph: AudioGraph | null): void {
   if (!graph || !graph.context || graph.context.state === 'closed') return;
-  const { context, boosterGainNode } = graph;
+  if (graph.isStream) {
+    if (isVolumeBoosterActive()) {
+      console.warn(
+        'PW Control: Volume Booster cannot alter speaker audio while video is in captureStream fallback mode.',
+      );
+    }
+    return;
+  }
+
+  const { context, boosterGainNode, boosterDryGainNode, boosterWetGainNode } = graph;
   if (!boosterGainNode) return;
 
   const now = context.currentTime;
   const timeConstant = 0.025; // 25ms smooth exponential ramp
   const targetGain = getEffectiveVolumeBoosterGain();
+  const shouldSoftClip = targetGain > 1.0;
 
+  boosterGainNode.gain.cancelScheduledValues(now);
   boosterGainNode.gain.setTargetAtTime(targetGain, now, timeConstant);
+
+  if (boosterDryGainNode && boosterWetGainNode) {
+    boosterDryGainNode.gain.cancelScheduledValues(now);
+    boosterDryGainNode.gain.setTargetAtTime(shouldSoftClip ? 0.0 : 1.0, now, timeConstant);
+
+    boosterWetGainNode.gain.cancelScheduledValues(now);
+    boosterWetGainNode.gain.setTargetAtTime(shouldSoftClip ? 1.0 : 0.0, now, timeConstant);
+  }
 }
 
 /**
