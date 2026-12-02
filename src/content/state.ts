@@ -276,6 +276,7 @@ export function initState(onLoaded?: () => void): void {
       state.keyDoubt,
       state.keyFullscreen,
       state.keyExit,
+      state.keyHideControls,
     ]);
     const shortcutFixes: Record<string, string> = {};
     for (const k of ['keySpeedUp', 'keySlowDown', 'keyReset'] as const) {
