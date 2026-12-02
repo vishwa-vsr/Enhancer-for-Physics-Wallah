@@ -1183,82 +1183,80 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
   transition: opacity 0.35s ease-out !important;
 }
 
-/* ===== Always Hide All Player Controls (Normal + Fullscreen) ===== */
-html.pwc-always-hide-controls #video-player-container,
-html.pwc-always-hide-controls #video-player-container *,
-html.pwc-always-hide-controls .video-js,
-html.pwc-always-hide-controls .video-js *,
-html.pwc-always-hide-controls :fullscreen,
-html.pwc-always-hide-controls :fullscreen *,
-html.pwc-always-hide-controls :-webkit-full-screen,
-html.pwc-always-hide-controls :-webkit-full-screen *,
-html.pwc-always-hide-controls video {
+/* ===== Always Hide All Player Controls (Normal + Fullscreen, scoped to active player container) ===== */
+.pwc-always-hide-controls,
+.pwc-always-hide-controls * {
   cursor: none !important;
 }
 
-html.pwc-always-hide-controls .player-header,
-html.pwc-always-hide-controls
+.pwc-always-hide-controls .player-header,
+.pwc-always-hide-controls
   #interactive-layer-wrapper
   > div:has(.player-header, #three-dots-trigger, button[aria-label='Back'], .player-icon):not(
     .flex-1
   ):not(#player-footer-controls):not(
     :has(.player-footer, [role='dialog'], [aria-modal='true'], [class*='drawer' i])
   ),
-html.pwc-always-hide-controls #player-footer-controls,
-html.pwc-always-hide-controls #interactive-layer-wrapper > div:has(> .player-footer),
-html.pwc-always-hide-controls .player-footer,
-html.pwc-always-hide-controls .vjs-control-bar,
-html.pwc-always-hide-controls .vjs-big-play-button,
-html.pwc-always-hide-controls .vjs-progress-control,
-html.pwc-always-hide-controls #footer-left-section,
-html.pwc-always-hide-controls #footer-right-section,
-html.pwc-always-hide-controls #footer-right-section + div,
-html.pwc-always-hide-controls #progress-placeholder,
-html.pwc-always-hide-controls #progress-control,
-html.pwc-always-hide-controls div:has(> #footer-right-section),
-html.pwc-always-hide-controls div:has(> #progress-control),
-html.pwc-always-hide-controls #pwc-controls-tray,
-html.pwc-always-hide-controls #pwc-controls-tray *,
-html.pwc-always-hide-controls #pwc-speed-control,
-html.pwc-always-hide-controls #pwc-ss-container,
-html.pwc-always-hide-controls #pwc-finish-time-badge,
-html.pwc-always-hide-controls #pwc-instant-hide-btn {
+.pwc-always-hide-controls #player-footer-controls,
+.pwc-always-hide-controls #interactive-layer-wrapper > div:has(> .player-footer),
+.pwc-always-hide-controls .player-footer,
+.pwc-always-hide-controls .vjs-control-bar,
+.pwc-always-hide-controls .vjs-big-play-button,
+.pwc-always-hide-controls .vjs-progress-control,
+.pwc-always-hide-controls #footer-left-section,
+.pwc-always-hide-controls #footer-right-section,
+.pwc-always-hide-controls #footer-right-section + div,
+.pwc-always-hide-controls #progress-placeholder,
+.pwc-always-hide-controls #progress-control,
+.pwc-always-hide-controls div:has(> #footer-right-section),
+.pwc-always-hide-controls div:has(> #progress-control),
+.pwc-always-hide-controls #pwc-controls-tray,
+.pwc-always-hide-controls #pwc-controls-tray *,
+.pwc-always-hide-controls #pwc-speed-control,
+.pwc-always-hide-controls #pwc-ss-container,
+.pwc-always-hide-controls #pwc-finish-time-badge,
+.pwc-always-hide-controls #pwc-instant-hide-btn {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
   transition: none !important;
 }
 
-html.pwc-always-hide-controls video::-webkit-media-controls,
-html.pwc-always-hide-controls video::-webkit-media-controls-enclosure,
-html.pwc-always-hide-controls video::-webkit-media-controls-panel {
+.pwc-always-hide-controls video::-webkit-media-controls,
+.pwc-always-hide-controls video::-webkit-media-controls-enclosure,
+.pwc-always-hide-controls video::-webkit-media-controls-panel {
   display: none !important;
   opacity: 0 !important;
 }
 
 /* Single-Boss Authority: When Auto-Hide is ENABLED and player is awake, prevent PW's 5s React fade timer from prematurely overriding custom delays */
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   #player-footer-controls:not(.\!hidden):not([class*='!hidden']),
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   #interactive-layer-wrapper
   > div:not(#player-footer-controls):not(:has(> #player-footer-controls[class*='!hidden'])):has(
     > .player-footer
   ),
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   .vjs-control-bar:has(#pwc-controls-tray) {
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
 }
 
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   .player-header,
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   #interactive-layer-wrapper
   > div:has(.player-header, #three-dots-trigger, button[aria-label='Back'], .player-icon):not(
     .flex-1
@@ -1269,8 +1267,9 @@ html:not(.pwc-always-hide-controls)
   visibility: visible !important;
 }
 
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   #interactive-layer-wrapper
   > div:has(.player-header, #three-dots-trigger, button[aria-label='Back'], .player-icon):not(
     .flex-1
@@ -1281,8 +1280,9 @@ html:not(.pwc-always-hide-controls)
   background: linear-gradient(0deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.7) 100%);
 }
 
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   #interactive-layer-wrapper
   > div:has(.player-header, #three-dots-trigger, button[aria-label='Back'], .player-icon):not(
     .flex-1
@@ -1290,8 +1290,9 @@ html:not(.pwc-always-hide-controls)
     :has(.player-footer, [role='dialog'], [aria-modal='true'], [class*='drawer' i])
   )
   :is(.opacity-0.h-0.overflow-hidden, .h-0.overflow-hidden),
-html:not(.pwc-always-hide-controls)
-  .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
+.pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive):not(
+    .pwc-always-hide-controls
+  )
   .player-header
   .opacity-0 {
   opacity: 1 !important;
