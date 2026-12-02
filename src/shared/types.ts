@@ -88,6 +88,9 @@ export interface PopupSettings extends HideSettings {
   autoHideControls: boolean;
   autoHideDelay: number;
   autoHideWhenPaused: boolean;
+  alwaysHideControls: boolean;
+  enableKeyHideControls: boolean;
+  keyHideControls: string;
 
   // Skip Silence settings
   skipSilenceEnabled: boolean;
@@ -175,6 +178,9 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   autoHideControls: false,
   autoHideDelay: 0.8,
   autoHideWhenPaused: false,
+  alwaysHideControls: false,
+  enableKeyHideControls: true,
+  keyHideControls: 'v',
 
   skipSilenceEnabled: false,
   skipSilenceActive: false,

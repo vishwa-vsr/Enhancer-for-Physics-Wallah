@@ -33,6 +33,7 @@ import {
   keyDoubt,
   keyFullscreen,
   keyExit,
+  keyHideControls,
   enableFocusShortcuts,
   enableKeyChat,
   enableKeyTimeline,
@@ -40,11 +41,13 @@ import {
   enableKeyDoubt,
   enableKeyFullscreen,
   enableKeyExit,
+  enableKeyHideControls,
   allowShortcutsWhenHidden,
   showShortcutAlerts,
   autoHideControls,
   autoHideDelay,
   autoHideWhenPaused,
+  alwaysHideControls,
   getReservedShortcutWarning,
   findConflictingShortcut,
 } from '@popup/store';
@@ -102,7 +105,13 @@ const DISTRACTION_TOGGLES: Array<{
 ];
 
 type FocusKeyType =
-  'keyChat' | 'keyTimeline' | 'keyNotes' | 'keyDoubt' | 'keyFullscreen' | 'keyExit';
+  | 'keyChat'
+  | 'keyTimeline'
+  | 'keyNotes'
+  | 'keyDoubt'
+  | 'keyFullscreen'
+  | 'keyExit'
+  | 'keyHideControls';
 
 const FOCUS_SHORTCUT_ROWS: Array<{
   keyType: FocusKeyType;
@@ -183,6 +192,16 @@ const FOCUS_SHORTCUT_ROWS: Array<{
     keyAria: 'Quick Exit Shortcut Key',
     toggleAria: 'Toggle Quick Exit Shortcut',
     defaultTitle: 'Quick Exit shortcut key (Backspace to clear)',
+  },
+  {
+    keyType: 'keyHideControls',
+    label: 'Hide All Controls',
+    keySig: keyHideControls,
+    enableSig: enableKeyHideControls,
+    enableKey: 'enableKeyHideControls',
+    keyAria: 'Hide All Controls Shortcut Key',
+    toggleAria: 'Toggle Hide All Controls Shortcut',
+    defaultTitle: 'Hide All Controls shortcut key (Backspace to clear)',
   },
 ];
 
@@ -274,6 +293,16 @@ export function FocusTab() {
       <section aria-label="Auto-Hide Controls">
         <h2 class={sectionTitleClass}>Auto-Hide Controls</h2>
         <div class={cardClass}>
+          <BoolFeatureRow
+            label="Always Hide All Controls"
+            sublabel={
+              enableKeyHideControls.value && keyHideControls.value
+                ? `Hides in normal & fullscreen (Press ${keyHideControls.value.toUpperCase()} to toggle)`
+                : 'Hides in normal & fullscreen'
+            }
+            sig={alwaysHideControls}
+            settingKey="alwaysHideControls"
+          />
           <BoolFeatureRow
             label="Auto-Hide Controls & Cursor"
             sig={autoHideControls}
