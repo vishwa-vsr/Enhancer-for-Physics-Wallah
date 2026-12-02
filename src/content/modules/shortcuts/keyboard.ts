@@ -1,9 +1,10 @@
-import { state } from '../../state';
+import { safeSetSettings, state } from '../../state';
 import { stepSpeed, saveSpeed, isSpeedAdjustmentBlocked } from '../video/controller';
 import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elements';
 import { applyDistractorsState } from '../distractions/focus-css';
 import { getActiveVideo } from '../video/detector';
 import { isReservedPlayerKey } from '../../../shared/shortcuts';
+import { syncAlwaysHideControls } from '../ui/always-hide-controls';
 import { isFocusLockActive, handleFocusLockExitShortcut } from '../ui/focus-lock';
 import { showShortcutBanner } from '../ui/player-banner';
 import {
@@ -195,7 +196,21 @@ export function initKeyboardShortcuts(): void {
         }
       }
 
-      // 2. Focus & Player Shortcuts (Issue #14)
+      // 2. Always Hide All Controls (works independently of Focus Shortcuts so user is never trapped)
+      if (
+        state.enableKeyHideControls &&
+        state.keyHideControls &&
+        matchKey(e, state.keyHideControls)
+      ) {
+        consumeHandledShortcut(e);
+        const next = !state.alwaysHideControls;
+        state.alwaysHideControls = next;
+        syncAlwaysHideControls({ showToast: true });
+        safeSetSettings({ alwaysHideControls: next });
+        return;
+      }
+
+      // 3. Focus & Player Shortcuts (Issue #14)
       // Rule: If focus shortcuts are disabled globally, ignore all focus keys
       if (!state.enableFocusShortcuts) return;
 
