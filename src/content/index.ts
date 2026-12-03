@@ -38,7 +38,6 @@ import { initAutoPause } from './modules/visibility/auto-pause';
 import { initFocusLock, deactivateFocusLock } from './modules/ui/focus-lock';
 import { startDomObserver, throttledMonitor, initWakeupTriggers } from './modules/dom/observer';
 import { initAutoHide, syncAutoHide } from './modules/ui/autohide';
-import { syncAlwaysHideControls } from './modules/ui/always-hide-controls';
 import { initVolumeScroll } from './modules/video/volume-scroll';
 import { handlePromoAds } from './modules/distractions/promo-skipper';
 import {
@@ -65,7 +64,6 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     applyDistractorsState();
     applySpeedToActiveVideo();
     syncAutoHide();
-    syncAlwaysHideControls();
     syncTimelineSlideActions();
     syncBridgeQualityState();
     ensureAudioPipelineIfNeeded(getActiveVideo());
@@ -96,7 +94,6 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncNativePdfViewer();
       syncPollSuppressionClass();
       syncBridgeQualityState();
-      syncAlwaysHideControls();
       focusChanged = true;
     }
 
@@ -242,14 +239,6 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncAutoHide();
     }
 
-    if (
-      changedKeys.includes('alwaysHideControls') ||
-      changedKeys.includes('enableKeyHideControls') ||
-      changedKeys.includes('keyHideControls')
-    ) {
-      syncAlwaysHideControls();
-    }
-
     if (changedKeys.includes('showVolumeBubble') || changedKeys.includes('volumeScrollEnabled')) {
       if (!currentState.showVolumeBubble || !currentState.volumeScrollEnabled) {
         hideVolumeHudImmediately();
@@ -294,7 +283,6 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
   document.addEventListener('fullscreenchange', () => {
     throttledMonitor();
     applyDistractorsState();
-    syncAlwaysHideControls();
   });
   window.addEventListener('resize', throttledMonitor);
 }

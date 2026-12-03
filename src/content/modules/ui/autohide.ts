@@ -145,7 +145,6 @@ export function syncAutoHideBossClass(): void {
   const shouldKeepVisible =
     Boolean(state.extensionEnabled) &&
     Boolean(state.autoHideControls) &&
-    !state.alwaysHideControls &&
     Boolean(container) &&
     !container!.classList.contains('pwc-autohide-inactive') &&
     !container!.classList.contains('pwc-collapsed-state');
@@ -169,7 +168,7 @@ function wakeUp(): void {
 }
 
 function sleep(): void {
-  if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) {
+  if (!state.extensionEnabled || !state.autoHideControls) {
     wakeUp();
     return;
   }
@@ -203,7 +202,7 @@ function scheduleNextCheck(): void {
     idleTimer = null;
   }
 
-  if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) {
+  if (!state.extensionEnabled || !state.autoHideControls) {
     wakeUp();
     return;
   }
@@ -236,7 +235,7 @@ function isConsistentShortcutKey(e: KeyboardEvent): boolean {
 
 function onUserActivity(e: Event): void {
   if (!e.isTrusted) return;
-  if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) return;
+  if (!state.extensionEnabled || !state.autoHideControls) return;
   const container = getPlayerContainer();
   if (container?.classList.contains('pwc-collapsed-state')) return;
   if (!isEventInsidePlayer(e)) return;
@@ -253,13 +252,13 @@ function onUserActivity(e: Event): void {
 
 export function wakeAutoHide(): void {
   wakeUp();
-  if (state.extensionEnabled && state.autoHideControls && !state.alwaysHideControls) {
+  if (state.extensionEnabled && state.autoHideControls) {
     scheduleNextCheck();
   }
 }
 
 export function syncAutoHide(): void {
-  if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) {
+  if (!state.extensionEnabled || !state.autoHideControls) {
     if (idleTimer !== null) {
       window.clearTimeout(idleTimer);
       idleTimer = null;
@@ -288,7 +287,7 @@ export function initAutoHide(): void {
   window.addEventListener(
     'click',
     (e: MouseEvent) => {
-      if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) return;
+      if (!state.extensionEnabled || !state.autoHideControls) return;
       if (!isValidPlayerWakeClick(e)) return;
       if (isPointerHolding() || isPointerReleasing()) return;
       const container = getPlayerContainer();
@@ -404,7 +403,7 @@ export function initAutoHide(): void {
   document.addEventListener(
     'play',
     () => {
-      if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) return;
+      if (!state.extensionEnabled || !state.autoHideControls) return;
       scheduleNextCheck();
     },
     true,
@@ -413,7 +412,7 @@ export function initAutoHide(): void {
   document.addEventListener(
     'pause',
     () => {
-      if (!state.extensionEnabled || !state.autoHideControls || state.alwaysHideControls) return;
+      if (!state.extensionEnabled || !state.autoHideControls) return;
       const video = getActiveVideo();
       const isLive = video ? isLiveVideo(video) : false;
       const isProgrammaticPollPause =

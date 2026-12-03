@@ -14,7 +14,6 @@ import { injectSkipSilenceButton } from '../ui/silence-hud';
 import { injectInstantHideButton, isInstantHideButtonHealthy } from '../ui/focus-mode';
 import { injectFinishTimeBadge } from '../ui/finish-time';
 import { syncAutoHideBossClass } from '../ui/autohide';
-import { syncAlwaysHideControls } from '../ui/always-hide-controls';
 import { syncTimelineSlideActions, removeAllSlideActions } from '../ui/slide-viewer';
 import {
   CONTROLS_TRAY_ID,
@@ -117,7 +116,6 @@ export function onLectureChanged(): void {
   clearVideoCache();
   setActiveVideoElement(null);
   resetDistractionCaches();
-  syncAlwaysHideControls();
   throttledMonitor();
   manageMonitorInterval();
 }
@@ -211,7 +209,6 @@ export function monitor(): void {
       removeAllSlideActions();
       applyDistractorsState();
       syncAutoHideBossClass();
-      syncAlwaysHideControls();
     } finally {
       isModifyingDOM = false;
     }
@@ -228,7 +225,6 @@ export function monitor(): void {
       try {
         applyDistractorsState();
         syncAutoHideBossClass();
-        syncAlwaysHideControls();
         syncTimelineSlideActions();
       } finally {
         isModifyingDOM = false;
@@ -252,18 +248,10 @@ export function monitor(): void {
       }
       applyDistractorsState();
       syncAutoHideBossClass();
-      syncAlwaysHideControls();
     } finally {
       isModifyingDOM = false;
     }
     ensureAudioPipelineIfNeeded(video);
-  } else {
-    isModifyingDOM = true;
-    try {
-      syncAlwaysHideControls();
-    } finally {
-      isModifyingDOM = false;
-    }
   }
 }
 

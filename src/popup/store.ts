@@ -67,14 +67,12 @@ export const enableKeyNotes = signal(DEFAULT_SETTINGS.enableKeyNotes);
 export const enableKeyDoubt = signal(DEFAULT_SETTINGS.enableKeyDoubt);
 export const enableKeyFullscreen = signal(DEFAULT_SETTINGS.enableKeyFullscreen);
 export const enableKeyExit = signal(DEFAULT_SETTINGS.enableKeyExit);
-export const enableKeyHideControls = signal(DEFAULT_SETTINGS.enableKeyHideControls);
 export const keyChat = signal(DEFAULT_SETTINGS.keyChat);
 export const keyTimeline = signal(DEFAULT_SETTINGS.keyTimeline);
 export const keyNotes = signal(DEFAULT_SETTINGS.keyNotes);
 export const keyDoubt = signal(DEFAULT_SETTINGS.keyDoubt);
 export const keyFullscreen = signal(DEFAULT_SETTINGS.keyFullscreen);
 export const keyExit = signal(DEFAULT_SETTINGS.keyExit);
-export const keyHideControls = signal(DEFAULT_SETTINGS.keyHideControls);
 export const allowShortcutsWhenHidden = signal(DEFAULT_SETTINGS.allowShortcutsWhenHidden);
 export const showShortcutAlerts = signal(DEFAULT_SETTINGS.showShortcutAlerts);
 
@@ -87,8 +85,7 @@ export type ShortcutKeyId =
   | 'keyNotes'
   | 'keyTimeline'
   | 'keyFullscreen'
-  | 'keyExit'
-  | 'keyHideControls';
+  | 'keyExit';
 
 const ALL_SHORTCUT_ENTRIES: Array<{
   id: ShortcutKeyId;
@@ -104,7 +101,6 @@ const ALL_SHORTCUT_ENTRIES: Array<{
   { id: 'keyTimeline', label: 'Note Timeline', signal: keyTimeline },
   { id: 'keyFullscreen', label: 'Toggle Fullscreen', signal: keyFullscreen },
   { id: 'keyExit', label: 'Quick Exit Class', signal: keyExit },
-  { id: 'keyHideControls', label: 'Hide All Controls', signal: keyHideControls },
 ];
 
 export function findConflictingShortcut(
@@ -127,7 +123,6 @@ export function findConflictingShortcut(
 export const autoHideControls = signal(DEFAULT_SETTINGS.autoHideControls);
 export const autoHideDelay = signal(DEFAULT_SETTINGS.autoHideDelay);
 export const autoHideWhenPaused = signal(DEFAULT_SETTINGS.autoHideWhenPaused);
-export const alwaysHideControls = signal(DEFAULT_SETTINGS.alwaysHideControls);
 
 // ===== Skip Silence signals =====
 export const skipSilenceEnabled = signal(DEFAULT_SETTINGS.skipSilenceEnabled);
@@ -188,12 +183,10 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['enableKeyDoubt', enableKeyDoubt, true],
   ['enableKeyFullscreen', enableKeyFullscreen, true],
   ['enableKeyExit', enableKeyExit, true],
-  ['enableKeyHideControls', enableKeyHideControls, true],
   ['allowShortcutsWhenHidden', allowShortcutsWhenHidden, false],
   ['showShortcutAlerts', showShortcutAlerts, true],
   ['autoHideControls', autoHideControls, false],
   ['autoHideWhenPaused', autoHideWhenPaused, false],
-  ['alwaysHideControls', alwaysHideControls, false],
   ['skipSilenceEnabled', skipSilenceEnabled, false],
   ['skipSilenceActive', skipSilenceActive, false],
   ['skipSilenceDynamicThreshold', skipSilenceDynamicThreshold, true],
@@ -220,7 +213,6 @@ const NULLISH_SIGNALS: Array<[keyof PopupSettings, { value: unknown }]> = [
   ['keyDoubt', keyDoubt],
   ['keyFullscreen', keyFullscreen],
   ['keyExit', keyExit],
-  ['keyHideControls', keyHideControls],
 ];
 
 const SHORTCUT_SANITIZE_DEFAULTS: Record<
@@ -304,7 +296,6 @@ export async function initStore() {
     keyDoubt.value,
     keyFullscreen.value,
     keyExit.value,
-    keyHideControls.value,
   ]);
   const shortcutCleanup: Partial<PopupSettings> = {};
   for (const k of ['keySpeedUp', 'keySlowDown', 'keyReset'] as const) {
