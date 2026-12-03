@@ -17,24 +17,12 @@ export interface PlayerBannerOptions {
   key?: string;
   /** Visual icon rendered on the left of the banner. */
   icon?: PlayerBannerIcon;
-  /** Text message or metric label (e.g. '65%', 'Focus Lock OFF'). */
+  /** Text message or metric label (e.g. '65%', 'Skip Silence ON'). */
   text: string;
   /** Optional 0–100 progress bar (used by Volume Scroll HUD). */
   progressPercent?: number;
-  /** Auto-dismiss delay in ms. Ignored when sticky is true. Defaults to 1800ms. */
+  /** Auto-dismiss delay in ms. Defaults to 1800ms. */
   durationMs?: number;
-  /** Keep the banner visible until dismissed via hidePlayerBanner() or replaced by another sticky banner. */
-  sticky?: boolean;
-  /** Show a subtle × close button on the right to let the user dismiss the banner manually. */
-  dismissible?: boolean;
-  /** Optional callback fired when the user clicks the × close button. */
-  onDismiss?: () => void;
-  /** Optional click callback. Makes the banner an accessible clickable pill button. */
-  onClick?: () => void;
-  /** Accessible label override for clickable banners. */
-  ariaLabel?: string;
-  /** Allow falling back to fixed viewport placement when no player container exists yet. */
-  allowPageFallback?: boolean;
 }
 
 const BANNER_ID = 'pwc-player-banner';
@@ -50,9 +38,6 @@ const PW_SPEAKER_OUTER_WAVE_PATH =
   'M18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z';
 
 let bannerElement: HTMLElement | null = null;
-let contentWrapper: HTMLElement | null = null;
-let actionButton: HTMLButtonElement | null = null;
-let closeButton: HTMLButtonElement | null = null;
 let iconWrapper: HTMLElement | null = null;
 let barWrapper: HTMLElement | null = null;
 let barFill: HTMLElement | null = null;
@@ -60,9 +45,6 @@ let textLabel: HTMLElement | null = null;
 
 let hideTimeout: ReturnType<typeof setTimeout> | null = null;
 let activeBannerKey: string | null = null;
-let activeStickyBanner: PlayerBannerOptions | null = null;
-let currentOnClick: (() => void) | null = null;
-let currentOnDismiss: (() => void) | null = null;
 let lastRenderedIcon: PlayerBannerIcon | null = null;
 
 function createSvgElement(tag: string, attrs: Record<string, string>): SVGElement {
@@ -113,25 +95,6 @@ function renderSpeakerSvg(level: 'mute' | 'low' | 'med' | 'high'): SVGElement {
     svg.appendChild(createSvgElement('path', { d: PW_SPEAKER_INNER_WAVE_PATH }));
     svg.appendChild(createSvgElement('path', { d: PW_SPEAKER_OUTER_WAVE_PATH }));
   }
-
-  return svg;
-}
-
-function renderCloseSvg(): SVGElement {
-  const svg = createSvgElement('svg', {
-    viewBox: '0 0 24 24',
-    width: '14',
-    height: '14',
-    fill: 'none',
-    stroke: 'currentColor',
-    'stroke-width': '2.3',
-    'stroke-linecap': 'round',
-    'stroke-linejoin': 'round',
-    'aria-hidden': 'true',
-  });
-
-  svg.appendChild(createSvgElement('line', { x1: '18', y1: '6', x2: '6', y2: '18' }));
-  svg.appendChild(createSvgElement('line', { x1: '6', y1: '6', x2: '18', y2: '18' }));
 
   return svg;
 }
@@ -266,44 +229,29 @@ function renderBannerIcon(container: HTMLElement, icon: PlayerBannerIcon): void 
   }
 }
 
-function resolveBannerMount(allowPageFallback: boolean): {
-  parent: HTMLElement;
-  isFixed: boolean;
-} | null {
+function resolveBannerMount(): HTMLElement | null {
   if (document.fullscreenElement instanceof HTMLElement) {
     if (
       document.fullscreenElement.tagName === 'VIDEO' &&
       document.fullscreenElement.parentElement
     ) {
-      return { parent: document.fullscreenElement.parentElement, isFixed: false };
+      return document.fullscreenElement.parentElement;
     }
-    return { parent: document.fullscreenElement, isFixed: false };
+    return document.fullscreenElement;
   }
 
   const video = getActiveVideo();
-  const playerContainer = getOuterPlayerContainer() || video?.parentElement || null;
-  if (playerContainer) {
-    return { parent: playerContainer, isFixed: false };
-  }
-
-  if (allowPageFallback && document.body) {
-    return { parent: document.body, isFixed: true };
-  }
-
-  return null;
+  return getOuterPlayerContainer() || video?.parentElement || null;
 }
 
-function ensureBannerElement(allowPageFallback: boolean): HTMLElement | null {
-  const mount = resolveBannerMount(allowPageFallback);
-  if (!mount) return null;
-
-  const { parent, isFixed } = mount;
+function ensureBannerElement(): HTMLElement | null {
+  const parent = resolveBannerMount();
+  if (!parent) return null;
 
   if (bannerElement && bannerElement.isConnected) {
     if (bannerElement.parentElement !== parent) {
       parent.appendChild(bannerElement);
     }
-    bannerElement.classList.toggle('pwc-banner-fixed', isFixed);
     return bannerElement;
   }
 
@@ -317,56 +265,9 @@ function ensureBannerElement(allowPageFallback: boolean): HTMLElement | null {
   banner.className = 'pwc-player-banner';
   banner.setAttribute('role', 'status');
   banner.setAttribute('aria-live', 'polite');
-  banner.classList.toggle('pwc-banner-fixed', isFixed);
 
   const wrapper = document.createElement('div');
   wrapper.className = 'pwc-player-banner-content';
-
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'pwc-player-banner-btn';
-  btn.hidden = true;
-
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'pwc-player-banner-close';
-  closeBtn.setAttribute('aria-label', 'Dismiss banner');
-  closeBtn.setAttribute('title', 'Dismiss');
-  closeBtn.hidden = true;
-  closeBtn.appendChild(renderCloseSvg());
-
-  // Prevent mouse clicks from stealing Spacebar focus from the video player,
-  // and prevent clicks on the banner from toggling play/pause underneath.
-  const stopBubble = (e: Event) => {
-    e.stopPropagation();
-  };
-  const preventSteal = (e: MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  btn.addEventListener('pointerdown', stopBubble);
-  btn.addEventListener('mousedown', preventSteal);
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    if (e.detail > 0) {
-      btn.blur();
-    }
-    currentOnClick?.();
-  });
-
-  closeBtn.addEventListener('pointerdown', stopBubble);
-  closeBtn.addEventListener('mousedown', preventSteal);
-  closeBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    if (e.detail > 0) {
-      closeBtn.blur();
-    }
-    const dismissCb = currentOnDismiss;
-    hidePlayerBanner(activeBannerKey ?? undefined);
-    dismissCb?.();
-  });
 
   const icon = document.createElement('div');
   icon.className = 'pwc-player-banner-icon';
@@ -386,14 +287,9 @@ function ensureBannerElement(allowPageFallback: boolean): HTMLElement | null {
   wrapper.appendChild(text);
 
   banner.appendChild(wrapper);
-  banner.appendChild(btn);
-  banner.appendChild(closeBtn);
   parent.appendChild(banner);
 
   bannerElement = banner;
-  contentWrapper = wrapper;
-  actionButton = btn;
-  closeButton = closeBtn;
   iconWrapper = icon;
   barWrapper = barWrap;
   barFill = fill;
@@ -404,47 +300,14 @@ function ensureBannerElement(allowPageFallback: boolean): HTMLElement | null {
 }
 
 function renderBannerContent(options: PlayerBannerOptions): HTMLElement | null {
-  const banner = ensureBannerElement(Boolean(options.allowPageFallback));
-  if (
-    !banner ||
-    !contentWrapper ||
-    !actionButton ||
-    !closeButton ||
-    !iconWrapper ||
-    !barWrapper ||
-    !barFill ||
-    !textLabel
-  ) {
+  const banner = ensureBannerElement();
+  if (!banner || !iconWrapper || !barWrapper || !barFill || !textLabel) {
     return null;
   }
 
   const wasVisible = banner.classList.contains('pwc-banner-visible');
   const hasProgress = typeof options.progressPercent === 'number';
-  const isClickable = typeof options.onClick === 'function';
-  const isDismissible = Boolean(options.dismissible);
 
-  currentOnClick = options.onClick ?? null;
-  currentOnDismiss = options.onDismiss ?? null;
-
-  // Move inner nodes into the native <button> when clickable, or back into the static <div> otherwise
-  const targetHost = isClickable ? actionButton : contentWrapper;
-  if (iconWrapper.parentElement !== targetHost) {
-    targetHost.appendChild(iconWrapper);
-    targetHost.appendChild(barWrapper);
-    targetHost.appendChild(textLabel);
-  }
-
-  actionButton.hidden = !isClickable;
-  contentWrapper.hidden = isClickable;
-  closeButton.hidden = !isDismissible;
-  if (isClickable) {
-    actionButton.setAttribute('aria-label', options.ariaLabel || options.text);
-  } else {
-    actionButton.removeAttribute('aria-label');
-  }
-
-  banner.classList.toggle('pwc-banner-clickable', isClickable);
-  banner.classList.toggle('pwc-banner-dismissible', isDismissible);
   banner.classList.toggle('pwc-banner-has-progress', hasProgress);
 
   renderBannerIcon(iconWrapper, options.icon ?? 'none');
@@ -478,73 +341,37 @@ function clearHideTimeout(): void {
 
 function dismissVisibleBanner(): void {
   clearHideTimeout();
-  currentOnClick = null;
-  currentOnDismiss = null;
   activeBannerKey = null;
   if (bannerElement) {
     bannerElement.classList.remove('pwc-banner-visible');
-    bannerElement.classList.remove('pwc-banner-clickable');
-    bannerElement.classList.remove('pwc-banner-dismissible');
   }
 }
 
 /**
- * Show the shared top-center in-player banner (Volume Scroll, Focus Lock, Skip Silence, etc.).
- * Enforces single-slot visibility: temporary banners replace each other, and temporarily pause
- * any active sticky banner (restoring it once the temporary banner finishes).
+ * Show the shared top-center in-player banner (Volume Scroll, Skip Silence, etc.).
+ * Enforces single-slot visibility: temporary banners replace each other.
  */
 export function showPlayerBanner(options: PlayerBannerOptions): void {
   clearHideTimeout();
 
-  const bannerKey = options.key ?? null;
-
-  if (options.sticky) {
-    activeStickyBanner = { ...options };
-    activeBannerKey = bannerKey;
-    renderBannerContent(options);
-    return;
-  }
-
-  activeBannerKey = bannerKey;
+  activeBannerKey = options.key ?? null;
   const rendered = renderBannerContent(options);
   if (!rendered) return;
 
   const delayMs = Math.max(150, Math.round(options.durationMs ?? DEFAULT_DURATION_MS));
   hideTimeout = setTimeout(() => {
     hideTimeout = null;
-    if (activeStickyBanner) {
-      activeBannerKey = activeStickyBanner.key ?? null;
-      renderBannerContent(activeStickyBanner);
-    } else {
-      dismissVisibleBanner();
-    }
+    dismissVisibleBanner();
   }, delayMs);
 }
 
 /**
- * Dismiss an active or saved sticky banner.
- * If `key` is provided, only dismisses banners matching that key (and restores any saved
- * sticky banner if a temporary banner was dismissed early).
+ * Dismiss the currently visible banner.
+ * If `key` is provided, only dismisses the banner if it matches that key.
  */
 export function hidePlayerBanner(key?: string): void {
-  if (!key) {
-    activeStickyBanner = null;
+  if (!key || activeBannerKey === key) {
     dismissVisibleBanner();
-    return;
-  }
-
-  if (activeStickyBanner?.key === key) {
-    activeStickyBanner = null;
-  }
-
-  if (activeBannerKey === key) {
-    clearHideTimeout();
-    if (activeStickyBanner && activeStickyBanner.key !== key) {
-      activeBannerKey = activeStickyBanner.key ?? null;
-      renderBannerContent(activeStickyBanner);
-    } else {
-      dismissVisibleBanner();
-    }
   }
 }
 

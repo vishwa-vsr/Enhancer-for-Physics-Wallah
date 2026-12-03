@@ -824,145 +824,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 }
 
 /* ==========================================================================
-   Focus Lock Mode (Strict Distraction-Free Study Session)
-   ========================================================================== */
-
-/* Stay Focused reminder modal */
-.pwc-focus-lock-overlay {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 2147483647 !important;
-  background: rgba(0, 0, 0, 0.65) !important;
-  backdrop-filter: blur(5px) !important;
-  -webkit-backdrop-filter: blur(5px) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif !important;
-  animation: pwc-focus-fade-in 0.22s ease !important;
-}
-
-.pwc-focus-lock-card {
-  background: linear-gradient(160deg, #181c26 0%, #12151d 100%) !important;
-  border: none !important;
-  border-radius: 18px !important;
-  padding: 24px 28px 22px !important;
-  width: min(390px, calc(100vw - 48px)) !important;
-  box-sizing: border-box !important;
-  text-align: center !important;
-  color: #f8fafc !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
-}
-
-.pwc-focus-lock-title {
-  font-size: 19px !important;
-  font-weight: 700 !important;
-  margin: 0 0 8px !important;
-  color: #ffffff !important;
-}
-
-.pwc-focus-lock-text {
-  font-size: 13.5px !important;
-  line-height: 1.55 !important;
-  color: #b5bbc5 !important;
-  margin: 0 0 22px !important;
-}
-
-.pwc-focus-lock-actions {
-  display: flex !important;
-  gap: 12px !important;
-  justify-content: center !important;
-  flex-wrap: wrap !important;
-}
-
-.pwc-focus-lock-accept {
-  border: none !important;
-  border-radius: 10px !important;
-  padding: 10px 24px !important;
-  font-size: 13.5px !important;
-  font-weight: 600 !important;
-  font-family: inherit !important;
-  background: #6c63ff !important;
-  color: #ffffff !important;
-  cursor: pointer !important;
-  transition: background 0.18s ease !important;
-}
-
-.pwc-focus-lock-accept:hover {
-  background: #7e77ff !important;
-}
-
-.pwc-focus-lock-quit {
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 10px !important;
-  padding: 10px 24px !important;
-  font-size: 13.5px !important;
-  font-weight: 600 !important;
-  font-family: inherit !important;
-  background: transparent !important;
-  color: #cbd5e1 !important;
-  cursor: pointer !important;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease !important;
-}
-
-.pwc-focus-lock-quit:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
-}
-
-/* Light mode support for Stay Focused modal */
-html.pwc-light-theme .pwc-focus-lock-overlay {
-  background: rgba(0, 0, 0, 0.45) !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-card {
-  background: #ffffff !important;
-  border: none !important;
-  color: #181d27 !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-title {
-  color: #181d27 !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-text {
-  color: #4b5565 !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-accept {
-  background: #5a55ea !important;
-  color: #ffffff !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-accept:hover {
-  background: #4e48d6 !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-quit {
-  border: 1px solid rgba(0, 0, 0, 0.12) !important;
-  background: #edf1f6 !important;
-  color: #4b5565 !important;
-}
-
-html.pwc-light-theme .pwc-focus-lock-quit:hover {
-  background: #dfe5ee !important;
-  color: #181d27 !important;
-}
-
-@keyframes pwc-focus-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* ==========================================================================
    Skip Silence Player Controls
    ========================================================================== */
 
@@ -1267,7 +1128,7 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
 }
 
 /* ==========================================================================
-   Shared In-Player Top Banner (Volume Scroll, Focus Lock, Skip Silence)
+   Shared In-Player Top Banner (Volume Scroll, Skip Silence)
    ========================================================================== */
 
 #pwc-player-banner.pwc-player-banner {
@@ -1309,10 +1170,6 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
     box-shadow 0.18s ease !important;
 }
 
-#pwc-player-banner.pwc-player-banner.pwc-banner-fixed {
-  position: fixed !important;
-}
-
 #pwc-player-banner.pwc-player-banner.pwc-banner-visible,
 :is(.pwc-autohide-inactive, .pwc-collapsed-state)
   #pwc-player-banner.pwc-player-banner.pwc-banner-visible {
@@ -1321,35 +1178,11 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
   transform: translate(-50%, 0) scale(1) !important;
 }
 
-#pwc-player-banner.pwc-player-banner.pwc-banner-dismissible {
-  gap: 8px !important;
-  padding: 8px 10px 8px 18px !important;
-}
-
-#pwc-player-banner.pwc-player-banner.pwc-banner-clickable,
-#pwc-player-banner.pwc-player-banner.pwc-banner-dismissible,
-:is(.pwc-autohide-inactive, .pwc-collapsed-state)
-  #pwc-player-banner.pwc-player-banner:is(.pwc-banner-clickable, .pwc-banner-dismissible) {
-  pointer-events: auto !important;
-}
-
-#pwc-player-banner.pwc-player-banner.pwc-banner-clickable,
-:is(.pwc-autohide-inactive, .pwc-collapsed-state)
-  #pwc-player-banner.pwc-player-banner.pwc-banner-clickable {
-  cursor: pointer !important;
-}
-
-#pwc-player-banner.pwc-player-banner.pwc-banner-clickable:hover {
-  background: rgba(42, 46, 58, 0.9) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32) !important;
-}
-
 #pwc-player-banner.pwc-player-banner [hidden] {
   display: none !important;
 }
 
-.pwc-player-banner-content,
-.pwc-player-banner-btn {
+.pwc-player-banner-content {
   display: inline-flex !important;
   align-items: center !important;
   gap: 9px !important;
@@ -1366,65 +1199,8 @@ html.pwc-light-theme .pwc-focus-lock-quit:hover {
   text-align: center !important;
 }
 
-#pwc-player-banner.pwc-banner-has-progress .pwc-player-banner-content,
-#pwc-player-banner.pwc-banner-has-progress .pwc-player-banner-btn {
+#pwc-player-banner.pwc-banner-has-progress .pwc-player-banner-content {
   gap: 12px !important;
-}
-
-.pwc-player-banner-btn {
-  min-width: 0 !important;
-  min-height: 0 !important;
-  box-shadow: none !important;
-  text-transform: none !important;
-  cursor: pointer !important;
-  outline: none !important;
-}
-
-.pwc-player-banner-close {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 24px !important;
-  height: 24px !important;
-  min-width: 24px !important;
-  min-height: 24px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 999px !important;
-  box-shadow: none !important;
-  color: rgba(255, 255, 255, 0.72) !important;
-  cursor: pointer !important;
-  flex-shrink: 0 !important;
-  outline: none !important;
-  transition:
-    background 0.16s ease,
-    color 0.16s ease !important;
-}
-
-.pwc-player-banner-close:hover {
-  background: rgba(255, 255, 255, 0.16) !important;
-  color: #ffffff !important;
-}
-
-.pwc-player-banner-close:focus-visible {
-  background: rgba(255, 255, 255, 0.16) !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 0 2px #a496ff !important;
-}
-
-:is(.pwc-autohide-inactive, .pwc-collapsed-state) .pwc-player-banner-btn,
-:is(.pwc-autohide-inactive, .pwc-collapsed-state) .pwc-player-banner-btn *,
-:is(.pwc-autohide-inactive, .pwc-collapsed-state) .pwc-player-banner-close,
-:is(.pwc-autohide-inactive, .pwc-collapsed-state) .pwc-player-banner-close * {
-  cursor: pointer !important;
-}
-
-#pwc-player-banner.pwc-player-banner:has(.pwc-player-banner-btn:focus-visible) {
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.25),
-    0 0 0 2px #a496ff !important;
 }
 
 .pwc-player-banner-icon {

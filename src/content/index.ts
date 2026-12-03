@@ -35,7 +35,6 @@ import { getActiveVideo } from './modules/video/detector';
 import { initKeyboardShortcuts } from './modules/shortcuts/keyboard';
 import { initSpaceHold, cancelPointerHold, cancelSpaceHold } from './modules/shortcuts/space-hold';
 import { initAutoPause } from './modules/visibility/auto-pause';
-import { initFocusLock, deactivateFocusLock } from './modules/ui/focus-lock';
 import { startDomObserver, throttledMonitor, initWakeupTriggers } from './modules/dom/observer';
 import { initAutoHide, syncAutoHide } from './modules/ui/autohide';
 import { initVolumeScroll } from './modules/video/volume-scroll';
@@ -80,9 +79,6 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
 
     if (changedKeys.includes('extensionEnabled')) {
       if (!currentState.extensionEnabled) {
-        // Turning the extension off must also end any running Focus Lock
-        // session so all distraction hiding is restored cleanly.
-        deactivateFocusLock();
         cancelPointerHold();
         cancelSpaceHold();
       } else {
@@ -271,7 +267,6 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
   initAutoHide();
   initSpaceHold();
   initAutoPause();
-  initFocusLock();
   initVolumeScroll();
   initWakeupTriggers();
   initPollBlocker();

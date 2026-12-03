@@ -124,7 +124,7 @@ export function SilenceTab() {
             <div class={shared.featureConfigRow}>
               <span class={shared.configLabel}>Quality Widget</span>
               <span
-                class={styles.removedText}
+                class={shared.removedText}
                 title="Quality widget has been removed from the video player. Quality is now applied automatically in the background."
                 aria-label="Quality widget has been removed from video player"
                 role="status"

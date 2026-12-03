@@ -4,7 +4,6 @@ import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elem
 import { applyDistractorsState } from '../distractions/focus-css';
 import { getActiveVideo } from '../video/detector';
 import { isReservedPlayerKey } from '../../../shared/shortcuts';
-import { isFocusLockActive, handleFocusLockExitShortcut } from '../ui/focus-lock';
 import { showShortcutBanner } from '../ui/player-banner';
 import {
   syncTimelineSlideActions,
@@ -218,11 +217,7 @@ export function initKeyboardShortcuts(): void {
           pendingFullscreenTimeout = null;
         }
         showShortcutBanner('Quick Exit');
-        if (isFocusLockActive()) {
-          handleFocusLockExitShortcut(executeQuickExit);
-        } else {
-          executeQuickExit();
-        }
+        executeQuickExit();
         return;
       }
 

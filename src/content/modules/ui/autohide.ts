@@ -22,7 +22,7 @@ function getPlayerContainer(): HTMLElement | null {
 const OPEN_PANEL_SELECTOR =
   '[role="dialog"], [aria-modal="true"], [class*="timeline-sidebar" i], [id*="timeline-sidebar" i], [class*="Timeline_sidebar"], [class*="Timeline_container"], [class*="drawer" i], [class*="Drawer"]';
 
-const NON_VIDEO_OVERLAY_SELECTOR = `${OPEN_PANEL_SELECTOR}, .pwc-focus-lock-overlay, #pwc-focus-lock-interstitial`;
+const NON_VIDEO_OVERLAY_SELECTOR = OPEN_PANEL_SELECTOR;
 
 const INTERACTIVE_MENU_SELECTOR =
   '[role="menu"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="listbox"], [role="option"], [data-headlessui-state*="open"], .vjs-menu, .vjs-setting-menu, .pwc-speed-container.pwc-speed-editing, .pwc-speed-container.pwc-expanded:not(.pwc-always-expanded)';

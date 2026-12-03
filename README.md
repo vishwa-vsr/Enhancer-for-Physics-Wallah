@@ -66,7 +66,6 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 
 - Optional Instant Hide button on the toolbar hides sidebars, chat, and controls; move your mouse or tap to bring them back.
 - Auto-hide player controls and cursor after inactivity.
-- Focus Lock puts the lecture in fullscreen and pauses with a reminder if you exit fullscreen or switch tabs.
 - Auto-pause pauses playback when you switch tabs or minimize, and resumes when you come back.
 - Hide individual items you do not want to see: Live Chat, Doubt Q&A, Ask AI, Study Notes, Note Timeline, Timeline Line, Time Display, Settings Icon, and the Speed Widget.
 - Extra lecture tools: Auto-Skip Promo Ads, Block Recorded Poll Popups, Timeline Slide Viewer (`Shift + T` for fullscreen slides), and Native Browser PDF Viewer for opening notes and DPPs directly in your browser.

@@ -51,7 +51,6 @@ import {
 import shared from '../../popupShared.module.css';
 import styles from './FocusTab.module.css';
 
-type LockStatus = 'unknown' | 'active' | 'inactive' | 'unavailable';
 type BoolSignal = { value: boolean };
 type StrSignal = { value: string };
 
@@ -186,87 +185,27 @@ const FOCUS_SHORTCUT_ROWS: Array<{
   },
 ];
 
-// Ask the lecture tab (frame hosting the video) about the Focus Lock session.
-// Uses runtime messaging so no extra permissions are required.
-function sendFocusLockMessage(action: 'get' | 'toggle'): Promise<LockStatus> {
-  return new Promise((resolve) => {
-    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) {
-      resolve('unavailable');
-      return;
-    }
-    try {
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        const tabId = tabs && tabs[0] && tabs[0].id;
-        if (tabId === undefined || !chrome.tabs.sendMessage) {
-          resolve('unavailable');
-          return;
-        }
-        try {
-          chrome.tabs.sendMessage(tabId, { type: 'PWC_FOCUS_LOCK', action }, (res) => {
-            if (chrome.runtime.lastError || !res || !res.ok) {
-              resolve('unavailable');
-              return;
-            }
-            resolve(res.active ? 'active' : 'inactive');
-          });
-        } catch {
-          resolve('unavailable');
-        }
-      });
-    } catch {
-      resolve('unavailable');
-    }
-  });
-}
-
 const FINISH_TIME_FORMAT_OPTIONS = [
   { value: 'clock', label: 'Simple' },
   { value: 'full', label: 'Detailed' },
 ];
 
 export function FocusTab() {
-  const [lockStatus, setLockStatus] = useState<LockStatus>('unknown');
-
-  useEffect(() => {
-    let mounted = true;
-    sendFocusLockMessage('get').then((status) => {
-      if (mounted) setLockStatus(status);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const handleToggleLock = async () => {
-    const status = await sendFocusLockMessage('toggle');
-    setLockStatus(status);
-  };
-
-  const lockUnavailable = lockStatus === 'unavailable';
-  const lockActive = lockStatus === 'active';
-
   return (
     <>
       <section aria-label="Focus Lock Settings">
         <h2 class={sectionTitleClass}>Focus Lock</h2>
         <div class={cardClass}>
-          <FeatureRow
-            label="Strict Study Session"
-            sublabel={
-              lockUnavailable
-                ? 'Open a lecture video to start'
-                : lockActive
-                  ? 'Running — pauses if you leave full screen'
-                  : 'Plays full screen & pauses if you leave'
-            }
-            disabled={lockUnavailable}
-          >
-            <Toggle
-              checked={lockActive}
-              disabled={lockUnavailable}
-              onChange={handleToggleLock}
-              ariaLabel="Toggle Focus Lock"
-            />
+          <FeatureRow label="Strict Study Session">
+            <span
+              class={shared.removedText}
+              title="This feature has been removed and might return in the future with better enhancements."
+              aria-label="Strict Study Session has been removed"
+              role="status"
+              tabIndex={0}
+            >
+              Removed
+            </span>
           </FeatureRow>
         </div>
       </section>
