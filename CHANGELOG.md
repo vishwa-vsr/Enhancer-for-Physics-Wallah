@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Removed
 
 - **Focus Lock (Strict Study Session)**: Removed the Focus Lock fullscreen guard and popup toggle, and replaced the row control with a `Removed` notice showing an explanation on hover.
+- **Quality Widget Notice**: Removed the retired `Quality Widget` (`Removed`) notice row from the Media tab under Video Quality.
 
 ## [1.1.1.0] - 2026-11-29
 
