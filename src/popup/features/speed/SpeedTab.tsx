@@ -222,7 +222,7 @@ export function SpeedTab() {
   const tickPositions = [0, 100 / 3, 200 / 3, 100];
 
   return (
-    <div>
+    <div class={shared.tabStack}>
       {/* === 1. Speed Controls HUD Card === */}
       <section class={styles.hudSection}>
         <div class={styles.hudHeader}>
@@ -444,7 +444,7 @@ export function SpeedTab() {
       </section>
 
       {/* === 2. Extra Controls Card === */}
-      <section class={styles.shortcutsSection}>
+      <section class={shared.sectionGroup}>
         <h2 class={shared.sectionTitle}>Extra Controls</h2>
         <div class={shared.settingsGroupCard}>
           <div class={shared.settingRowGroup}>
@@ -555,7 +555,7 @@ export function SpeedTab() {
       </section>
 
       {/* === 3. Volume Scroll Card === */}
-      <section class={styles.shortcutsSection}>
+      <section class={shared.sectionGroup}>
         <h2 class={shared.sectionTitle}>Volume Scroll</h2>
         <div class={shared.settingsGroupCard}>
           <div class={shared.settingRowGroup}>

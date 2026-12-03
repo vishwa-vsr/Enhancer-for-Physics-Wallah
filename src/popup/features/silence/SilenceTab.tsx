@@ -89,9 +89,9 @@ export function SilenceTab() {
   };
 
   return (
-    <div class={styles.mediaContainer}>
+    <div class={shared.tabStack}>
       {/* Video Quality Card */}
-      <section class={styles.qualitySection} aria-label="Video Quality Settings">
+      <section class={shared.sectionGroup} aria-label="Video Quality Settings">
         <h2 class={shared.sectionTitle}>Video Quality</h2>
         <div class={shared.settingsGroupCard}>
           <FeatureRow label="Constant Video Quality">
@@ -125,7 +125,7 @@ export function SilenceTab() {
       </section>
 
       {/* Audio Card (Ear Protection + Volume Booster) */}
-      <section class={styles.audioSection} aria-label="Audio Settings">
+      <section class={shared.sectionGroup} aria-label="Audio Settings">
         <h2 class={shared.sectionTitle}>Audio</h2>
         <div class={shared.settingsGroupCard}>
           <FeatureRow label="Enable Ear Protection" sublabel="Stops sudden loud shouting">
@@ -189,7 +189,7 @@ export function SilenceTab() {
       </section>
 
       {/* Skip Silence Card */}
-      <section class={styles.silenceSection} aria-label="Skip Silence Settings">
+      <section class={shared.sectionGroup} aria-label="Skip Silence Settings">
         <h2 class={shared.sectionTitle}>Skip Silence</h2>
 
         <div class={shared.settingsGroupCard}>

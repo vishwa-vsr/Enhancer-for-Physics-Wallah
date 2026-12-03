@@ -54,9 +54,6 @@ import styles from './FocusTab.module.css';
 type BoolSignal = { value: boolean };
 type StrSignal = { value: string };
 
-const cardClass = `${shared.settingsGroupCard} ${styles.focusSettingsCard}`;
-const sectionTitleClass = `${shared.sectionTitle} ${styles.focusSectionTitle}`;
-
 function BoolFeatureRow({
   label,
   sublabel,
@@ -192,10 +189,10 @@ const FINISH_TIME_FORMAT_OPTIONS = [
 
 export function FocusTab() {
   return (
-    <>
-      <section aria-label="Focus Lock Settings">
-        <h2 class={sectionTitleClass}>Focus Lock</h2>
-        <div class={cardClass}>
+    <div class={shared.tabStack}>
+      <section class={shared.sectionGroup} aria-label="Focus Lock Settings">
+        <h2 class={shared.sectionTitle}>Focus Lock</h2>
+        <div class={shared.settingsGroupCard}>
           <FeatureRow label="Strict Study Session">
             <span
               class={shared.removedText}
@@ -210,9 +207,9 @@ export function FocusTab() {
         </div>
       </section>
 
-      <section aria-label="Auto-Hide Controls">
-        <h2 class={sectionTitleClass}>Auto-Hide Controls</h2>
-        <div class={cardClass}>
+      <section class={shared.sectionGroup} aria-label="Auto-Hide Controls">
+        <h2 class={shared.sectionTitle}>Auto-Hide Controls</h2>
+        <div class={shared.settingsGroupCard}>
           <BoolFeatureRow
             label="Auto-Hide Controls & Cursor"
             sig={autoHideControls}
@@ -243,9 +240,9 @@ export function FocusTab() {
         </div>
       </section>
 
-      <section aria-label="Distraction Cleaners">
-        <h2 class={sectionTitleClass}>Distraction Cleaners</h2>
-        <div class={cardClass}>
+      <section class={shared.sectionGroup} aria-label="Distraction Cleaners">
+        <h2 class={shared.sectionTitle}>Distraction Cleaners</h2>
+        <div class={shared.settingsGroupCard}>
           {DISTRACTION_TOGGLES.map((item) => (
             <BoolFeatureRow
               key={item.settingKey}
@@ -257,9 +254,9 @@ export function FocusTab() {
         </div>
       </section>
 
-      <section aria-label="Smart Lecture Tools">
-        <h2 class={sectionTitleClass}>Smart Lecture Tools</h2>
-        <div class={cardClass}>
+      <section class={shared.sectionGroup} aria-label="Smart Lecture Tools">
+        <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
+        <div class={shared.settingsGroupCard}>
           <BoolFeatureRow
             label="Auto-Skip Promo Ads"
             sig={autoSkipPromoAds}
@@ -330,7 +327,7 @@ export function FocusTab() {
       </section>
 
       <ShortcutsSection />
-    </>
+    </div>
   );
 }
 
@@ -372,9 +369,9 @@ function ShortcutsSection() {
   };
 
   return (
-    <section aria-label="Keyboard Shortcuts">
-      <h2 class={sectionTitleClass}>Keyboard Shortcuts</h2>
-      <div class={cardClass}>
+    <section class={shared.sectionGroup} aria-label="Keyboard Shortcuts">
+      <h2 class={shared.sectionTitle}>Keyboard Shortcuts</h2>
+      <div class={shared.settingsGroupCard}>
         <BoolFeatureRow
           label="Enable Keyboard Shortcuts"
           sig={enableFocusShortcuts}

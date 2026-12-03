@@ -1,14 +1,33 @@
 /* Shared layout & control styles across Speed, Focus, and Silence popup tabs */
 
+.tabStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sectionGroup:has([role='listbox']) {
+  position: relative;
+  z-index: 100;
+}
+
 .sectionTitle {
   font-size: var(--font-size-xs);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-muted);
   letter-spacing: 0.05em;
-  margin: 0 0 2px 2px;
-  display: flex;
-  align-items: center;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  margin: 0;
+  margin-inline-start: 4px;
+  display: block;
 }
 
 .settingsGroupCard {

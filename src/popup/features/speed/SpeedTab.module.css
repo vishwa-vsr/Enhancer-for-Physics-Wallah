@@ -305,13 +305,6 @@
 }
 
 /* === Shortcuts & Controls Card === */
-.shortcutsSection {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
-}
-
 .hotkeysEditor {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
