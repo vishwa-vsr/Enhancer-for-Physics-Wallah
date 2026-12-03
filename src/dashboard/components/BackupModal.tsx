@@ -77,23 +77,6 @@ const UploadFileIcon = () => (
   </svg>
 );
 
-const AlertWarningIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-    <line x1="12" y1="9" x2="12" y2="13" />
-    <line x1="12" y1="17" x2="12.01" y2="17" />
-  </svg>
-);
-
 // ----------------- Export Modal -----------------
 
 export interface ExportModalProps {
@@ -209,12 +192,12 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
 export interface ImportModalProps {
   open: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (count: number) => void;
 }
 
 export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
   const [inputText, setInputText] = useState('');
-  const [step, setStep] = useState<'input' | 'confirm' | 'success'>('input');
+  const [step, setStep] = useState<'input' | 'confirm'>('input');
   const [validationResult, setValidationResult] = useState<{
     valid: boolean;
     settings?: Partial<PopupSettings>;
@@ -275,22 +258,17 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
   const handleApplyImport = async () => {
     if (!validationResult?.valid || !validationResult.settings) return;
 
+    const count = validationResult.count ?? Object.keys(validationResult.settings).length;
     await importSettings(validationResult.settings);
-    setStep('success');
-    if (onSuccess) onSuccess();
+    onClose();
+    if (onSuccess) onSuccess(count);
   };
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={
-        step === 'confirm'
-          ? 'Confirm Settings Replace'
-          : step === 'success'
-            ? 'Import Successful'
-            : 'Import Popup Settings'
-      }
+      title={step === 'confirm' ? 'Confirm Settings Replace' : 'Import Popup Settings'}
       size="md"
     >
       <div class={styles.modalBody}>
@@ -317,19 +295,24 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
               onInput={(e) => handleTextChange((e.target as HTMLTextAreaElement).value)}
             />
 
-            {validationResult && !validationResult.valid && (
-              <div class={`${styles.infoBanner} ${styles.infoError}`}>
-                <span>{validationResult.error}</span>
-              </div>
-            )}
-
-            {validationResult && validationResult.valid && (
-              <div class={`${styles.infoBanner} ${styles.infoValid}`}>
-                <span>
-                  ✓ Valid settings code detected ({validationResult.count} options found).
-                </span>
-              </div>
-            )}
+            <div
+              class={`${styles.infoBanner} ${
+                !validationResult
+                  ? styles.infoNeutral
+                  : validationResult.valid
+                    ? styles.infoValid
+                    : styles.infoError
+              }`}
+              role="status"
+            >
+              <span>
+                {!validationResult
+                  ? 'Paste your settings code or choose a .json file to validate.'
+                  : validationResult.valid
+                    ? `✓ Valid settings code detected (${validationResult.count} options found).`
+                    : validationResult.error}
+              </span>
+            </div>
 
             <div class={styles.actionsRow}>
               <button type="button" class={styles.btnSecondary} onClick={onClose}>
@@ -349,18 +332,10 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
 
         {step === 'confirm' && (
           <>
-            <div class={`${styles.infoBanner} ${styles.infoWarning}`}>
-              <AlertWarningIcon />
-              <div>
-                <strong>Warning:</strong> Applying this backup will replace your current video
-                speed, shortcuts, and focus settings with the imported ones. (Your Study Planner
-                tasks and subjects will not be changed).
-              </div>
-            </div>
-
             <p class={styles.description}>
-              Ready to update <strong>{validationResult?.count} settings</strong>. Are you sure you
-              want to proceed?
+              Replace your current video speed, shortcuts, and focus settings with these{' '}
+              <strong>{validationResult?.count} imported settings</strong> without changing your
+              Study Planner tasks and subjects?
             </p>
 
             <div class={styles.actionsRow}>
@@ -372,23 +347,6 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
               </button>
             </div>
           </>
-        )}
-
-        {step === 'success' && (
-          <div class={styles.successBox}>
-            <div class={styles.successIconWrap}>
-              <CheckIcon />
-            </div>
-            <h3 class={styles.successTitle}>Settings Successfully Restored</h3>
-            <p class={styles.successSubtitle}>
-              All {validationResult?.count} settings have been applied to your extension.
-            </p>
-            <div class={styles.actionsRow} style={{ marginTop: '10px' }}>
-              <button type="button" class={styles.btnPrimary} onClick={onClose}>
-                Done
-              </button>
-            </div>
-          </div>
         )}
       </div>
     </Modal>
@@ -404,13 +362,11 @@ export interface ResetModalProps {
 }
 
 export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
-  const [success, setSuccess] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (open) {
-      setSuccess(false);
       setIsConfirming(false);
     }
     return () => {
@@ -431,64 +387,34 @@ export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
     if (timerRef.current) clearTimeout(timerRef.current);
     setIsConfirming(false);
     await resetSettingsToDefault();
-    setSuccess(true);
+    onClose();
     if (onSuccess) onSuccess();
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={success ? 'Settings Reset' : 'Reset Popup to Default Settings?'}
-      size="sm"
-    >
+    <Modal open={open} onClose={onClose} title="Reset Popup to Default Settings?" size="sm">
       <div class={styles.modalBody}>
-        {!success ? (
-          <>
-            <div class={`${styles.infoBanner} ${styles.infoWarning}`}>
-              <AlertWarningIcon />
-              <div>
-                This will reset all video speeds, focus toggles, hotkeys, and player preferences
-                back to original factory defaults.
-              </div>
-            </div>
-            <p class={styles.description}>
-              Your Study Planner tasks, subjects, and study labels will <strong>not</strong> be
-              touched.
-            </p>
-            <div class={styles.actionsRow}>
-              <button
-                type="button"
-                class={styles.btnSecondary}
-                onClick={() => {
-                  setIsConfirming(false);
-                  if (timerRef.current) clearTimeout(timerRef.current);
-                  onClose();
-                }}
-              >
-                Cancel
-              </button>
-              <button type="button" class={styles.btnDanger} onClick={handleResetClick}>
-                {isConfirming ? 'Confirm?' : 'Reset to Defaults'}
-              </button>
-            </div>
-          </>
-        ) : (
-          <div class={styles.successBox}>
-            <div class={styles.successIconWrap}>
-              <CheckIcon />
-            </div>
-            <h3 class={styles.successTitle}>Factory Defaults Restored</h3>
-            <p class={styles.successSubtitle}>
-              All extension player settings have been returned to their original defaults.
-            </p>
-            <div class={styles.actionsRow} style={{ marginTop: '10px' }}>
-              <button type="button" class={styles.btnPrimary} onClick={onClose}>
-                Done
-              </button>
-            </div>
-          </div>
-        )}
+        <p class={styles.description}>
+          This resets all video speeds, focus toggles, hotkeys, and player preferences to factory
+          defaults, while your Study Planner tasks, subjects, and study labels will{' '}
+          <strong>not</strong> be touched.
+        </p>
+        <div class={styles.actionsRow}>
+          <button
+            type="button"
+            class={styles.btnSecondary}
+            onClick={() => {
+              setIsConfirming(false);
+              if (timerRef.current) clearTimeout(timerRef.current);
+              onClose();
+            }}
+          >
+            Cancel
+          </button>
+          <button type="button" class={styles.btnDanger} onClick={handleResetClick}>
+            {isConfirming ? 'Confirm?' : 'Reset to Defaults'}
+          </button>
+        </div>
       </div>
     </Modal>
   );

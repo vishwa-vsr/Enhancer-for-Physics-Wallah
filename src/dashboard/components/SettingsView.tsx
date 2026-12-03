@@ -265,7 +265,25 @@ export const SettingsView = () => {
   const [showExportModal, setShowExportModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastVisible, setToastVisible] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    setToastVisible(true);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastVisible(false);
+    }, 2800);
+  };
 
   useEffect(() => {
     const measureStorage = () => {
@@ -674,8 +692,27 @@ export const SettingsView = () => {
       </div>
 
       <ExportModal open={showExportModal} onClose={() => setShowExportModal(false)} />
-      <ImportModal open={showImportModal} onClose={() => setShowImportModal(false)} />
-      <ResetModal open={showResetModal} onClose={() => setShowResetModal(false)} />
+      <ImportModal
+        open={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={(count) =>
+          showToast(`${count} ${count === 1 ? 'setting' : 'settings'} imported`)
+        }
+      />
+      <ResetModal
+        open={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onSuccess={() => showToast('Settings reset to defaults')}
+      />
+
+      <div
+        class={`${styles.toastBanner} ${toastVisible ? styles.toastVisible : ''}`}
+        role="status"
+        aria-live="polite"
+        aria-hidden={!toastVisible}
+      >
+        <span>{toastMessage}</span>
+      </div>
     </div>
   );
 };
