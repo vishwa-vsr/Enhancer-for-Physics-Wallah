@@ -93,7 +93,7 @@ export async function exportSettings(): Promise<ExportedSettingsPayload> {
 
   return {
     app: 'Enhancer for Physics Wallah',
-    version: '1.1.1.0',
+    version: '1.1.1.1',
     exportedAt: new Date().toISOString(),
     settings: filtered,
   };
