@@ -12,6 +12,8 @@ import {
   deleteSubject,
   deleteChapter,
   deleteTask,
+  isSidebarCollapsed,
+  toggleSidebarCollapsed,
 } from './store';
 import { Subject, Chapter, Task } from './types';
 import { Sidebar } from './components/Sidebar';
@@ -60,7 +62,11 @@ export const App = () => {
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('button, a, input, textarea, select, [contenteditable="true"]')) {
+      if (
+        target?.closest(
+          'button, a, input, textarea, select, [contenteditable="true"], [data-task-card]',
+        )
+      ) {
         return;
       }
 
@@ -77,8 +83,7 @@ export const App = () => {
 
       if (!hasDragged && Math.abs(x - startX) > 4) {
         hasDragged = true;
-        el.style.cursor = 'grabbing';
-        el.style.userSelect = 'none';
+        el.classList.add(styles.boardDragging);
       }
 
       if (hasDragged) {
@@ -90,8 +95,7 @@ export const App = () => {
     const onMouseUp = () => {
       if (!isDown) return;
       isDown = false;
-      el.style.cursor = '';
-      el.style.userSelect = '';
+      el.classList.remove(styles.boardDragging);
 
       if (hasDragged) {
         const captureClick = (e: MouseEvent) => {
@@ -107,6 +111,7 @@ export const App = () => {
     window.addEventListener('mouseup', onMouseUp);
 
     return () => {
+      el.classList.remove(styles.boardDragging);
       el.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
@@ -301,16 +306,38 @@ export const App = () => {
       {/* Main Area */}
       <div class={styles.mainWrapper}>
         <header class={styles.pinnedHeader}>
-          {currentView.type === 'chapter' && activeSubject ? (
-            <div class={styles.chapterTitleBlock}>
-              <span class={styles.breadcrumbSubject}>{activeSubject.name}</span>
-              <h2 class={styles.viewTitle}>
-                {activeChapter ? `${activeChapter.name} Tasks` : `${activeSubject.name} Tasks`}
-              </h2>
-            </div>
-          ) : (
-            <h2 class={styles.viewTitle}>{title}</h2>
-          )}
+          <div class={styles.headerTitleGroup}>
+            <button
+              type="button"
+              class={styles.sidebarToggleBtn}
+              onClick={toggleSidebarCollapsed}
+              title={isSidebarCollapsed.value ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={isSidebarCollapsed.value ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.3}
+                width={16}
+                height={16}
+              >
+                <polyline
+                  points={isSidebarCollapsed.value ? '9 18 15 12 9 6' : '15 18 9 12 15 6'}
+                />
+              </svg>
+            </button>
+            {currentView.type === 'chapter' && activeSubject ? (
+              <div class={styles.chapterTitleBlock}>
+                <span class={styles.breadcrumbSubject}>{activeSubject.name}</span>
+                <h2 class={styles.viewTitle}>
+                  {activeChapter ? `${activeChapter.name} Tasks` : `${activeSubject.name} Tasks`}
+                </h2>
+              </div>
+            ) : (
+              <h2 class={styles.viewTitle}>{title}</h2>
+            )}
+          </div>
           {renderHeaderActions()}
         </header>
 

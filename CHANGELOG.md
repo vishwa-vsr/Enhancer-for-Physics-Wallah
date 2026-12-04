@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Volume Booster**: Added a Volume Booster toggle with a 100–500 boost level and clean Ear Protection compatibility (contributed by [@MAYANK-MAHAUR](https://github.com/MAYANK-MAHAUR) in [#63](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/63)).
 
+### Changed
+
+- **Dashboard Sidebar & Task Cards**: Moved the sidebar collapse arrow next to the page title, made sidebar tabs and text smaller, and gave task cards a normal pointer so you can highlight text easily.
+- **Simpler Dashboard Backup & Reset**: Simplified the Import and Reset settings windows in the Dashboard by removing extra warning boxes and success screens, replacing them with a quick bottom confirmation message.
+- **Popup Section Alignment & Spacing**: Unified section heading alignment and card spacing across all popup tabs for a cleaner, more consistent layout.
+
 ### Removed
 
 - **Focus Lock (Strict Study Session)**: Removed the Focus Lock fullscreen guard and popup toggle, and replaced the row control with a `Removed` notice showing an explanation on hover.

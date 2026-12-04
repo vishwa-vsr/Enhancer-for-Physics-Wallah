@@ -111,6 +111,7 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
 
   return (
     <div
+      data-task-card="true"
       class={`${styles.taskCard} ${task.completed ? styles.taskCompleted : ''} ${
         isNoteExpanded ? styles.taskCardExpanded : ''
       }`}
@@ -145,14 +146,7 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
               ref={descRef}
               class={`${styles.taskDescription} ${
                 isNoteExpanded ? styles.taskDescriptionExpanded : styles.taskDescriptionClamped
-              } ${isNoteOverflowing || isNoteExpanded ? styles.taskDescriptionInteractive : ''} ${
-                task.completed ? styles.titleCompleted : ''
-              }`}
-              onClick={() => {
-                if (isNoteOverflowing || isNoteExpanded) {
-                  setIsNoteExpanded((prev) => !prev);
-                }
-              }}
+              } ${task.completed ? styles.titleCompleted : ''}`}
             >
               {renderTextWithLinks(task.description)}
             </p>

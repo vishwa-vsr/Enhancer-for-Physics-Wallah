@@ -14,32 +14,11 @@
     min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.collapseToggleBtn {
-  width: 38px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  flex-shrink: 0;
-  transition: all var(--transition-fast, 0.15s ease);
-}
-
-.collapseToggleBtn:hover {
-  background-color: var(--bg-control-hover);
-  color: var(--text-primary);
-}
-
 .navSection {
-  padding: 14px 12px 0 12px;
+  padding: 12px 12px 0 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .navItem {
@@ -47,12 +26,13 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 10px 16px;
+  min-height: 33px;
+  padding: 7px 14px;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -76,7 +56,7 @@
 .navLeft {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .navLeft svg {
@@ -84,7 +64,7 @@
 }
 
 .badge {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -104,7 +84,7 @@
 .divider {
   height: 1px;
   background-color: var(--divider-color);
-  margin: 12px 16px;
+  margin: 10px 16px;
 }
 
 .subjectsSection {
@@ -141,11 +121,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px 6px 12px;
+  padding: 6px 12px 4px 12px;
 }
 
 .sectionTitle {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -153,8 +133,8 @@
 }
 
 .addBtnSmall {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
   background-color: transparent;
   border: none;
@@ -174,7 +154,7 @@
 }
 
 .subjectGroup {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .subjectItem {
@@ -182,13 +162,14 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 11px 16px;
+  min-height: 33px;
+  padding: 7px 14px;
   border-radius: var(--radius-md);
   background: transparent;
   border: none;
   outline: none;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -216,8 +197,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   border-radius: 4px;
   border: none;
   background: transparent;
@@ -250,15 +231,15 @@
 .subjectLeft {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
   min-width: 0;
 }
 
 .subjectBookIcon {
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
   color: var(--accent-primary);
   flex-shrink: 0;
 }
@@ -267,7 +248,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -277,9 +258,9 @@
   border-left: 1.5px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-top: 3px;
-  margin-bottom: 6px;
+  gap: 2px;
+  margin-top: 2px;
+  margin-bottom: 4px;
 }
 
 .chapterItem {
@@ -287,13 +268,13 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
   background: transparent;
   border: none;
   outline: none;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -317,15 +298,15 @@
 .chapterLeft {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex: 1;
   min-width: 0;
 }
 
 .chapterIcon {
-  width: 14px;
-  height: 14px;
-  min-width: 14px;
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -343,8 +324,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 4px;
   border: none;
   background: transparent;
@@ -377,14 +358,14 @@
 .addChapterRowBtn {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: 100%;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-sm);
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -405,7 +386,7 @@
 }
 
 .footer {
-  padding: 12px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border-subtle);
   margin-top: auto;
   display: flex;
@@ -416,15 +397,16 @@
 .settingsBtn {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
   min-width: 0;
-  padding: 11px 16px;
+  min-height: 33px;
+  padding: 7px 14px;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -459,14 +441,14 @@
 }
 
 .sidebarCollapsed .navSection {
-  padding: 14px 8px 0 8px;
+  padding: 12px 8px 0 8px;
   align-items: center;
 }
 
 .sidebarCollapsed .navItem {
-  padding: 10px;
-  width: 44px;
-  height: 44px;
+  padding: 8px;
+  width: 38px;
+  height: 38px;
   justify-content: center;
   position: relative;
 }
@@ -496,9 +478,9 @@
 }
 
 .sidebarCollapsed .subjectItem {
-  padding: 10px;
-  width: 44px;
-  height: 44px;
+  padding: 8px;
+  width: 38px;
+  height: 38px;
   justify-content: center;
 }
 
@@ -522,18 +504,17 @@
 }
 
 .sidebarCollapsed .footer {
-  padding: 12px 8px;
+  padding: 10px 8px;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 6px;
 }
 
-.sidebarCollapsed .settingsBtn,
-.sidebarCollapsed .collapseToggleBtn {
-  padding: 10px;
-  width: 44px;
-  height: 44px;
+.sidebarCollapsed .settingsBtn {
+  padding: 8px;
+  width: 38px;
+  height: 38px;
   flex: initial;
   justify-content: center;
 }
