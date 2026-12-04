@@ -4,8 +4,10 @@ import { Toggle } from '@shared/components/Toggle';
 import { FeatureRow } from '@shared/components/FeatureRow';
 import { Stepper } from '@shared/components/Stepper';
 import { SelectDropdown } from '@shared/components/SelectDropdown';
+import { ColorPicker } from '@shared/components/ColorPicker';
 import { ShortcutInput } from '@shared/components/ShortcutInput';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
+import { THIN_BAR_COLOR_PRESETS, THIN_BAR_MAX_HEIGHT, THIN_BAR_MIN_HEIGHT } from '@shared/colors';
 import { saveSetting } from '@shared/storage';
 import type { FinishTimeFormat, PopupSettings } from '@shared/types';
 import {
@@ -27,6 +29,10 @@ import {
   showFinishTime,
   finishTimeFormat,
   showLiveCatchUp,
+  thinProgressBar,
+  thinProgressBarAlwaysVisible,
+  thinProgressBarHeight,
+  thinProgressBarColor,
   keyChat,
   keyTimeline,
   keyNotes,
@@ -323,6 +329,54 @@ export function FocusTab() {
               />
             </div>
           </FeatureRow>
+          <BoolFeatureRow
+            label="Thin Progress Bar"
+            sublabel="Show a slim progress strip along the bottom of the video"
+            sig={thinProgressBar}
+            settingKey="thinProgressBar"
+          />
+          <CollapsibleSubOption isOpen={thinProgressBar.value}>
+            <div class={shared.featureConfigRow}>
+              <span class={shared.configLabel}>Always Keep Visible</span>
+              <Toggle
+                checked={thinProgressBarAlwaysVisible.value}
+                onChange={(v) => {
+                  thinProgressBarAlwaysVisible.value = v;
+                  saveSetting('thinProgressBarAlwaysVisible', v);
+                }}
+                ariaLabel="Toggle Always Keep Thin Progress Bar Visible"
+              />
+            </div>
+            <div class={shared.featureConfigRow}>
+              <span class={shared.configLabel}>Bar Height</span>
+              <Stepper
+                className={shared.stepperCard}
+                value={thinProgressBarHeight.value}
+                min={THIN_BAR_MIN_HEIGHT}
+                max={THIN_BAR_MAX_HEIGHT}
+                step={1}
+                unit="px"
+                onChange={(v) => {
+                  const rounded = Math.round(v);
+                  thinProgressBarHeight.value = rounded;
+                  saveSetting('thinProgressBarHeight', rounded);
+                }}
+              />
+            </div>
+            <div class={shared.featureConfigRow}>
+              <span class={shared.configLabel}>Played Color</span>
+              <ColorPicker
+                size="sm"
+                align="right"
+                value={thinProgressBarColor.value}
+                presets={THIN_BAR_COLOR_PRESETS}
+                onChange={(hex) => {
+                  thinProgressBarColor.value = hex;
+                  saveSetting('thinProgressBarColor', hex);
+                }}
+              />
+            </div>
+          </CollapsibleSubOption>
         </div>
       </section>
 

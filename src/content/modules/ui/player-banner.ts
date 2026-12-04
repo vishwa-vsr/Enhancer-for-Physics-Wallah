@@ -229,8 +229,15 @@ function renderBannerIcon(container: HTMLElement, icon: PlayerBannerIcon): void 
   }
 }
 
-function resolveBannerMount(): HTMLElement | null {
+/** Resolve the active player overlay container (prefers outer player when fullscreened inside an ancestor). */
+export function resolvePlayerOverlayMount(): HTMLElement | null {
+  const video = getActiveVideo();
+  const outer = getOuterPlayerContainer();
+
   if (document.fullscreenElement instanceof HTMLElement) {
+    if (outer && document.fullscreenElement.contains(outer)) {
+      return outer;
+    }
     if (
       document.fullscreenElement.tagName === 'VIDEO' &&
       document.fullscreenElement.parentElement
@@ -240,12 +247,11 @@ function resolveBannerMount(): HTMLElement | null {
     return document.fullscreenElement;
   }
 
-  const video = getActiveVideo();
-  return getOuterPlayerContainer() || video?.parentElement || null;
+  return outer || video?.parentElement || null;
 }
 
 function ensureBannerElement(): HTMLElement | null {
-  const parent = resolveBannerMount();
+  const parent = resolvePlayerOverlayMount();
   if (!parent) return null;
 
   if (bannerElement && bannerElement.isConnected) {

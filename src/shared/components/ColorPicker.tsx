@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import styles from './ColorPicker.module.css';
 
 interface ColorPickerProps {
@@ -123,9 +124,38 @@ export function ColorPicker({
   size = 'md',
 }: ColorPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [coords, setCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left?: number;
+    right?: number;
+  }>({});
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const satValRef = useRef<HTMLDivElement>(null);
   const hueRef = useRef<HTMLDivElement>(null);
+
+  const updateCoords = () => {
+    if (!containerRef.current || typeof window === 'undefined') return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const openAbove = spaceBelow < 270 && spaceAbove > spaceBelow;
+
+    const next: { top?: number; bottom?: number; left?: number; right?: number } = {};
+    if (openAbove) {
+      next.bottom = Math.max(8, window.innerHeight - rect.top + 6);
+    } else {
+      next.top = rect.bottom + 6;
+    }
+
+    if (align === 'right') {
+      next.right = Math.max(8, window.innerWidth - rect.right);
+    } else {
+      next.left = Math.max(8, Math.min(rect.left, window.innerWidth - 248));
+    }
+    setCoords(next);
+  };
 
   // Parse incoming value to HSV
   const initialRgb = parseHex(value) || { r: 99, g: 102, b: 241 };
@@ -160,14 +190,17 @@ export function ColorPicker({
     }
   }, [value]);
 
-  // Click outside & Escape key listeners
+  // Click outside, scroll, resize & Escape key listeners
   useEffect(() => {
     if (!isOpen) return;
 
+    updateCoords();
+
     const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
+      const target = e.target as Node;
+      if (containerRef.current && containerRef.current.contains(target)) return;
+      if (popoverRef.current && popoverRef.current.contains(target)) return;
+      setIsOpen(false);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -176,16 +209,25 @@ export function ColorPicker({
       }
     };
 
+    const handleScroll = (e: Event) => {
+      if (popoverRef.current && popoverRef.current.contains(e.target as Node)) return;
+      setIsOpen(false);
+    };
+
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('touchstart', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', updateCoords);
 
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('touchstart', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', updateCoords);
     };
-  }, [isOpen]);
+  }, [isOpen, align]);
 
   // Saturation / Value updates
   const handleSatValPointer = (clientX: number, clientY: number) => {
@@ -261,7 +303,10 @@ export function ColorPicker({
       <button
         type="button"
         class={`${styles.trigger} ${size === 'sm' ? styles.triggerSm : styles.triggerMd} ${isOpen ? styles.triggerOpen : ''}`}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          if (!isOpen) updateCoords();
+          setIsOpen(!isOpen);
+        }}
         aria-label="Pick color"
         title="Choose a custom color"
       >
@@ -281,152 +326,162 @@ export function ColorPicker({
         </span>
       </button>
 
-      {/* Popover Panel */}
-      {isOpen && (
-        <div
-          class={`${styles.popover} ${align === 'right' ? styles.popoverRight : styles.popoverLeft}`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* 2D Saturation / Value Box */}
+      {/* Popover Panel (portaled to body so card/collapsible overflow never clips it) */}
+      {isOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            ref={satValRef}
-            class={styles.satValBox}
-            onPointerDown={(e) => {
-              setIsDraggingSatVal(true);
-              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-              handleSatValPointer(e.clientX, e.clientY);
+            ref={popoverRef}
+            class={`${styles.popover} ${align === 'right' ? styles.popoverRight : styles.popoverLeft}`}
+            style={{
+              top: coords.top !== undefined ? `${coords.top}px` : 'auto',
+              bottom: coords.bottom !== undefined ? `${coords.bottom}px` : 'auto',
+              left: coords.left !== undefined ? `${coords.left}px` : 'auto',
+              right: coords.right !== undefined ? `${coords.right}px` : 'auto',
             }}
-            onPointerMove={(e) => {
-              if (isDraggingSatVal) {
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 2D Saturation / Value Box */}
+            <div
+              ref={satValRef}
+              class={styles.satValBox}
+              onPointerDown={(e) => {
+                setIsDraggingSatVal(true);
+                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
                 handleSatValPointer(e.clientX, e.clientY);
-              }
-            }}
-            onPointerUp={(e) => {
-              setIsDraggingSatVal(false);
-              try {
-                (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-              } catch {
-                // Ignore
-              }
-            }}
-          >
-            <div
-              class={styles.satValGradient}
-              style={{
-                background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${currentHueColor})`,
               }}
-            />
-            <div
-              class={styles.satValThumb}
-              style={{
-                left: `${s * 100}%`,
-                top: `${(1 - v) * 100}%`,
-                backgroundColor: currentColorHex,
+              onPointerMove={(e) => {
+                if (isDraggingSatVal) {
+                  handleSatValPointer(e.clientX, e.clientY);
+                }
               }}
-            />
-          </div>
-
-          {/* Hue Slider */}
-          <div
-            ref={hueRef}
-            class={styles.hueSlider}
-            onPointerDown={(e) => {
-              setIsDraggingHue(true);
-              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-              handleHuePointer(e.clientX);
-            }}
-            onPointerMove={(e) => {
-              if (isDraggingHue) {
-                handleHuePointer(e.clientX);
-              }
-            }}
-            onPointerUp={(e) => {
-              setIsDraggingHue(false);
-              try {
-                (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-              } catch {
-                // Ignore
-              }
-            }}
-          >
-            <div
-              class={styles.hueThumb}
-              style={{
-                left: `${(h / 360) * 100}%`,
-                backgroundColor: currentHueColor,
+              onPointerUp={(e) => {
+                setIsDraggingSatVal(false);
+                try {
+                  (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+                } catch {
+                  // Ignore
+                }
               }}
-            />
-          </div>
-
-          {/* Bottom Controls: Hex Input & Eyedropper */}
-          <div class={styles.bottomControls}>
-            <div class={styles.hexInputWrapper}>
-              <span class={styles.hexPrefix}>#</span>
-              <input
-                type="text"
-                class={styles.hexInput}
-                maxLength={6}
-                value={draftHex}
-                onInput={(e) => {
-                  const inputVal = (e.target as HTMLInputElement).value;
-                  setDraftHex(inputVal);
-                  if (/^[0-9a-fA-F]{6}$/.test(inputVal)) {
-                    handleHexCommit(inputVal);
-                  }
+            >
+              <div
+                class={styles.satValGradient}
+                style={{
+                  background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${currentHueColor})`,
                 }}
-                onBlur={() => handleHexCommit(draftHex)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleHexCommit(draftHex);
-                    (e.currentTarget as HTMLInputElement).blur();
-                  }
+              />
+              <div
+                class={styles.satValThumb}
+                style={{
+                  left: `${s * 100}%`,
+                  top: `${(1 - v) * 100}%`,
+                  backgroundColor: currentColorHex,
                 }}
               />
             </div>
 
-            {hasEyeDropper && (
-              <button
-                type="button"
-                class={styles.eyedropperBtn}
-                title="Pick color from screen"
-                onClick={handleEyeDropper}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  width="14"
-                  height="14"
-                >
-                  <path d="m14 7 3 3m-9 9-5 2 2-5L17.5 4.5a2.121 2.121 0 0 1 3 3L8 20z" />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          {/* Quick-Pick Presets */}
-          {presets && presets.length > 0 && (
-            <div class={styles.presetsRow}>
-              {presets.map((preset) => {
-                const isSelected = preset.toLowerCase() === currentColorHex;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    class={`${styles.presetDot} ${isSelected ? styles.presetDotActive : ''}`}
-                    style={{ backgroundColor: preset }}
-                    title={preset}
-                    onClick={() => {
-                      handleHexCommit(preset);
-                    }}
-                  />
-                );
-              })}
+            {/* Hue Slider */}
+            <div
+              ref={hueRef}
+              class={styles.hueSlider}
+              onPointerDown={(e) => {
+                setIsDraggingHue(true);
+                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                handleHuePointer(e.clientX);
+              }}
+              onPointerMove={(e) => {
+                if (isDraggingHue) {
+                  handleHuePointer(e.clientX);
+                }
+              }}
+              onPointerUp={(e) => {
+                setIsDraggingHue(false);
+                try {
+                  (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+                } catch {
+                  // Ignore
+                }
+              }}
+            >
+              <div
+                class={styles.hueThumb}
+                style={{
+                  left: `${(h / 360) * 100}%`,
+                  backgroundColor: currentHueColor,
+                }}
+              />
             </div>
-          )}
-        </div>
-      )}
+
+            {/* Bottom Controls: Hex Input & Eyedropper */}
+            <div class={styles.bottomControls}>
+              <div class={styles.hexInputWrapper}>
+                <span class={styles.hexPrefix}>#</span>
+                <input
+                  type="text"
+                  class={styles.hexInput}
+                  maxLength={6}
+                  value={draftHex}
+                  onInput={(e) => {
+                    const inputVal = (e.target as HTMLInputElement).value;
+                    setDraftHex(inputVal);
+                    if (/^[0-9a-fA-F]{6}$/.test(inputVal)) {
+                      handleHexCommit(inputVal);
+                    }
+                  }}
+                  onBlur={() => handleHexCommit(draftHex)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleHexCommit(draftHex);
+                      (e.currentTarget as HTMLInputElement).blur();
+                    }
+                  }}
+                />
+              </div>
+
+              {hasEyeDropper && (
+                <button
+                  type="button"
+                  class={styles.eyedropperBtn}
+                  title="Pick color from screen"
+                  onClick={handleEyeDropper}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    width="14"
+                    height="14"
+                  >
+                    <path d="m14 7 3 3m-9 9-5 2 2-5L17.5 4.5a2.121 2.121 0 0 1 3 3L8 20z" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {/* Quick-Pick Presets */}
+            {presets && presets.length > 0 && (
+              <div class={styles.presetsRow}>
+                {presets.map((preset) => {
+                  const isSelected = preset.toLowerCase() === currentColorHex;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      class={`${styles.presetDot} ${isSelected ? styles.presetDotActive : ''}`}
+                      style={{ backgroundColor: preset }}
+                      title={preset}
+                      onClick={() => {
+                        handleHexCommit(preset);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

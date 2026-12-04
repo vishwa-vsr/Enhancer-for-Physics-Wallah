@@ -8,6 +8,7 @@ import {
   syncAutoHideBossClass,
   wakeAutoHide,
 } from './autohide';
+import { syncThinProgressBar } from './thin-progress-bar';
 import { findControlsToolbar } from './toast';
 
 const COLLAPSED_CLASS = 'pwc-collapsed-state';
@@ -77,6 +78,7 @@ function exitCollapsedState(): void {
   });
 
   wakeAutoHide();
+  syncThinProgressBar();
 }
 
 function wakeIfInsideCollapsedPlayer(e: Event): void {
@@ -183,6 +185,7 @@ function enterCollapsedState(anchorX = 0, anchorY = 0): void {
     hasPointerAnchor = false;
   }
   syncAutoHideBossClass();
+  syncThinProgressBar();
   ensureLifecycleCleanupBound();
   bindWakeListeners();
 }

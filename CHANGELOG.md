@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **Thin Video Progress Bar ([#57](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/57))**: Added a slim bottom progress bar under Focus → Smart Lecture Tools that appears when player controls hide (or stays always visible), with customizable thickness and played color.
 - **Volume Booster**: Added a Volume Booster toggle with a 100–500 boost level and clean Ear Protection compatibility (contributed by [@MAYANK-MAHAUR](https://github.com/MAYANK-MAHAUR) in [#63](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/63)).
 
 ### Changed

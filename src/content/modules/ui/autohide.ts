@@ -3,6 +3,7 @@ import { getActiveVideo } from '../video/detector';
 import { getOuterPlayerContainer } from '../distractions/elements';
 import { isPointerHolding, isPointerReleasing } from '../shortcuts/space-hold';
 import { isLiveVideo } from './finish-time';
+import { syncThinProgressBar } from './thin-progress-bar';
 
 let idleTimer: number | null = null;
 let isInitialized = false;
@@ -165,6 +166,7 @@ function wakeUp(): void {
     el.classList.remove('pwc-autohide-inactive');
   });
   syncAutoHideBossClass();
+  syncThinProgressBar();
 }
 
 function sleep(): void {
@@ -194,6 +196,7 @@ function sleep(): void {
     container.classList.add('pwc-autohide-inactive');
   }
   syncAutoHideBossClass();
+  syncThinProgressBar();
 }
 
 function scheduleNextCheck(): void {

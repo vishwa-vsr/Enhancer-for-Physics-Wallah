@@ -2,6 +2,7 @@ import { state, safeSetSettings } from '../../state';
 import { getActiveVideo } from './detector';
 import { resetDistractionCaches } from '../distractions/elements';
 import { updateFinishTime } from '../ui/finish-time';
+import { syncThinProgressBar } from '../ui/thin-progress-bar';
 import { updateUI } from '../ui/speed-hud';
 import {
   isSSEngineRunning,
@@ -142,6 +143,18 @@ export function applySpeedToActiveVideo(): void {
   updateUI();
 }
 
+const THIN_PROGRESS_VIDEO_EVENTS = [
+  'play',
+  'pause',
+  'ended',
+  'timeupdate',
+  'progress',
+  'durationchange',
+  'loadedmetadata',
+  'seeking',
+  'seeked',
+] as const;
+
 // Listen to video events to sync our UI badge
 export function setupVideoListeners(video: HTMLVideoElement): void {
   if (activeVideo) {
@@ -155,6 +168,9 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
       activeVideo.removeEventListener('durationchange', updateFinishTime);
       activeVideo.removeEventListener('seeking', updateFinishTime);
       activeVideo.removeEventListener('seeked', updateFinishTime);
+      for (const evt of THIN_PROGRESS_VIDEO_EVENTS) {
+        activeVideo.removeEventListener(evt, syncThinProgressBar);
+      }
     } catch (_e) {
       // Ignored: video element already detached
     }
@@ -183,6 +199,9 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
   activeVideo.addEventListener('durationchange', updateFinishTime);
   activeVideo.addEventListener('seeking', updateFinishTime);
   activeVideo.addEventListener('seeked', updateFinishTime);
+  for (const evt of THIN_PROGRESS_VIDEO_EVENTS) {
+    activeVideo.addEventListener(evt, syncThinProgressBar);
+  }
 
   // Auto-apply preferred quality when video is loaded/switched
   autoApplyPreferredQuality();

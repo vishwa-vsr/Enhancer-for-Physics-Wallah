@@ -7,6 +7,7 @@ import {
 import { ContentState, HideSettings, StateChangeListener, ThemeMode, VideoQuality } from './types';
 import { resolveSafeSpeedShortcuts, sanitizeSpeedShortcut } from '../shared/shortcuts';
 import { clamp, sanitizeSnapPoints } from '../shared/utils';
+import { sanitizeHexColor, sanitizeThinBarHeight } from '../shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../shared/audio';
 
 export { DEFAULT_HIDE_SETTINGS, sanitizeSnapPoints };
@@ -176,6 +177,12 @@ const CUSTOM_KEY_APPLIERS: Record<string, (raw: unknown) => void> = {
   },
   finishTimeFormat: (raw) => {
     state.finishTimeFormat = raw === 'full' ? 'full' : 'clock';
+  },
+  thinProgressBarHeight: (raw) => {
+    state.thinProgressBarHeight = sanitizeThinBarHeight(raw);
+  },
+  thinProgressBarColor: (raw) => {
+    state.thinProgressBarColor = sanitizeHexColor(raw);
   },
   skipSilenceSilenceSpeed: (raw) => {
     state.skipSilenceSilenceSpeed = parseFloatWithFallback(raw, 6.0);

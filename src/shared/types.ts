@@ -1,3 +1,5 @@
+import { THIN_BAR_DEFAULT_COLOR, THIN_BAR_DEFAULT_HEIGHT } from './colors';
+
 // ===== Theme & Format Types =====
 export type ThemeMode = 'light' | 'dark';
 export type FinishTimeFormat = 'clock' | 'full';
@@ -62,6 +64,10 @@ export interface PopupSettings extends HideSettings {
   showFinishTime: boolean;
   finishTimeFormat: FinishTimeFormat;
   showLiveCatchUp: boolean;
+  thinProgressBar: boolean;
+  thinProgressBarAlwaysVisible: boolean;
+  thinProgressBarHeight: number;
+  thinProgressBarColor: string;
   keySpeedUp: string;
   keySlowDown: string;
   keyReset: string;
@@ -151,6 +157,10 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   showFinishTime: true,
   finishTimeFormat: 'clock',
   showLiveCatchUp: true,
+  thinProgressBar: false,
+  thinProgressBarAlwaysVisible: false,
+  thinProgressBarHeight: THIN_BAR_DEFAULT_HEIGHT,
+  thinProgressBarColor: THIN_BAR_DEFAULT_COLOR,
   keySpeedUp: 'h',
   keySlowDown: 'j',
   keyReset: 'l',

@@ -16,6 +16,7 @@ import {
 } from './modules/distractions/focus-css';
 import { applyAlwaysExpandState, updatePlayerTicks } from './modules/ui/speed-hud';
 import { injectFinishTimeBadge, updateFinishTime } from './modules/ui/finish-time';
+import { syncThinProgressBar } from './modules/ui/thin-progress-bar';
 import { injectInstantHideButton } from './modules/ui/focus-mode';
 import { syncTimelineSlideActions } from './modules/ui/slide-viewer';
 import { injectSkipSilenceButton, updateSkipSilenceUI } from './modules/ui/silence-hud';
@@ -63,6 +64,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     applyDistractorsState();
     applySpeedToActiveVideo();
     syncAutoHide();
+    syncThinProgressBar();
     syncTimelineSlideActions();
     syncBridgeQualityState();
     ensureAudioPipelineIfNeeded(getActiveVideo());
@@ -90,6 +92,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncNativePdfViewer();
       syncPollSuppressionClass();
       syncBridgeQualityState();
+      syncThinProgressBar();
       focusChanged = true;
     }
 
@@ -233,6 +236,16 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       changedKeys.includes('autoHideWhenPaused')
     ) {
       syncAutoHide();
+      syncThinProgressBar();
+    }
+
+    if (
+      changedKeys.includes('thinProgressBar') ||
+      changedKeys.includes('thinProgressBarAlwaysVisible') ||
+      changedKeys.includes('thinProgressBarHeight') ||
+      changedKeys.includes('thinProgressBarColor')
+    ) {
+      syncThinProgressBar();
     }
 
     if (changedKeys.includes('showVolumeBubble') || changedKeys.includes('volumeScrollEnabled')) {
@@ -278,6 +291,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
   document.addEventListener('fullscreenchange', () => {
     throttledMonitor();
     applyDistractorsState();
+    syncThinProgressBar();
   });
   window.addEventListener('resize', throttledMonitor);
 }

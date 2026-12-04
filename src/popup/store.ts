@@ -12,6 +12,7 @@ import {
   resolveSafeSpeedShortcuts,
   sanitizeSpeedShortcut,
 } from '@shared/shortcuts';
+import { sanitizeHexColor, sanitizeThinBarHeight } from '@shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audio';
 
 export { getReservedShortcutWarning, sanitizeSpeedShortcut };
@@ -58,6 +59,10 @@ export const lectureTimeEnabled = signal(DEFAULT_SETTINGS.lectureTimeEnabled);
 export const showFinishTime = signal(DEFAULT_SETTINGS.showFinishTime);
 export const finishTimeFormat = signal<FinishTimeFormat>(DEFAULT_SETTINGS.finishTimeFormat);
 export const showLiveCatchUp = signal(DEFAULT_SETTINGS.showLiveCatchUp);
+export const thinProgressBar = signal(DEFAULT_SETTINGS.thinProgressBar);
+export const thinProgressBarAlwaysVisible = signal(DEFAULT_SETTINGS.thinProgressBarAlwaysVisible);
+export const thinProgressBarHeight = signal(DEFAULT_SETTINGS.thinProgressBarHeight);
+export const thinProgressBarColor = signal(DEFAULT_SETTINGS.thinProgressBarColor);
 
 // ===== Focus shortcuts signals (Issue #14) =====
 export const enableFocusShortcuts = signal(DEFAULT_SETTINGS.enableFocusShortcuts);
@@ -176,6 +181,8 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['lectureTimeEnabled', lectureTimeEnabled, true],
   ['showFinishTime', showFinishTime, true],
   ['showLiveCatchUp', showLiveCatchUp, true],
+  ['thinProgressBar', thinProgressBar, false],
+  ['thinProgressBarAlwaysVisible', thinProgressBarAlwaysVisible, false],
   ['enableFocusShortcuts', enableFocusShortcuts, false],
   ['enableKeyChat', enableKeyChat, true],
   ['enableKeyTimeline', enableKeyTimeline, true],
@@ -243,6 +250,12 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
   volumeBoosterLevel: (val) => {
     volumeBoosterLevel.value = sanitizeVolumeBoosterLevel(val, VOLUME_BOOSTER_DEFAULT);
   },
+  thinProgressBarHeight: (val) => {
+    thinProgressBarHeight.value = sanitizeThinBarHeight(val);
+  },
+  thinProgressBarColor: (val) => {
+    thinProgressBarColor.value = sanitizeHexColor(val);
+  },
   installDate: (val) => {
     installDate.value = (val as number) || 0;
   },
@@ -282,6 +295,8 @@ export async function initStore() {
     'keySlideViewer',
     'finishTimeFormat',
     'volumeBoosterLevel',
+    'thinProgressBarHeight',
+    'thinProgressBarColor',
     'installDate',
     'reviewPromptStatus',
     'reviewPromptNextShowTime',

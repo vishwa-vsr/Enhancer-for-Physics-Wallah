@@ -1,3 +1,5 @@
+import { clamp } from './utils';
+
 /**
  * Palette of 24 vibrant, modern colors for Subjects and Study Labels.
  */
@@ -27,3 +29,43 @@ export const PRESET_COLORS = [
   '#64748b', // Slate Gray
   '#334155', // Deep Navy
 ];
+
+export const THIN_BAR_DEFAULT_HEIGHT = 3;
+export const THIN_BAR_MIN_HEIGHT = 1;
+export const THIN_BAR_MAX_HEIGHT = 8;
+export const THIN_BAR_DEFAULT_COLOR = '#3d22d9';
+
+export const THIN_BAR_COLOR_PRESETS = [
+  '#3d22d9', // PW Deep Purple (Default)
+  '#6c63ff', // Extension Indigo
+  '#ffffff', // Clean White
+  '#ef4444', // Red
+  '#3b82f6', // Blue
+  '#10b981', // Emerald
+  '#eab308', // Amber
+  '#f97316', // Orange
+];
+
+/** Normalizes a 3- or 6-digit hex color string, returning `fallback` when invalid. */
+export function sanitizeHexColor(raw: unknown, fallback = THIN_BAR_DEFAULT_COLOR): string {
+  if (typeof raw !== 'string') return fallback;
+  const clean = raw.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return `#${clean.toLowerCase()}`;
+  }
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    const expanded = clean
+      .split('')
+      .map((c) => c + c)
+      .join('')
+      .toLowerCase();
+    return `#${expanded}`;
+  }
+  return fallback;
+}
+
+/** Clamps and rounds thin progress bar thickness to the supported pixel range. */
+export function sanitizeThinBarHeight(raw: unknown, fallback = THIN_BAR_DEFAULT_HEIGHT): number {
+  const n = raw !== undefined ? Math.round(Number(raw)) : NaN;
+  return Number.isFinite(n) ? clamp(n, THIN_BAR_MIN_HEIGHT, THIN_BAR_MAX_HEIGHT) : fallback;
+}

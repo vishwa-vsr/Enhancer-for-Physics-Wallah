@@ -109,9 +109,8 @@
 
 /* Popover Panel */
 .popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  z-index: 1200;
+  position: fixed;
+  z-index: 9999;
   width: 240px;
   background-color: var(--bg-card);
   border: var(--card-border, none);

@@ -13,6 +13,12 @@ import { injectSpeedControl } from '../ui/speed-hud';
 import { injectSkipSilenceButton } from '../ui/silence-hud';
 import { injectInstantHideButton, isInstantHideButtonHealthy } from '../ui/focus-mode';
 import { injectFinishTimeBadge } from '../ui/finish-time';
+import {
+  THIN_PROGRESS_BAR_ID,
+  isThinProgressBarHealthy,
+  removeThinProgressBar,
+  syncThinProgressBar,
+} from '../ui/thin-progress-bar';
 import { syncAutoHideBossClass } from '../ui/autohide';
 import { syncTimelineSlideActions, removeAllSlideActions } from '../ui/slide-viewer';
 import {
@@ -40,7 +46,8 @@ export function areControlsHealthy(): boolean {
       !document.getElementById('pwc-speed-control') &&
       !document.getElementById('pwc-ss-container') &&
       !document.getElementById('pwc-finish-time-badge') &&
-      !document.getElementById('pwc-instant-hide-btn')
+      !document.getElementById('pwc-instant-hide-btn') &&
+      !document.getElementById(THIN_PROGRESS_BAR_ID)
     );
   }
 
@@ -74,6 +81,8 @@ export function areControlsHealthy(): boolean {
   } else if (hideBtn) {
     return false;
   }
+
+  if (!isThinProgressBarHealthy()) return false;
 
   return areTrayControlsOrdered(tray);
 }
@@ -207,6 +216,7 @@ export function monitor(): void {
     try {
       clearControlsTray();
       removeAllSlideActions();
+      removeThinProgressBar();
       applyDistractorsState();
       syncAutoHideBossClass();
     } finally {
@@ -225,6 +235,7 @@ export function monitor(): void {
       try {
         applyDistractorsState();
         syncAutoHideBossClass();
+        syncThinProgressBar();
         syncTimelineSlideActions();
       } finally {
         isModifyingDOM = false;
@@ -248,6 +259,7 @@ export function monitor(): void {
       }
       applyDistractorsState();
       syncAutoHideBossClass();
+      syncThinProgressBar();
     } finally {
       isModifyingDOM = false;
     }

@@ -930,4 +930,208 @@ try {
 }
 
 console.log('PASS: Volume Booster bypass, delay, and persistent warning tests passed.');
+
+// ============================================================================
+// Layer 7: Persistent Thin Progress Bar (Issue #57) Tests
+// ============================================================================
+console.log('[Test 7/7] Verifying persistent thin progress bar behavior across hidden modes...');
+
+const thinBarHtml = `<!DOCTYPE html>
+<html>
+<head><title>Physics Wallah - Watch</title></head>
+<body>
+  <div id="fullscreen-outer-wrapper">
+    <div id="video-player-container">
+      <div class="video-js">
+        <video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+        <div id="interactive-layer-wrapper">
+          <div id="player-footer-controls">
+            <div id="progress-control" class="vjs-progress-control"></div>
+            <div class="player-footer">
+              <div id="footer-left-section"></div>
+              <div id="footer-right-section">
+                <button id="setting-icon">Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+const thinBarDom = new JSDOM(thinBarHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
+  runScripts: 'dangerously',
+});
+const tbWin = thinBarDom.window;
+const tbDoc = tbWin.document;
+tbWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+tbWin.HTMLMediaElement.prototype.pause = () => {};
+
+let tbOnChangedListener = null;
+tbWin.chrome = {
+  runtime: { id: 'thin-bar-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (keys, cb) => {
+        const keyList = Array.isArray(keys) ? keys : [];
+        if (!keyList.includes('thinProgressBar')) {
+          throw new Error('safeGetSettings missed thinProgressBar');
+        }
+        cb({
+          extensionEnabled: true,
+          autoHideControls: false,
+          hideTimeLine: true,
+          thinProgressBar: false,
+        });
+      },
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: {
+      addListener: (fn) => {
+        tbOnChangedListener = fn;
+      },
+    },
+  },
+};
+
+tbWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 100));
+
+if (tbDoc.getElementById('pwc-thin-progress-bar')) {
+  console.error('FAIL: Thin progress bar should be OFF and absent by default!');
+  process.exit(1);
+}
+
+const tbVideo = tbDoc.getElementById('my-video');
+Object.defineProperty(tbVideo, 'duration', { value: 200, configurable: true });
+Object.defineProperty(tbVideo, 'currentTime', { value: 50, configurable: true, writable: true });
+Object.defineProperty(tbVideo, 'buffered', {
+  value: {
+    length: 1,
+    start: () => 0,
+    end: () => 120,
+  },
+  configurable: true,
+});
+
+const tbContainer = tbDoc.getElementById('video-player-container');
+const tbFooter = tbDoc.getElementById('player-footer-controls');
+
+// Enable thinProgressBar via storage change
+tbOnChangedListener({ thinProgressBar: { newValue: true } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 40));
+
+const thinBar = tbDoc.getElementById('pwc-thin-progress-bar');
+if (!thinBar || thinBar.parentElement !== tbContainer) {
+  console.error('FAIL: #pwc-thin-progress-bar was not mounted inside #video-player-container!');
+  process.exit(1);
+}
+
+if (thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar should stay hidden while controls are visible!');
+  process.exit(1);
+}
+
+// 1. Native PW fade (opacity-0 on #player-footer-controls), even with hideTimeLine: true
+tbFooter.classList.add('opacity-0');
+await new Promise((resolve) => setTimeout(resolve, 40));
+if (!thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar did not appear when PW native controls faded out!');
+  process.exit(1);
+}
+
+const fillEl = thinBar.querySelector('.pwc-thin-progress-fill');
+const bufEl = thinBar.querySelector('.pwc-thin-progress-buffered');
+if (fillEl?.style.transform !== 'scaleX(0.25)' || bufEl?.style.transform !== 'scaleX(0.6)') {
+  console.error('FAIL: Thin progress bar ratios did not match expected 0.25 and 0.6!', {
+    fill: fillEl?.style.transform,
+    buffered: bufEl?.style.transform,
+  });
+  process.exit(1);
+}
+
+// Wake native controls -> bar disappears when Always Keep Visible is OFF
+tbFooter.classList.remove('opacity-0');
+await new Promise((resolve) => setTimeout(resolve, 40));
+if (thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar did not hide when PW native controls woke up!');
+  process.exit(1);
+}
+
+// Always Keep Visible ON -> bar stays visible even while full controls are open
+tbOnChangedListener({ thinProgressBarAlwaysVisible: { newValue: true } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 20));
+if (!thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar should stay visible when Always Keep Visible is ON!');
+  process.exit(1);
+}
+tbOnChangedListener({ thinProgressBarAlwaysVisible: { newValue: false } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 20));
+if (thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar did not hide again when Always Keep Visible turned OFF!');
+  process.exit(1);
+}
+
+// 2. Extension Instant Hide (.pwc-collapsed-state) + timeupdate
+tbContainer.classList.add('pwc-collapsed-state');
+tbVideo.currentTime = 100;
+tbVideo.dispatchEvent(new tbWin.Event('timeupdate'));
+if (
+  !thinBar.classList.contains('pwc-thin-progress-visible') ||
+  fillEl?.style.transform !== 'scaleX(0.5)'
+) {
+  console.error('FAIL: Thin progress bar failed during Instant Hide or timeupdate!', {
+    visible: thinBar.classList.contains('pwc-thin-progress-visible'),
+    fill: fillEl?.style.transform,
+  });
+  process.exit(1);
+}
+
+// 3. Fullscreen on ancestor wrapper (like PW's layout in page33.html) + custom height & played color
+const fsWrapper = tbDoc.getElementById('fullscreen-outer-wrapper');
+Object.defineProperty(tbDoc, 'fullscreenElement', {
+  value: fsWrapper,
+  configurable: true,
+});
+tbContainer.classList.remove('pwc-collapsed-state');
+tbContainer.classList.add('pwc-autohide-inactive');
+tbOnChangedListener(
+  {
+    autoHideControls: { newValue: true },
+    thinProgressBarHeight: { newValue: 5 },
+    thinProgressBarColor: { newValue: '#ef4444' },
+  },
+  'local',
+);
+tbDoc.dispatchEvent(new tbWin.Event('fullscreenchange'));
+if (
+  thinBar.parentElement !== tbContainer ||
+  !thinBar.classList.contains('pwc-thin-progress-visible') ||
+  thinBar.style.height !== '5px' ||
+  !fillEl?.style.background.includes('239, 68, 68')
+) {
+  console.error('FAIL: Fullscreen ancestor wrapper or custom height/color failed!', {
+    parentId: thinBar.parentElement?.id,
+    visible: thinBar.classList.contains('pwc-thin-progress-visible'),
+    height: thinBar.style.height,
+    background: fillEl?.style.background,
+  });
+  process.exit(1);
+}
+
+// 4. Disabling thinProgressBar removes the bar completely
+Object.defineProperty(tbDoc, 'fullscreenElement', {
+  value: null,
+  configurable: true,
+});
+tbOnChangedListener({ thinProgressBar: { newValue: false } }, 'local');
+if (tbDoc.getElementById('pwc-thin-progress-bar')) {
+  console.error('FAIL: Disabling thinProgressBar did not remove #pwc-thin-progress-bar!');
+  process.exit(1);
+}
+
+console.log('PASS: Persistent thin progress bar tests passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

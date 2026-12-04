@@ -1,5 +1,6 @@
 import { PopupSettings, DEFAULT_SETTINGS } from './types';
 import { sanitizeVolumeBoosterLevel } from './audio';
+import { sanitizeHexColor, sanitizeThinBarHeight } from './colors';
 
 const isChromeStorageAvailable =
   typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
@@ -146,6 +147,10 @@ export function validateSettingsString(input: string): {
         );
       } else if (key === 'volumeBoosterEnabled') {
         sanitized.volumeBoosterEnabled = typeof val === 'boolean' ? val : val === 'true';
+      } else if (key === 'thinProgressBarHeight') {
+        sanitized.thinProgressBarHeight = sanitizeThinBarHeight(val);
+      } else if (key === 'thinProgressBarColor') {
+        sanitized.thinProgressBarColor = sanitizeHexColor(val);
       } else {
         (sanitized as Record<string, unknown>)[key] = val;
       }
