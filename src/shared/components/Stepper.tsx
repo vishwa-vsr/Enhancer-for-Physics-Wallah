@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import styles from './Stepper.module.css';
 
 interface StepperProps {
@@ -27,6 +27,7 @@ export function Stepper({
     precision === 0 ? Math.round(v).toString() : v.toFixed(precision);
 
   const [inputValue, setInputValue] = useState(formatVal(value));
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setInputValue(formatVal(value));
@@ -63,8 +64,14 @@ export function Stepper({
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.isComposing) {
       (e.target as HTMLInputElement).blur();
+    }
+  };
+
+  const handleWrapperClick = (e: MouseEvent) => {
+    if (e.target !== inputRef.current) {
+      inputRef.current?.focus();
     }
   };
 
@@ -88,18 +95,21 @@ export function Stepper({
           <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
       </button>
-      <div class={styles.stepperValueWrapper}>
-        <input
-          class={`${styles.stepperInput} ${!unit ? styles.noUnit : ''}`.trim()}
-          type="number"
-          step={step}
-          min={min}
-          max={max}
-          value={inputValue}
-          onInput={handleChange}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-        />
+      <div class={styles.stepperValueWrapper} onClick={handleWrapperClick}>
+        <span class={styles.stepperInputSizer} data-value={inputValue || '0'}>
+          <input
+            ref={inputRef}
+            class={styles.stepperInput}
+            type="number"
+            step={step}
+            min={min}
+            max={max}
+            value={inputValue}
+            onInput={handleChange}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+          />
+        </span>
         {Boolean(unit) && <span class={styles.stepperUnit}>{unit}</span>}
       </div>
       <button

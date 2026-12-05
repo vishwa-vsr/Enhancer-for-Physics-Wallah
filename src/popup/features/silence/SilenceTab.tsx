@@ -164,7 +164,7 @@ export function SilenceTab() {
               <div class={shared.featureConfigRow}>
                 <span class={shared.configLabel}>Boost Level</span>
                 <Stepper
-                  className={`${shared.stepperCard} ${styles.boosterStepper}`}
+                  className={shared.stepperCard}
                   value={volumeBoosterLevel.value}
                   min={VOLUME_BOOSTER_MIN}
                   max={VOLUME_BOOSTER_MAX}

@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Simpler Dashboard Backup & Reset**: Simplified the Import and Reset settings windows in the Dashboard by removing extra warning boxes and success screens, replacing them with a quick bottom confirmation message.
 - **Popup Section Alignment & Spacing**: Unified section heading alignment and card spacing across all popup tabs for a cleaner, more consistent layout.
 
+### Fixed
+
+- **Centered Popup Number Boxes**: Centered numbers and units evenly between the − and + buttons across all settings.
+
 ### Removed
 
 - **Focus Lock (Strict Study Session)**: Removed the Focus Lock fullscreen guard and popup toggle, and replaced the row control with a `Removed` notice showing an explanation on hover.
