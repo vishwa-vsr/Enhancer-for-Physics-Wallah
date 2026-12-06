@@ -1035,8 +1035,19 @@ if (thinBar.classList.contains('pwc-thin-progress-visible')) {
   process.exit(1);
 }
 
-// 1. Native PW fade (opacity-0 on #player-footer-controls), even with hideTimeLine: true
-tbFooter.classList.add('opacity-0');
+// 0. Real PW markup quirk: #player-footer-controls keeps base `opacity-0` alongside `opacity-100` when visible
+tbFooter.className =
+  'mt-auto flex w-full flex-col opacity-0 transition-all duration-200 animate-in slide-in-from-bottom opacity-100';
+await new Promise((resolve) => setTimeout(resolve, 40));
+if (thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error(
+    'FAIL: Thin progress bar stayed visible when PW footer had both opacity-0 and opacity-100!',
+  );
+  process.exit(1);
+}
+
+// 1. Native PW fade (removing opacity-100 leaves opacity-0 on #player-footer-controls), even with hideTimeLine: true
+tbFooter.className = 'mt-auto flex w-full flex-col opacity-0 transition-all duration-200 pointer-events-none';
 await new Promise((resolve) => setTimeout(resolve, 40));
 if (!thinBar.classList.contains('pwc-thin-progress-visible')) {
   console.error('FAIL: Thin progress bar did not appear when PW native controls faded out!');
@@ -1053,11 +1064,26 @@ if (fillEl?.style.transform !== 'scaleX(0.25)' || bufEl?.style.transform !== 'sc
   process.exit(1);
 }
 
-// Wake native controls -> bar disappears when Always Keep Visible is OFF
-tbFooter.classList.remove('opacity-0');
+// Wake native controls -> bar disappears when Always Keep Visible is OFF (even with base opacity-0 still present)
+tbFooter.className =
+  'mt-auto flex w-full flex-col opacity-0 transition-all duration-200 animate-in slide-in-from-bottom opacity-100';
 await new Promise((resolve) => setTimeout(resolve, 40));
 if (thinBar.classList.contains('pwc-thin-progress-visible')) {
   console.error('FAIL: Thin progress bar did not hide when PW native controls woke up!');
+  process.exit(1);
+}
+
+// Native PW hard hide (!hidden while opacity-100 is still in className, as seen in page19/page20)
+tbFooter.classList.add('!hidden');
+await new Promise((resolve) => setTimeout(resolve, 40));
+if (!thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar did not appear when PW footer had !hidden!');
+  process.exit(1);
+}
+tbFooter.className = '';
+await new Promise((resolve) => setTimeout(resolve, 40));
+if (thinBar.classList.contains('pwc-thin-progress-visible')) {
+  console.error('FAIL: Thin progress bar did not hide after clearing !hidden!');
   process.exit(1);
 }
 

@@ -9,7 +9,7 @@ import { resolvePlayerOverlayMount } from './player-banner';
 export const THIN_PROGRESS_BAR_ID = 'pwc-thin-progress-bar';
 
 const VISIBLE_CLASS = 'pwc-thin-progress-visible';
-const HIDING_CLASSES = ['!hidden', 'hidden', 'opacity-0', 'invisible', 'h-0'] as const;
+const HIDING_CLASSES = ['!hidden', 'hidden', 'invisible', 'h-0'] as const;
 
 let barElement: HTMLElement | null = null;
 let bufferedFill: HTMLElement | null = null;
@@ -34,6 +34,11 @@ function isElementVisuallyHidden(el: Element): boolean {
     if (el.classList.contains(HIDING_CLASSES[i])) {
       return true;
     }
+  }
+
+  // PW keeps base `opacity-0` alongside `opacity-100` while controls are visible.
+  if (el.classList.contains('opacity-0') && !el.classList.contains('opacity-100')) {
+    return true;
   }
 
   if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
