@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { TabBar } from '@shared/components/TabBar';
 import { initTheme } from '@shared/theme';
 import { initPopupScrollbars } from '@shared/scrollbars';
-import { initStore, activeTab, isLoading } from './store';
+import { initStore, activeTab, isLoading, extensionEnabled } from './store';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import styles from './App.module.css';
@@ -96,30 +96,32 @@ export const App = () => {
     <div class={styles.popupContainer}>
       {isLoading.value && <LoadingOverlay />}
       <Header />
-      <TabBar
-        tabs={tabs}
-        activeTab={activeTab.value}
-        onTabChange={(id) => {
-          activeTab.value = id;
-        }}
-      />
-      <main class={styles.popupContent}>
-        {activeTab.value === 'speed-tab' && (
-          <div class={styles.tabPanel}>
-            <SpeedTab />
-          </div>
-        )}
-        {activeTab.value === 'focus-tab' && (
-          <div class={styles.tabPanel}>
-            <FocusTab />
-          </div>
-        )}
-        {activeTab.value === 'silence-tab' && (
-          <div class={styles.tabPanel}>
-            <SilenceTab />
-          </div>
-        )}
-      </main>
+      <div class={!isLoading.value && !extensionEnabled.value ? styles.pausedBody : styles.activeBody}>
+        <TabBar
+          tabs={tabs}
+          activeTab={activeTab.value}
+          onTabChange={(id) => {
+            activeTab.value = id;
+          }}
+        />
+        <main class={styles.popupContent}>
+          {activeTab.value === 'speed-tab' && (
+            <div class={styles.tabPanel}>
+              <SpeedTab />
+            </div>
+          )}
+          {activeTab.value === 'focus-tab' && (
+            <div class={styles.tabPanel}>
+              <FocusTab />
+            </div>
+          )}
+          {activeTab.value === 'silence-tab' && (
+            <div class={styles.tabPanel}>
+              <SilenceTab />
+            </div>
+          )}
+        </main>
+      </div>
       <Footer />
       <ReviewModal />
       <RefreshModal />

@@ -1,4 +1,7 @@
 import { isLightTheme, toggleTheme } from '@shared/theme';
+import { saveSetting } from '@shared/storage';
+import { Toggle } from '@shared/components/Toggle';
+import { extensionEnabled } from '../store';
 import styles from './Header.module.css';
 
 const SunIcon = () => (
@@ -84,6 +87,19 @@ export const Header = () => {
           />
         </div>
         <h1 class={styles.title}>Enhancer for PW</h1>
+        <div
+          class={styles.masterToggle}
+          title={extensionEnabled.value ? 'Pause Enhancer for PW' : 'Turn on Enhancer for PW'}
+        >
+          <Toggle
+            checked={extensionEnabled.value}
+            onChange={(val) => {
+              extensionEnabled.value = val;
+              saveSetting('extensionEnabled', val);
+            }}
+            ariaLabel="Toggle Enhancer for PW"
+          />
+        </div>
       </div>
       <div class={styles.actions}>
         <button onClick={openDashboard} class={styles.actionBtn} title="Padhle Dashboard">

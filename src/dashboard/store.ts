@@ -30,7 +30,6 @@ export const customTags = signal<TagItem[]>(DEFAULT_TAGS);
 export const activeView = signal<ActiveView>({ type: 'today' });
 export const expandedSubjects = signal<Record<string, boolean>>({});
 export const displaySettings = signal<Record<string, ViewDisplaySettings>>({});
-export const isLoaded = signal<boolean>(false);
 
 const SIDEBAR_COLLAPSED_KEY = 'pw_sidebar_collapsed';
 const savedSidebarCollapsed =
@@ -140,8 +139,6 @@ export async function loadPlannerData(): Promise<void> {
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error('Failed to load planner data:', err);
-  } finally {
-    isLoaded.value = true;
   }
 }
 

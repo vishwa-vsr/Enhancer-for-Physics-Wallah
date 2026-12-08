@@ -143,12 +143,10 @@ export function updateFinishTime(): void {
       badge.classList.toggle('pwc-finish-behind-live', isBehind);
       badge.title = '';
 
-      const dotEl = badge.querySelector<HTMLElement>('.pwc-finish-live-dot');
       const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
       const clockEl = badge.querySelector<HTMLElement>('.pwc-finish-clock');
       const leftEl = badge.querySelector<HTMLElement>('.pwc-finish-left');
 
-      if (dotEl) dotEl.style.display = 'none';
       if (prefixEl && prefixEl.textContent !== liveText) prefixEl.textContent = liveText;
       if (clockEl && clockEl.textContent !== '') clockEl.textContent = '';
       if (leftEl && leftEl.textContent !== '') leftEl.textContent = '';
@@ -212,12 +210,10 @@ export function updateFinishTime(): void {
     badge.title = '';
     badge.classList.remove('pwc-finish-live');
     badge.classList.remove('pwc-finish-behind-live');
-    const dotEl = badge.querySelector<HTMLElement>('.pwc-finish-live-dot');
     const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
     const clockEl = badge.querySelector<HTMLElement>('.pwc-finish-clock');
     const leftEl = badge.querySelector<HTMLElement>('.pwc-finish-left');
 
-    if (dotEl) dotEl.style.display = 'none';
     if (prefixEl && prefixEl.textContent !== prefix) prefixEl.textContent = prefix;
     if (clockEl && clockEl.textContent !== clock) clockEl.textContent = clock;
     if (leftEl && leftEl.textContent !== left) leftEl.textContent = left;
@@ -251,10 +247,6 @@ export function injectFinishTimeBadge(): void {
     badge = document.createElement('div');
     badge.id = 'pwc-finish-time-badge';
     badge.className = 'pwc-finish-time-badge';
-
-    const dotSpan = document.createElement('span');
-    dotSpan.className = 'pwc-finish-live-dot';
-    badge.appendChild(dotSpan);
 
     const prefixSpan = document.createElement('span');
     prefixSpan.className = 'pwc-finish-prefix';

@@ -17,6 +17,7 @@ class VolumeProcessor extends AudioWorkletProcessor {
     super();
     this._rms = 0;
     this._count = 0;
+    this._sampleCount = 0;
     this._enabled = true;
     this._batch = 1024;
     this.port.onmessage = (e) => {
@@ -39,13 +40,18 @@ class VolumeProcessor extends AudioWorkletProcessor {
     }
     this._rms += sum / samples.length;
     this._count += 1;
+    this._sampleCount += samples.length;
     // Report every ~1024 samples (~23ms) or ~2400 samples (~54ms in Low CPU mode)
     if (this._count >= Math.ceil(this._batch / samples.length)) {
       if (this._enabled) {
-        this.port.postMessage(Math.sqrt(this._rms / this._count));
+        this.port.postMessage({
+          rms: Math.sqrt(this._rms / this._count),
+          samples: this._sampleCount,
+        });
       }
       this._rms = 0;
       this._count = 0;
+      this._sampleCount = 0;
     }
     return true;
   }
@@ -161,6 +167,31 @@ export function getCachedAudioGraph(video: HTMLVideoElement): AudioGraph | null 
   return videoAudioGraphs.get(video) || enhancedVideo._pwcAudioGraph || null;
 }
 
+// Keep the 60ms lookahead delay aligned with whether Skip Silence is currently active
+export function syncSkipSilenceLookaheadDelay(
+  target?: AudioGraph | HTMLVideoElement | null,
+): void {
+  const graph =
+    target && 'context' in target
+      ? target
+      : getCachedAudioGraph(
+          (target as HTMLVideoElement | null | undefined) ?? (getActiveVideo() as HTMLVideoElement),
+        );
+  if (!graph?.delayNode) return;
+
+  const shouldDelay = state.extensionEnabled && state.skipSilenceEnabled;
+  const targetDelay = shouldDelay ? 0.06 : 0;
+  try {
+    if (typeof graph.delayNode.delayTime.setValueAtTime === 'function') {
+      graph.delayNode.delayTime.setValueAtTime(targetDelay, graph.context.currentTime);
+    } else {
+      graph.delayNode.delayTime.value = targetDelay;
+    }
+  } catch {
+    graph.delayNode.delayTime.value = targetDelay;
+  }
+}
+
 // Safely creates or reuses the audio processing pipeline for a given video
 export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<AudioGraph | null> {
   const cached = getCachedAudioGraph(video);
@@ -252,9 +283,10 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
       // With captureStream, the video element naturally plays to speakers; routing to destination causes echo!
       if (!isStream) {
         delayNode = audioCtx.createDelay(1.0);
-        // Only apply the 60ms lookahead delay when Skip Silence is enabled at pipeline startup
+        // Apply the 60ms lookahead delay only while Skip Silence is enabled
         // to avoid lip-sync lag when only Volume Booster or Ear Protection is used.
-        delayNode.delayTime.value = state.skipSilenceEnabled ? 0.06 : 0;
+        delayNode.delayTime.value =
+          state.extensionEnabled && state.skipSilenceEnabled ? 0.06 : 0;
 
         compressorNode = audioCtx.createDynamicsCompressor();
         balancerGainNode = audioCtx.createGain();
@@ -381,6 +413,7 @@ export async function ensureAudioPipelineRunning(
   const graph = await getOrCreateAudioGraph(video);
   if (!graph) return null;
   resumeAudioContextOnInteraction(graph.context);
+  syncSkipSilenceLookaheadDelay(graph);
   applyVolumeBalancerToGraph(graph);
   applyVolumeBoosterToGraph(graph);
   if (

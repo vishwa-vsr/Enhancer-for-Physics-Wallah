@@ -385,8 +385,10 @@ export function syncTimelineSlideActions(): void {
     enlargeBtn.classList.toggle('pwc-badge-active', isNativeWhite);
     enlargeBtn.classList.toggle('pwc-badge-inactive', !isNativeWhite);
     enlargeBtn.setAttribute('data-pwc-injected', 'true');
-    const shortcutKey = (state.keySlideViewer || 't').toUpperCase();
-    enlargeBtn.title = `Current slide in fullscreen (Shift+${shortcutKey})`;
+    const shortcutKey = (state.keySlideViewer ?? '').trim().toUpperCase();
+    enlargeBtn.title = shortcutKey
+      ? `Current slide in fullscreen (Shift+${shortcutKey})`
+      : 'Current slide in fullscreen';
     enlargeBtn.setAttribute('aria-label', `Enlarge Slide ${item.slideNumber}`);
     enlargeBtn.innerHTML = SVG_ENLARGE;
 
@@ -503,6 +505,7 @@ export function cancelPendingSlideLoad(): void {
     pendingSlideTimer = null;
   }
   isPendingSlideLoad = false;
+  document.documentElement.classList.remove('pwc-slide-viewer-fetching');
 }
 
 // Jump straight to active slide in fullscreen (even if timeline is closed or slow to render)
@@ -525,6 +528,7 @@ export function openActiveSlideViewer(): void {
 
   // Drawer is closed or slide cards are still mounting in the background
   showShortcutBanner('Loading slide...');
+  document.documentElement.classList.add('pwc-slide-viewer-fetching');
   triggerPlayerSlot('notetimeline');
   isPendingSlideLoad = true;
 
@@ -1028,7 +1032,7 @@ function bindModalEventListeners(): void {
     }
 
     // Toggle close via the slide viewer shortcut (Shift + Key)
-    const targetViewerKey = (state.keySlideViewer || 't').toLowerCase();
+    const targetViewerKey = (state.keySlideViewer ?? '').trim().toLowerCase();
     if (
       state.enableSlideViewer &&
       targetViewerKey &&
@@ -1036,7 +1040,10 @@ function bindModalEventListeners(): void {
       !e.ctrlKey &&
       !e.altKey &&
       !e.metaKey &&
-      (e.key.toLowerCase() === targetViewerKey || e.code.toLowerCase() === `key${targetViewerKey}`)
+      (e.key.toLowerCase() === targetViewerKey ||
+        e.code.toLowerCase() === `key${targetViewerKey}` ||
+        e.code.toLowerCase() === `digit${targetViewerKey}` ||
+        e.code.toLowerCase() === `numpad${targetViewerKey}`)
     ) {
       e.stopPropagation();
       e.preventDefault();

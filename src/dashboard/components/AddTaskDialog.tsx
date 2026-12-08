@@ -157,14 +157,9 @@ export const AddTaskDialog = ({
     }
   }, [selectedSubjectId]);
 
-  const isValidSelection =
-    hideSubjectChapter ||
-    !selectedSubjectId ||
-    Boolean(selectedSubjectId && (selectedChapterId || availableChapters.length === 0));
-
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
-    if (!title.trim() || !isValidSelection) return;
+    if (!title.trim()) return;
 
     const trimmedDesc = description.trim();
     const tagsArray = selectedTag ? [selectedTag] : [];
@@ -323,11 +318,7 @@ export const AddTaskDialog = ({
                 <button type="button" class={styles.cancelBtn} onClick={onClose}>
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  class={styles.submitBtn}
-                  disabled={!title.trim() || !isValidSelection}
-                >
+                <button type="submit" class={styles.submitBtn} disabled={!title.trim()}>
                   {editingTask ? 'Save Changes' : 'Add Task'}
                 </button>
               </div>

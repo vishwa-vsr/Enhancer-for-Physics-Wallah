@@ -17,7 +17,8 @@ import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audi
 
 export { getReservedShortcutWarning, sanitizeSpeedShortcut };
 
-// ===== Speed & Quality signals =====
+// ===== Master & Speed/Quality signals =====
+export const extensionEnabled = signal(DEFAULT_SETTINGS.extensionEnabled);
 export const preferredSpeed = signal(DEFAULT_SETTINGS.preferredSpeed);
 export const constantVideoQuality = signal(DEFAULT_SETTINGS.constantVideoQuality);
 export const preferredQuality = signal<VideoQuality>(DEFAULT_SETTINGS.preferredQuality);
@@ -156,6 +157,7 @@ export const activeTab = signal('speed-tab');
 export const isLoading = signal(true);
 
 const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]> = [
+  ['extensionEnabled', extensionEnabled, true],
   ['constantVideoQuality', constantVideoQuality, false],
   ['hideAskAI', hideAskAI, false],
   ['hideDoubt', hideDoubt, false],
@@ -242,7 +244,8 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
     snapPoints.value = Array.isArray(val) ? (val as number[]) : [...DEFAULT_SETTINGS.snapPoints];
   },
   keySlideViewer: (val) => {
-    keySlideViewer.value = (val as string) || DEFAULT_SETTINGS.keySlideViewer;
+    keySlideViewer.value =
+      typeof val === 'string' ? val : DEFAULT_SETTINGS.keySlideViewer;
   },
   finishTimeFormat: (val) => {
     finishTimeFormat.value = val === 'full' ? 'full' : 'clock';

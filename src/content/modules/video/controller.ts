@@ -58,7 +58,41 @@ export function getActiveVideoElement(): HTMLVideoElement | null {
   return activeVideo;
 }
 
+const THIN_PROGRESS_VIDEO_EVENTS = [
+  'play',
+  'pause',
+  'ended',
+  'timeupdate',
+  'progress',
+  'durationchange',
+  'loadedmetadata',
+  'seeking',
+  'seeked',
+] as const;
+
+function detachVideoListeners(video: HTMLVideoElement): void {
+  try {
+    video.removeEventListener('ratechange', onRateChange);
+    video.removeEventListener('play', onVideoPlay);
+    video.removeEventListener('play', updateFinishTime);
+    video.removeEventListener('pause', onVideoPause);
+    video.removeEventListener('ended', onVideoPause);
+    video.removeEventListener('timeupdate', updateFinishTime);
+    video.removeEventListener('durationchange', updateFinishTime);
+    video.removeEventListener('seeking', updateFinishTime);
+    video.removeEventListener('seeked', updateFinishTime);
+    for (const evt of THIN_PROGRESS_VIDEO_EVENTS) {
+      video.removeEventListener(evt, syncThinProgressBar);
+    }
+  } catch (_e) {
+    // Ignored: video element already detached
+  }
+}
+
 export function setActiveVideoElement(video: HTMLVideoElement | null): void {
+  if (activeVideo && activeVideo !== video) {
+    detachVideoListeners(activeVideo);
+  }
   activeVideo = video;
 }
 
@@ -70,6 +104,9 @@ export function getEffectiveNormalSpeed(): number {
 
 // Resolve silence-skip playback speed, using the faster speed when holding click for 2x
 export function getEffectiveSilenceSpeed(): number {
+  if (!state.extensionEnabled) {
+    return 1.0;
+  }
   if (isPointerHolding()) {
     return Math.max(NATIVE_HOLD_SPEED, state.skipSilenceSilenceSpeed);
   }
@@ -94,6 +131,7 @@ export function setVideoPlaybackRate(rate: number): void {
 
 function resolveTargetPlaybackRate(): number {
   if (
+    state.extensionEnabled &&
     !isUserHoldingSpace() &&
     state.skipSilenceEnabled &&
     state.skipSilenceActive &&
@@ -143,37 +181,10 @@ export function applySpeedToActiveVideo(): void {
   updateUI();
 }
 
-const THIN_PROGRESS_VIDEO_EVENTS = [
-  'play',
-  'pause',
-  'ended',
-  'timeupdate',
-  'progress',
-  'durationchange',
-  'loadedmetadata',
-  'seeking',
-  'seeked',
-] as const;
-
 // Listen to video events to sync our UI badge
 export function setupVideoListeners(video: HTMLVideoElement): void {
   if (activeVideo) {
-    try {
-      activeVideo.removeEventListener('ratechange', onRateChange);
-      activeVideo.removeEventListener('play', onVideoPlay);
-      activeVideo.removeEventListener('play', updateFinishTime);
-      activeVideo.removeEventListener('pause', onVideoPause);
-      activeVideo.removeEventListener('ended', onVideoPause);
-      activeVideo.removeEventListener('timeupdate', updateFinishTime);
-      activeVideo.removeEventListener('durationchange', updateFinishTime);
-      activeVideo.removeEventListener('seeking', updateFinishTime);
-      activeVideo.removeEventListener('seeked', updateFinishTime);
-      for (const evt of THIN_PROGRESS_VIDEO_EVENTS) {
-        activeVideo.removeEventListener(evt, syncThinProgressBar);
-      }
-    } catch (_e) {
-      // Ignored: video element already detached
-    }
+    detachVideoListeners(activeVideo);
   }
 
   activeVideo = video;
@@ -211,7 +222,7 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
 
 // Update speed UI when speed changes (syncs with native controls)
 export function onRateChange(): void {
-  if (!activeVideo) return;
+  if (!activeVideo || !state.extensionEnabled) return;
   if (
     isSettingRate &&
     lastSetRate !== null &&

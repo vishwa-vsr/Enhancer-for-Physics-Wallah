@@ -17,24 +17,14 @@ import {
 import { updateSkipSilenceUI, manageSSVisualizerInterval } from '../ui/silence-hud';
 import { updateUI } from '../ui/speed-hud';
 import {
-  VOLUME_PROCESSOR_CODE,
-  ensureAudioPipelineRunning,
-  getCachedAudioGraph,
   getOrCreateAudioGraph,
-  getSharedAudioContext,
   registerSkipSilenceHooks,
   resumeAudioContextOnInteraction,
+  syncSkipSilenceLookaheadDelay,
   wakeUpAudioEngine,
 } from './audio-graph';
 
-export {
-  VOLUME_PROCESSOR_CODE,
-  ensureAudioPipelineRunning,
-  getCachedAudioGraph,
-  getOrCreateAudioGraph,
-  getSharedAudioContext,
-  wakeUpAudioEngine as wakeUpSSEngine,
-};
+export { wakeUpAudioEngine as wakeUpSSEngine };
 
 // Engine state
 let ssAudioContext: AudioContext | null = null;
@@ -145,8 +135,12 @@ export function startAnalyserLoop(analyser: AnalyserNode): void {
   stopAnalyserLoop();
   const buffer = new Float32Array(analyser.fftSize);
   const intervalMs = state.skipSilenceLowCpu ? 55 : 25;
+  let lastTickTime = performance.now();
   ssAnalyserInterval = setInterval(() => {
-    if (!ssEngineRunning || isUserHoldingSpace()) return;
+    const now = performance.now();
+    const dtMs = Math.min(250, Math.max(1, now - lastTickTime));
+    lastTickTime = now;
+    if (!state.extensionEnabled || !ssEngineRunning || isUserHoldingSpace()) return;
     const video =
       ssConnectedVideo && ssConnectedVideo.isConnected ? ssConnectedVideo : getActiveVideo();
     if (!video || video.paused || video.ended || video.readyState < 2) {
@@ -162,7 +156,7 @@ export function startAnalyserLoop(analyser: AnalyserNode): void {
     const rms = Math.sqrt(sum / buffer.length);
     ssLastVolumeLevel = rms;
     const db = rmsToDb(rms);
-    ssProcessVolume(db);
+    ssProcessVolume(db, dtMs);
   }, intervalMs);
 }
 
@@ -176,7 +170,7 @@ export function stopAnalyserLoop(): void {
 // Initialize or resume the audio pipeline for skip silence
 export async function ssInit(): Promise<void> {
   const video = getActiveVideo();
-  if (!video || video.paused || ssInitializing) return;
+  if (!state.extensionEnabled || !video || video.paused || ssInitializing) return;
 
   ssInitializing = true;
   try {
@@ -189,6 +183,7 @@ export async function ssInit(): Promise<void> {
 
     // Ensure AudioContext is resumed safely
     resumeAudioContextOnInteraction(graph.context);
+    syncSkipSilenceLookaheadDelay(graph);
 
     // Point current engine references to this active video's graph
     ssAudioContext = graph.context;
@@ -201,10 +196,23 @@ export async function ssInit(): Promise<void> {
       stopAnalyserLoop();
       ssWorkletNode.port.postMessage({ enabled: true, lowCpu: !!state.skipSilenceLowCpu });
       ssWorkletNode.port.onmessage = (event) => {
-        if (!ssEngineRunning || isUserHoldingSpace()) return;
-        ssLastVolumeLevel = event.data;
-        const db = rmsToDb(event.data);
-        ssProcessVolume(db);
+        if (!state.extensionEnabled || !ssEngineRunning || isUserHoldingSpace()) return;
+        const payload = event.data;
+        const rms = typeof payload === 'number' ? payload : (payload?.rms ?? 0);
+        const sampleCount =
+          typeof payload === 'object' && payload && typeof payload.samples === 'number'
+            ? payload.samples
+            : state.skipSilenceLowCpu
+              ? 2432
+              : 1024;
+        const windowMs = ssAudioContext
+          ? (sampleCount / ssAudioContext.sampleRate) * 1000
+          : state.skipSilenceLowCpu
+            ? 55
+            : 23.2;
+        ssLastVolumeLevel = rms;
+        const db = rmsToDb(rms);
+        ssProcessVolume(db, windowMs);
       };
     } else if (ssAnalyserNode) {
       startAnalyserLoop(ssAnalyserNode);
@@ -239,6 +247,7 @@ export async function ssInit(): Promise<void> {
 
 // Smoothly enter silence state (exponential fade out)
 export function ssEnterSilence(): void {
+  if (!state.extensionEnabled) return;
   if (state.skipSilenceMute && ssGainNode && ssAudioContext) {
     const now = ssAudioContext.currentTime;
     ssGainNode.gain.cancelScheduledValues(now);
@@ -285,6 +294,9 @@ export function ssDestroy(): void {
     }
   }
 
+  // Remove 60ms lookahead delay while Skip Silence is inactive
+  syncSkipSilenceLookaheadDelay(ssConnectedVideo);
+
   // Restore normal playback speed
   const video = getActiveVideo();
   if (video && !isUserHoldingSpace()) {
@@ -299,7 +311,8 @@ export function ssDestroy(): void {
 }
 
 // Process volume level on worklet tick cadence (zero setTimeout reliance)
-export function ssProcessVolume(db: number): void {
+export function ssProcessVolume(db: number, windowMsOverride?: number): void {
+  if (!state.extensionEnabled) return;
   const video = getActiveVideo();
   if (!video || video.paused || video.ended || video.readyState < 2) {
     ssIsSilentNow = false;
@@ -309,7 +322,14 @@ export function ssProcessVolume(db: number): void {
 
   updateDynamicNoiseFloor(db);
   const { silenceThresholdDb, speechThresholdDb } = getEffectiveThresholds();
-  const windowMs = ssAudioContext ? (1024 / ssAudioContext.sampleRate) * 1000 : 23.2;
+  const fallbackSamples = state.skipSilenceLowCpu ? 2432 : 1024;
+  const windowMs =
+    windowMsOverride ??
+    (ssAudioContext
+      ? (fallbackSamples / ssAudioContext.sampleRate) * 1000
+      : state.skipSilenceLowCpu
+        ? 55
+        : 23.2);
 
   // Hysteresis detection
   if (ssIsSilentNow) {
@@ -360,7 +380,7 @@ export function ssProcessVolume(db: number): void {
       // Track time saved by Skip Silence itself (excluding manual 2x hold-click boost)
       const saved =
         state.skipSilenceSilenceSpeed > normalBaseSpeed
-          ? windowMs * (1 - normalBaseSpeed / state.skipSilenceSilenceSpeed)
+          ? windowMs * (state.skipSilenceSilenceSpeed / normalBaseSpeed - 1)
           : 0;
       state.skipSilenceTimeSaved += saved;
       skipSilenceSessionSaved += saved;

@@ -10,17 +10,9 @@
   grid-template-rows: 1fr;
 }
 
-.collapsibleWrapper:has([role='listbox']) {
-  overflow: visible !important;
-}
-
 .collapsibleInner {
   min-height: 0;
   overflow: hidden;
-}
-
-.collapsibleInner:has([role='listbox']) {
-  overflow: visible !important;
 }
 
 .collapsibleContent {

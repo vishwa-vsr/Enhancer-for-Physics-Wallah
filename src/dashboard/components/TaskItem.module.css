@@ -16,10 +16,6 @@
     background-color var(--transition-fast);
 }
 
-.taskCard:has([class*='popup']) {
-  z-index: 50;
-}
-
 .taskCardExpanded {
   align-items: flex-start;
 }

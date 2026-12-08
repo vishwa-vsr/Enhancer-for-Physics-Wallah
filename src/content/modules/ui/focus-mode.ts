@@ -297,9 +297,8 @@ export function injectInstantHideButton(): void {
 
   ensureLifecycleCleanupBound();
 
-  const video = getActiveVideo();
   const placement = resolveInstantHidePlacement();
-  if ((!video && !placement) || !placement) return;
+  if (!placement) return;
 
   const { parent, anchor } = placement;
   const btn = exactBtn || createInstantHideButton();

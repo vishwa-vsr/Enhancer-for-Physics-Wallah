@@ -75,6 +75,11 @@ export function matchKey(event: KeyboardEvent, targetKey: string): boolean {
     return event.key === '<' || (event.shiftKey && event.key === ',');
   }
 
+  // Keep Shift+<key> reserved for Shift-based shortcuts like Slide Viewer
+  if (event.shiftKey && (/^[a-z0-9]$/i.test(targetKey) || event.key !== targetKey)) {
+    return false;
+  }
+
   return event.key.toLowerCase() === targetKey.toLowerCase();
 }
 
@@ -194,7 +199,32 @@ export function initKeyboardShortcuts(): void {
         }
       }
 
-      // 2. Focus & Player Shortcuts (Issue #14)
+      // 2. Slide Viewer Shortcut (Shift + Key) — independent of enableFocusShortcuts
+      const targetViewerKey = (state.keySlideViewer ?? '').trim().toLowerCase();
+      if (
+        state.enableSlideViewer &&
+        targetViewerKey &&
+        e.shiftKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        (e.key.toLowerCase() === targetViewerKey ||
+          e.code.toLowerCase() === `key${targetViewerKey}` ||
+          e.code.toLowerCase() === `digit${targetViewerKey}` ||
+          e.code.toLowerCase() === `numpad${targetViewerKey}`)
+      ) {
+        consumeHandledShortcut(e);
+        if (isSlideViewerOpen() || isSlideLoading()) {
+          cancelPendingSlideLoad();
+          closeSlideViewer({ closeSidebar: true });
+          showShortcutBanner('Slide Closed');
+        } else {
+          openActiveSlideViewer();
+        }
+        return;
+      }
+
+      // 3. Focus & Player Shortcuts (Issue #14)
       // Rule: If focus shortcuts are disabled globally, ignore all focus keys
       if (!state.enableFocusShortcuts) return;
 
@@ -242,29 +272,6 @@ export function initKeyboardShortcuts(): void {
         consumeHandledShortcut(e);
         if (triggerPanel('chat')) {
           showShortcutBanner('Live Chat');
-        }
-        return;
-      }
-
-      // Open / Close Active Slide in Fullscreen Slide Viewer (Shift + Key)
-      const targetViewerKey = (state.keySlideViewer || 't').toLowerCase();
-      if (
-        state.enableSlideViewer &&
-        targetViewerKey &&
-        e.shiftKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !e.metaKey &&
-        (e.key.toLowerCase() === targetViewerKey ||
-          e.code.toLowerCase() === `key${targetViewerKey}`)
-      ) {
-        consumeHandledShortcut(e);
-        if (isSlideViewerOpen() || isSlideLoading()) {
-          cancelPendingSlideLoad();
-          closeSlideViewer({ closeSidebar: true });
-          showShortcutBanner('Slide Closed');
-        } else {
-          openActiveSlideViewer();
         }
         return;
       }

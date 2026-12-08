@@ -33,7 +33,6 @@
   --text-subtle: #64748b;
   --accent-primary: #6c63ff;
   --accent-hover: #7e77ff;
-  --accent-active: #5b52f0;
   --accent-dim: rgba(108, 99, 255, 0.15);
   --accent-focus: #8b85ff;
   --tab-nav-bg: #18181b;
@@ -43,31 +42,23 @@
   --tab-indicator-shadow: none;
   --slider-track-bg: rgba(255, 255, 255, 0.14);
   --slider-thumb-bg: #ffffff;
-  --slider-thumb-border: var(--accent-primary);
   --switch-bg-off: #27272b;
   --switch-bg-on: var(--accent-primary);
   --switch-thumb-bg: #ffffff;
-  --input-bg: #18181b;
   --input-fg: #9b95ff;
   --warning-text: #fbbf24;
   --card-shadow: none;
 
   /* Shared variables */
-  --space-1: 4px;
-  --space-2: 8px;
   --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
   --font-size-xs: 11.5px;
   --font-size-sm: 12.5px;
   --font-size-base: 13.5px;
   --font-size-md: 15px;
-  --font-size-lg: 17px;
   --font-size-xl: 20px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 12px;
   --radius-full: 9999px;
   --font-sans:
     'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -98,7 +89,6 @@ body.light-theme {
   --text-subtle: #94a3b8;
   --accent-primary: #5a55ea;
   --accent-hover: #4e48d6;
-  --accent-active: #433dbe;
   --accent-dim: rgba(90, 85, 234, 0.1);
   --accent-focus: #5a55ea;
   --tab-nav-bg: #e5e6ec;
@@ -108,11 +98,9 @@ body.light-theme {
   --tab-indicator-shadow: none;
   --slider-track-bg: rgba(0, 0, 0, 0.12);
   --slider-thumb-bg: #ffffff;
-  --slider-thumb-border: var(--accent-primary);
   --switch-bg-off: #cbced6;
   --switch-bg-on: var(--accent-primary);
   --switch-thumb-bg: #ffffff;
-  --input-bg: #ffffff;
   --input-fg: var(--accent-primary);
   --warning-text: #b45309;
   --card-shadow: none;

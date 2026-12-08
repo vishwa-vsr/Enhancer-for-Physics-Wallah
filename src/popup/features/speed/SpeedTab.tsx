@@ -77,7 +77,6 @@ export function SpeedTab() {
   const sliderRef = useRef<HTMLInputElement>(null);
   const speedValueRef = useRef<HTMLSpanElement>(null);
   const isDraggingRef = useRef(false);
-  const draggedSpeedRef = useRef(preferredSpeed.value);
 
   const pts = snapPoints.value;
   const speed = preferredSpeed.value;
@@ -98,7 +97,6 @@ export function SpeedTab() {
     if (speedValueRef.current && !isDraggingRef.current) {
       speedValueRef.current.textContent = `${speed.toFixed(1)}x`;
     }
-    draggedSpeedRef.current = speed;
   }, [percent, speed]);
 
   const clearNoticeTimer = () => {
@@ -147,7 +145,6 @@ export function SpeedTab() {
     const actualPct = speedToSliderPercent(val, pts);
     target.style.setProperty('--percent', `${actualPct}%`);
     const rounded = Math.round(val * 10) / 10;
-    draggedSpeedRef.current = rounded;
     if (speedValueRef.current) {
       speedValueRef.current.textContent = `${rounded.toFixed(1)}x`;
     }

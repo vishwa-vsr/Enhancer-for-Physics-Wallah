@@ -90,6 +90,20 @@
   }
 }
 
+.activeBody,
+.pausedBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: opacity var(--transition-fast);
+}
+
+.pausedBody {
+  opacity: 0.55;
+}
+
 .tabPanel {
   width: 347px;
   box-sizing: border-box;

@@ -12,11 +12,6 @@
   gap: 5px;
 }
 
-.sectionGroup:has([role='listbox']) {
-  position: relative;
-  z-index: 100;
-}
-
 .sectionTitle {
   font-size: var(--font-size-xs);
   font-weight: 700;
@@ -52,12 +47,6 @@
 .settingsGroupCard > :last-child {
   border-bottom-left-radius: var(--radius-lg);
   border-bottom-right-radius: var(--radius-lg);
-}
-
-.settingsGroupCard:has([role='listbox']),
-.featureConfigRow:has([role='listbox']) {
-  position: relative;
-  z-index: 100;
 }
 
 .settingRowGroup {

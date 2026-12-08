@@ -384,11 +384,27 @@ html.pwc-hide-notes #footer-right-section > [title*='note' i] {
 }
 
 /* --- Hide Note Timeline Sidebar Panel (unless shortcuts are allowed when hidden) --- */
-html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts) [class*='timeline-sidebar'],
-html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts) [id*='timeline-sidebar'],
-html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts) [class*='Timeline_sidebar'],
-html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts) [class*='Timeline_container'] {
+html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts):not(.pwc-slide-viewer-fetching)
+  [class*='timeline-sidebar'],
+html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts):not(.pwc-slide-viewer-fetching)
+  [id*='timeline-sidebar'],
+html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts):not(.pwc-slide-viewer-fetching)
+  [class*='Timeline_sidebar'],
+html.pwc-hide-notetimeline:not(.pwc-allow-hidden-shortcuts):not(.pwc-slide-viewer-fetching)
+  [class*='Timeline_container'] {
   display: none !important;
+}
+
+html.pwc-hide-notetimeline.pwc-slide-viewer-fetching:not(.pwc-allow-hidden-shortcuts)
+  [class*='timeline-sidebar'],
+html.pwc-hide-notetimeline.pwc-slide-viewer-fetching:not(.pwc-allow-hidden-shortcuts)
+  [id*='timeline-sidebar'],
+html.pwc-hide-notetimeline.pwc-slide-viewer-fetching:not(.pwc-allow-hidden-shortcuts)
+  [class*='Timeline_sidebar'],
+html.pwc-hide-notetimeline.pwc-slide-viewer-fetching:not(.pwc-allow-hidden-shortcuts)
+  [class*='Timeline_container'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 /* --- Hide Speed Widget: our own injected control + native speed badges --- */
@@ -413,7 +429,9 @@ html.pwc-hide-timeline .vjs-progress-holder,
 html.pwc-hide-timeline .vjs-play-progress,
 html.pwc-hide-timeline [class*='progress-control'],
 html.pwc-hide-timeline
-  [class*='progress-bar']:not(.pwc-speed-container):not(.pwc-speed-slider-container),
+  [class*='progress-bar']:not(.pwc-speed-container):not(.pwc-speed-slider-container):not(
+    .pwc-thin-progress-bar
+  ),
 html.pwc-hide-timeline [class*='seekbar'],
 html.pwc-hide-timeline [class*='seek-bar'] {
   display: none !important;
@@ -997,12 +1015,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 }
 
 .pwc-finish-time-badge.pwc-finish-live .pwc-finish-prefix {
-  color: #ffffff !important;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.pwc-finish-time-badge.pwc-finish-behind-live .pwc-finish-prefix {
   color: #ffffff !important;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -1627,12 +1639,6 @@ video.vjs-tech:focus-visible {
 }
 
 /* Light Theme support */
-html.pwc-light-theme .pwc-slide-box {
-  background: #000000 !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 html.pwc-light-theme .pwc-slide-top-bar {
   background: rgba(245, 246, 248, 0.96) !important;
   border: none !important;

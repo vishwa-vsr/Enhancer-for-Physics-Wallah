@@ -30,6 +30,14 @@
   letter-spacing: -0.01em;
   color: var(--text-primary);
   margin: 0;
+  white-space: nowrap;
+}
+
+.masterToggle {
+  display: flex;
+  align-items: center;
+  transform: scale(0.84);
+  transform-origin: left center;
 }
 
 .actions {

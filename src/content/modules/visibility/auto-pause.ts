@@ -10,6 +10,11 @@ export function initAutoPause(): void {
   isInitialized = true;
 
   document.addEventListener('visibilitychange', () => {
+    if (!state.extensionEnabled) {
+      wasPausedByExtension = false;
+      return;
+    }
+
     const video = getActiveVideo();
 
     if (document.hidden) {

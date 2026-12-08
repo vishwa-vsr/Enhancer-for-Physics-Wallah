@@ -163,7 +163,7 @@ export function clearPollSuppressionNow(): void {
   });
   const footerControls = document.getElementById('player-footer-controls');
   if (footerControls) {
-    footerControls.classList.remove('!hidden', 'sf-hidden');
+    footerControls.classList.remove('!hidden');
   }
 }
 
@@ -444,7 +444,7 @@ export function handleRecordedPolls(): void {
     // Ensure PW's bottom player controls remain unhidden and interactive
     const footerControls = document.getElementById('player-footer-controls');
     if (footerControls) {
-      footerControls.classList.remove('!hidden', 'sf-hidden');
+      footerControls.classList.remove('!hidden');
       footerControls.style.removeProperty('display');
     }
 

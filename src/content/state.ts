@@ -10,7 +10,7 @@ import { clamp, sanitizeSnapPoints } from '../shared/utils';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '../shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../shared/audio';
 
-export { DEFAULT_HIDE_SETTINGS, sanitizeSnapPoints };
+export { sanitizeSnapPoints };
 
 const HIDE_KEY_SET = new Set<string>(HIDE_SETTING_KEYS);
 

@@ -18,7 +18,11 @@ import { applyAlwaysExpandState, updatePlayerTicks } from './modules/ui/speed-hu
 import { injectFinishTimeBadge, updateFinishTime } from './modules/ui/finish-time';
 import { syncThinProgressBar } from './modules/ui/thin-progress-bar';
 import { injectInstantHideButton } from './modules/ui/focus-mode';
-import { syncTimelineSlideActions } from './modules/ui/slide-viewer';
+import {
+  syncTimelineSlideActions,
+  closeSlideViewer,
+  cancelPendingSlideLoad,
+} from './modules/ui/slide-viewer';
 import { injectSkipSilenceButton, updateSkipSilenceUI } from './modules/ui/silence-hud';
 import {
   ssInit,
@@ -29,7 +33,11 @@ import {
   getSSGainNode,
   syncSSLowCpuMode,
 } from './modules/audio/skip-silence';
-import { ensureAudioPipelineIfNeeded, initGlobalGestureUnlock } from './modules/audio/audio-graph';
+import {
+  ensureAudioPipelineIfNeeded,
+  initGlobalGestureUnlock,
+  syncSkipSilenceLookaheadDelay,
+} from './modules/audio/audio-graph';
 import { syncVolumeBalancer } from './modules/audio/volume-balancer';
 import { syncVolumeBooster } from './modules/audio/volume-booster';
 import { getActiveVideo } from './modules/video/detector';
@@ -83,12 +91,21 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       if (!currentState.extensionEnabled) {
         cancelPointerHold();
         cancelSpaceHold();
+        ssDestroy();
+        cancelPendingSlideLoad();
+        closeSlideViewer({ closeSidebar: true });
+        hideVolumeHudImmediately();
       } else {
         ensureAudioPipelineIfNeeded();
       }
+      applySpeedToActiveVideo();
+      injectFinishTimeBadge();
+      updateFinishTime();
       injectInstantHideButton();
+      syncAutoHide();
       syncVolumeBalancer();
       syncVolumeBooster();
+      syncSkipSilenceLookaheadDelay();
       syncNativePdfViewer();
       syncPollSuppressionClass();
       syncBridgeQualityState();
@@ -161,6 +178,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
         safeSetSettings({ skipSilenceActive: false });
         injectSkipSilenceButton();
       }
+      syncSkipSilenceLookaheadDelay();
       updateSkipSilenceUI();
     }
 
