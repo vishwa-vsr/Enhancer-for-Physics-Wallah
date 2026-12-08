@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.1.1.2] - 2026-12-08
+
+### Added
+
+- **Extension Master On/Off Switch**: Added a quick master toggle next to the **Enhancer for PW** title in the popup header so you can pause or resume the entire extension in one click (dimming the popup tabs when paused while still letting you adjust settings).
+
+### Changed
+
+- **Code & Style Cleanup**: Fixed duplicate video event listeners building up across lecture switches and removed unused internal code and dead styles across the popup, dashboard, and content scripts.
+
+### Fixed
+
+- **Master Switch Teardown**: Turning the extension off now properly stops Skip Silence, Auto-Pause on tab switch, playback speed locking (restoring `1.0x`), the Finish Time badge, the Volume bubble, and an open Slide Viewer.
+- **Skip Silence Timing, Delay Sync & Time Saved**: Fixed the 60ms audio delay not updating when toggling Skip Silence mid-video (even after Volume Booster started), corrected Low-CPU detection timing, and fixed the "Time Saved" counter undercounting saved minutes.
+- **Thin Video Progress Bar Visibility ([#57](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/57))**: Stopped the Thin Progress Bar from disappearing when **Hide Timeline** is turned on, and fixed it staying visible while Physics Wallah's footer controls are on screen.
+- **Slide Viewer Shortcut & `Shift` Conflicts**: Fixed `Shift + T` failing when Focus Shortcuts are disabled, when **Hide Notes Timeline** is enabled, or when assigned to a number key (`0–9`); allowed clearing the Slide Viewer shortcut to stay blank; and prevented `Shift + <key>` presses from triggering non-Shift speed or focus shortcuts.
+
 ## [1.1.1.1] - 2026-12-04
 
 ### Added
