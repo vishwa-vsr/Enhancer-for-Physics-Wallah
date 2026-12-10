@@ -292,8 +292,33 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 10px 14px;
   background: var(--card-sub-bg, var(--bg-control));
+}
+
+.hudSubRowDisabled {
+  opacity: 0.55;
+}
+
+.hudSubLabelGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.desktopOnlyBadge {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
 }
 
 .hudSubRow:last-child {

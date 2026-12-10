@@ -14,8 +14,13 @@ import {
 } from '@shared/shortcuts';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '@shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audio';
+import { detectPopupPhoneMode, isMobilePhoneViewport } from '@shared/device';
 
 export { getReservedShortcutWarning, sanitizeSpeedShortcut };
+
+// ===== Device mode & UI modals =====
+export const isPhoneMode = signal<boolean>(isMobilePhoneViewport());
+export const desktopOnlyDashboardModalOpen = signal(false);
 
 // ===== Master & Speed/Quality signals =====
 export const extensionEnabled = signal(DEFAULT_SETTINGS.extensionEnabled);
@@ -283,6 +288,10 @@ function applyCustomPopupChange(key: keyof PopupSettings, val: unknown): void {
 
 // Load all settings from chrome.storage into signals
 export async function initStore() {
+  void detectPopupPhoneMode().then((phone) => {
+    isPhoneMode.value = phone;
+  });
+
   const s = await loadSettings();
 
   for (const [key, sig, defaultTrue] of BOOLEAN_SIGNALS) {

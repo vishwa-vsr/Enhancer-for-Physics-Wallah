@@ -7,6 +7,7 @@ import {
   restoreSpeedAfterPointerHold,
 } from '../video/controller';
 import { isUserTyping } from './keyboard';
+import { isMobilePhoneViewport } from '../../../shared/device';
 
 export const NATIVE_HOLD_SPEED = 2.0;
 export const NATIVE_HOLD_DELAY_MS = 400;
@@ -126,7 +127,7 @@ export function initSpaceHold(): void {
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled || e.isComposing) return;
+      if (!state.extensionEnabled || e.isComposing || isMobilePhoneViewport()) return;
       if (e.key !== ' ' && e.code !== 'Space') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -156,7 +157,7 @@ export function initSpaceHold(): void {
   document.addEventListener(
     'keyup',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled) return;
+      if (!state.extensionEnabled || isMobilePhoneViewport()) return;
       if (e.key !== ' ' && e.code !== 'Space') return;
 
       if (state.holdSpaceSpeedUp) {

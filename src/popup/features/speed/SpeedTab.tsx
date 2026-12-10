@@ -24,6 +24,7 @@ import {
   keySlowDown,
   keyReset,
   autoPauseOnHide,
+  isPhoneMode,
   getReservedShortcutWarning,
   findConflictingShortcut,
 } from '@popup/store';
@@ -80,6 +81,8 @@ export function SpeedTab() {
 
   const pts = snapPoints.value;
   const speed = preferredSpeed.value;
+  const phoneBlocked = isPhoneMode.value;
+  const desktopOnlyBadge = phoneBlocked ? 'Desktop / Tablet only' : undefined;
   const percent = speedToSliderPercent(speed, pts);
   const [snapDrafts, setSnapDrafts] = useState<string[]>(() => pts.map((pt) => pt.toFixed(1)));
   const editingSnapIndexRef = useRef<number | null>(null);
@@ -417,19 +420,24 @@ export function SpeedTab() {
               ariaLabel="Toggle Always Expand Speed Bar"
             />
           </div>
-          <div class={styles.hudSubRow}>
-            <label
-              class={shared.configLabel}
-              style={{ cursor: 'pointer', userSelect: 'none' }}
-              onClick={() => {
-                speedScrollEnabled.value = !speedScrollEnabled.value;
-                saveSetting('speedScrollEnabled', speedScrollEnabled.value);
-              }}
-            >
-              Scroll to Adjust Speed
-            </label>
+          <div class={`${styles.hudSubRow} ${phoneBlocked ? styles.hudSubRowDisabled : ''}`}>
+            <div class={styles.hudSubLabelGroup}>
+              <label
+                class={shared.configLabel}
+                style={{ cursor: phoneBlocked ? 'default' : 'pointer', userSelect: 'none' }}
+                onClick={() => {
+                  if (phoneBlocked) return;
+                  speedScrollEnabled.value = !speedScrollEnabled.value;
+                  saveSetting('speedScrollEnabled', speedScrollEnabled.value);
+                }}
+              >
+                Scroll to Adjust Speed
+              </label>
+              {phoneBlocked && <span class={styles.desktopOnlyBadge}>Desktop / Tablet only</span>}
+            </div>
             <Toggle
               checked={speedScrollEnabled.value}
+              disabled={phoneBlocked}
               onChange={(v) => {
                 speedScrollEnabled.value = v;
                 saveSetting('speedScrollEnabled', v);
@@ -445,9 +453,14 @@ export function SpeedTab() {
         <h2 class={shared.sectionTitle}>Extra Controls</h2>
         <div class={shared.settingsGroupCard}>
           <div class={shared.settingRowGroup}>
-            <FeatureRow label="Speed Keyboard Shortcuts">
+            <FeatureRow
+              label="Speed Keyboard Shortcuts"
+              badge={desktopOnlyBadge}
+              disabled={phoneBlocked}
+            >
               <Toggle
                 checked={enableHotkeys.value}
+                disabled={phoneBlocked}
                 onChange={(v) => {
                   enableHotkeys.value = v;
                   saveSetting('enableHotkeys', v);
@@ -455,7 +468,7 @@ export function SpeedTab() {
                 ariaLabel="Toggle Speed Keyboard Shortcuts"
               />
             </FeatureRow>
-            <CollapsibleSubOption isOpen={enableHotkeys.value}>
+            <CollapsibleSubOption isOpen={!phoneBlocked && enableHotkeys.value}>
               <div class={styles.hotkeysEditor}>
                 <div class={styles.inputRow}>
                   <span class={styles.inputLabel}>Speed Up</span>
@@ -509,9 +522,14 @@ export function SpeedTab() {
           </div>
 
           <div class={shared.settingRowGroup}>
-            <FeatureRow label="Hold Space to Speed Up">
+            <FeatureRow
+              label="Hold Space to Speed Up"
+              badge={desktopOnlyBadge}
+              disabled={phoneBlocked}
+            >
               <Toggle
                 checked={holdSpaceSpeedUp.value}
+                disabled={phoneBlocked}
                 onChange={(v) => {
                   holdSpaceSpeedUp.value = v;
                   saveSetting('holdSpaceSpeedUp', v);
@@ -519,7 +537,7 @@ export function SpeedTab() {
                 ariaLabel="Toggle Hold Space"
               />
             </FeatureRow>
-            <CollapsibleSubOption isOpen={holdSpaceSpeedUp.value}>
+            <CollapsibleSubOption isOpen={!phoneBlocked && holdSpaceSpeedUp.value}>
               <div class={shared.featureConfigRow}>
                 <span class={shared.configLabel}>Speed Up Rate</span>
                 <Stepper
@@ -556,9 +574,14 @@ export function SpeedTab() {
         <h2 class={shared.sectionTitle}>Volume Scroll</h2>
         <div class={shared.settingsGroupCard}>
           <div class={shared.settingRowGroup}>
-            <FeatureRow label="Scroll to Adjust Volume">
+            <FeatureRow
+              label="Scroll to Adjust Volume"
+              badge={desktopOnlyBadge}
+              disabled={phoneBlocked}
+            >
               <Toggle
                 checked={volumeScrollEnabled.value}
+                disabled={phoneBlocked}
                 onChange={(v) => {
                   volumeScrollEnabled.value = v;
                   saveSetting('volumeScrollEnabled', v);
@@ -566,7 +589,7 @@ export function SpeedTab() {
                 ariaLabel="Toggle Scroll to Adjust Volume"
               />
             </FeatureRow>
-            <CollapsibleSubOption isOpen={volumeScrollEnabled.value}>
+            <CollapsibleSubOption isOpen={!phoneBlocked && volumeScrollEnabled.value}>
               <div class={shared.featureConfigRow}>
                 <span class={shared.configLabel}>Mouse Sensy</span>
                 <Stepper

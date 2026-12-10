@@ -1,4 +1,5 @@
 import { state, sanitizeSnapPoints } from '../../state';
+import { isMobilePhoneViewport } from '../../../shared/device';
 import { applyDistractorsState } from '../distractions/focus-css';
 import {
   isSpeedAdjustmentBlocked,
@@ -152,6 +153,70 @@ export function setupUIEventListeners(container: HTMLElement): void {
   let wheelDeltaAccumulator = 0;
   let wheelResetTimer: ReturnType<typeof setTimeout> | null = null;
   let activeDragCleanup: (() => void) | null = null;
+  let touchIdleCloseTimer: ReturnType<typeof setTimeout> | null = null;
+  let isTouchOpened = false;
+  let lastInteractionWasTouch = false;
+  let ignoreSyntheticMouseEnterUntil = 0;
+  let outsideTouchCleanup: (() => void) | null = null;
+
+  const clearTouchIdleCloseTimer = () => {
+    if (touchIdleCloseTimer) {
+      clearTimeout(touchIdleCloseTimer);
+      touchIdleCloseTimer = null;
+    }
+  };
+
+  const removeOutsideTouchListener = () => {
+    if (outsideTouchCleanup) {
+      outsideTouchCleanup();
+      outsideTouchCleanup = null;
+    }
+  };
+
+  const closeTouchExpanded = () => {
+    clearTouchIdleCloseTimer();
+    removeOutsideTouchListener();
+    isTouchOpened = false;
+    if (container.classList.contains('pwc-speed-editing')) {
+      saveAndCloseEditing(false);
+    }
+    if (!state.alwaysExpandWidget) {
+      setExpanded(container, false);
+    }
+  };
+
+  const scheduleTouchAutoClose = () => {
+    clearTouchIdleCloseTimer();
+    if (!isTouchOpened || state.alwaysExpandWidget) return;
+    touchIdleCloseTimer = setTimeout(() => {
+      touchIdleCloseTimer = null;
+      if (activeDraggingSlider === slider || container.classList.contains('pwc-speed-editing')) {
+        return;
+      }
+      closeTouchExpanded();
+    }, 3000);
+  };
+
+  const bindOutsideTouchListener = () => {
+    if (outsideTouchCleanup) return;
+    const onOutsidePointer = (evt: Event) => {
+      if (!container.isConnected) {
+        removeOutsideTouchListener();
+        return;
+      }
+      const target = evt.target;
+      if (target instanceof Node && container.contains(target)) {
+        return;
+      }
+      closeTouchExpanded();
+    };
+    document.addEventListener('pointerdown', onOutsidePointer, true);
+    document.addEventListener('touchstart', onOutsidePointer, true);
+    outsideTouchCleanup = () => {
+      document.removeEventListener('pointerdown', onOutsidePointer, true);
+      document.removeEventListener('touchstart', onOutsidePointer, true);
+    };
+  };
 
   const releaseSliderFocus = () => {
     if (activeDraggingSlider === slider) return;
@@ -172,6 +237,9 @@ export function setupUIEventListeners(container: HTMLElement): void {
     slider.value = String(Math.round(pct * 10));
     releaseSliderFocus();
     window.setTimeout(releaseSliderFocus, 0);
+    if (isTouchOpened) {
+      scheduleTouchAutoClose();
+    }
   };
 
   const resetTypedSpeed = () => {
@@ -214,7 +282,40 @@ export function setupUIEventListeners(container: HTMLElement): void {
     closeEditing(focusBadge);
   };
 
+  container.addEventListener(
+    'touchstart',
+    () => {
+      lastInteractionWasTouch = true;
+      ignoreSyntheticMouseEnterUntil = Date.now() + 800;
+      if (isTouchOpened) {
+        scheduleTouchAutoClose();
+      }
+    },
+    { passive: true, capture: true },
+  );
+
+  container.addEventListener(
+    'pointerdown',
+    (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== 'mouse') {
+        lastInteractionWasTouch = true;
+        ignoreSyntheticMouseEnterUntil = Date.now() + 800;
+        if (isTouchOpened) {
+          scheduleTouchAutoClose();
+        }
+      } else if (e.pointerType === 'mouse') {
+        lastInteractionWasTouch = false;
+      }
+    },
+    true,
+  );
+
   container.addEventListener('mouseenter', () => {
+    if (Date.now() < ignoreSyntheticMouseEnterUntil) return;
+    lastInteractionWasTouch = false;
+    isTouchOpened = false;
+    clearTouchIdleCloseTimer();
+    removeOutsideTouchListener();
     if (mouseLeaveTimer) {
       clearTimeout(mouseLeaveTimer);
       mouseLeaveTimer = null;
@@ -223,6 +324,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
   });
 
   container.addEventListener('mouseleave', () => {
+    if (isTouchOpened) return;
     container.classList.remove('pwc-escape-collapsed');
     if (activeDraggingSlider === slider) return;
     releaseSliderFocus();
@@ -242,6 +344,23 @@ export function setupUIEventListeners(container: HTMLElement): void {
 
   badge.addEventListener('click', (e: MouseEvent) => {
     e.stopPropagation();
+    const isHoverUnsupported =
+      typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+    const useTouchTwoTap = lastInteractionWasTouch || isHoverUnsupported;
+    const alreadyExpanded =
+      container.classList.contains('pwc-expanded') || state.alwaysExpandWidget;
+
+    // On touchscreens, 1st tap expands the slider and 2nd tap opens the text box
+    if (useTouchTwoTap && !alreadyExpanded) {
+      isTouchOpened = true;
+      setExpanded(container, true);
+      bindOutsideTouchListener();
+      scheduleTouchAutoClose();
+      return;
+    }
+
+    clearTouchIdleCloseTimer();
+    isTouchOpened = false;
     setExpanded(container, true);
     speedInput.value = formatSpeed(state.currentSpeed);
     setBadgeEditing(container, true);
@@ -264,6 +383,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
 
   const bindWindowSliderRelease = () => {
     activeDraggingSlider = slider;
+    clearTouchIdleCloseTimer();
     if (container.classList.contains('pwc-speed-editing')) {
       saveAndCloseEditing(false);
     }
@@ -363,6 +483,9 @@ export function setupUIEventListeners(container: HTMLElement): void {
 
   speedInput.addEventListener('blur', (e: FocusEvent) => {
     if (speedInput.hidden) return;
+    clearTouchIdleCloseTimer();
+    removeOutsideTouchListener();
+    isTouchOpened = false;
     saveAndCloseEditing();
 
     const nextTarget = e.relatedTarget;
@@ -417,7 +540,12 @@ export function setupUIEventListeners(container: HTMLElement): void {
   container.addEventListener(
     'wheel',
     (e: WheelEvent) => {
-      if (!state.extensionEnabled || !state.speedScrollEnabled || isSpeedAdjustmentBlocked()) {
+      if (
+        !state.extensionEnabled ||
+        !state.speedScrollEnabled ||
+        isSpeedAdjustmentBlocked() ||
+        isMobilePhoneViewport()
+      ) {
         return;
       }
       if (e.ctrlKey || e.altKey || e.metaKey) return;

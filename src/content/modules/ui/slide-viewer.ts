@@ -1,4 +1,5 @@
 import { state } from '../../state';
+import { isMobilePhoneViewport } from '../../../shared/device';
 import { getActiveVideo } from '../video/detector';
 import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elements';
 import { showShortcutBanner } from './player-banner';
@@ -37,6 +38,11 @@ let hasMoved = false;
 let clickTimeout: ReturnType<typeof setTimeout> | null = null;
 let activeMouseMoveListener: ((e: MouseEvent) => void) | null = null;
 let activeMouseUpListener: (() => void) | null = null;
+let activeTouchMoveListener: ((e: TouchEvent) => void) | null = null;
+let activeTouchEndListener: (() => void) | null = null;
+let isPinching = false;
+let pinchStartDist = 0;
+let pinchStartZoom = 1.0;
 
 function cleanupDragListeners(): void {
   if (activeMouseMoveListener) {
@@ -46,6 +52,15 @@ function cleanupDragListeners(): void {
   if (activeMouseUpListener) {
     window.removeEventListener('mouseup', activeMouseUpListener);
     activeMouseUpListener = null;
+  }
+  if (activeTouchMoveListener) {
+    window.removeEventListener('touchmove', activeTouchMoveListener);
+    activeTouchMoveListener = null;
+  }
+  if (activeTouchEndListener) {
+    window.removeEventListener('touchend', activeTouchEndListener);
+    window.removeEventListener('touchcancel', activeTouchEndListener);
+    activeTouchEndListener = null;
   }
   if (clickTimeout) {
     clearTimeout(clickTimeout);
@@ -355,7 +370,7 @@ function isNativeSlideBadgeWhite(card: HTMLElement): boolean {
 
 // Inject [ ⤢ ] enlarge-only button onto every slide card in the timeline sidebar
 export function syncTimelineSlideActions(): void {
-  if (!state.extensionEnabled || !state.enableSlideViewer) {
+  if (!state.extensionEnabled || !state.enableSlideViewer || isMobilePhoneViewport()) {
     removeAllSlideActions();
     closeSlideViewer();
     disconnectTimelineWatcher();
@@ -416,6 +431,7 @@ function resetAllTransform(): void {
   panX = 0;
   panY = 0;
   isDragging = false;
+  isPinching = false;
   hasMoved = false;
   applyImageTransform();
 }
@@ -425,6 +441,7 @@ function resetZoomAndPan(): void {
   panX = 0;
   panY = 0;
   isDragging = false;
+  isPinching = false;
   hasMoved = false;
   applyImageTransform();
 }
@@ -471,6 +488,7 @@ function handleRotate(): void {
 
 // Open the Enlarged Pop-up Modal at a given slide index
 export function openSlideViewer(targetIndex: number, options?: { viaShortcut?: boolean }): void {
+  if (isMobilePhoneViewport()) return;
   openedViaShortcut = Boolean(options?.viaShortcut);
   cachedSlides = queryAllSlideCards();
   if (cachedSlides.length === 0) return;
@@ -510,7 +528,14 @@ export function cancelPendingSlideLoad(): void {
 
 // Jump straight to active slide in fullscreen (even if timeline is closed or slow to render)
 export function openActiveSlideViewer(): void {
-  if (!state.extensionEnabled || !state.enableSlideViewer || isSlideViewerOpen()) return;
+  if (
+    !state.extensionEnabled ||
+    !state.enableSlideViewer ||
+    isMobilePhoneViewport() ||
+    isSlideViewerOpen()
+  ) {
+    return;
+  }
 
   if (isPendingSlideLoad) {
     cancelPendingSlideLoad();
@@ -860,6 +885,81 @@ function createSlideViewerModal(): HTMLElement {
       window.addEventListener('mousemove', activeMouseMoveListener);
       window.addEventListener('mouseup', activeMouseUpListener);
     });
+
+    // Touch drag-to-pan (1 finger) and pinch-to-zoom (2 fingers) for tablets
+    imgWrapper.addEventListener(
+      'touchstart',
+      (e: TouchEvent) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          isDragging = false;
+          isPinching = true;
+          hasMoved = true;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy) || 1;
+          pinchStartZoom = currentZoom;
+        } else if (e.touches.length === 1) {
+          isPinching = false;
+          isDragging = true;
+          hasMoved = false;
+          startX = e.touches[0].clientX - panX;
+          startY = e.touches[0].clientY - panY;
+          applyImageTransform();
+        } else {
+          return;
+        }
+
+        cleanupDragListeners();
+
+        activeTouchMoveListener = (moveEvt: TouchEvent) => {
+          if (!activeModal) return;
+          if (isPinching && moveEvt.touches.length === 2) {
+            moveEvt.preventDefault();
+            const dx = moveEvt.touches[0].clientX - moveEvt.touches[1].clientX;
+            const dy = moveEvt.touches[0].clientY - moveEvt.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            const nextZoom = Math.min(
+              5.0,
+              Math.max(0.1, Math.round((pinchStartZoom * (dist / pinchStartDist)) * 100) / 100),
+            );
+            currentZoom = nextZoom;
+            if (currentZoom <= 1.0) {
+              panX = 0;
+              panY = 0;
+            }
+            applyImageTransform();
+            return;
+          }
+
+          if (!isDragging || moveEvt.touches.length !== 1) return;
+          const touch = moveEvt.touches[0];
+          const newPanX = touch.clientX - startX;
+          const newPanY = touch.clientY - startY;
+          if (Math.abs(newPanX - panX) > 2 || Math.abs(newPanY - panY) > 2) {
+            hasMoved = true;
+          }
+          if (currentZoom > 1.0) {
+            moveEvt.preventDefault();
+            panX = newPanX;
+            panY = newPanY;
+            applyImageTransform();
+          }
+        };
+
+        activeTouchEndListener = () => {
+          isDragging = false;
+          isPinching = false;
+          applyImageTransform();
+          cleanupDragListeners();
+        };
+
+        window.addEventListener('touchmove', activeTouchMoveListener, { passive: false });
+        window.addEventListener('touchend', activeTouchEndListener);
+        window.addEventListener('touchcancel', activeTouchEndListener);
+      },
+      { passive: false },
+    );
   }
 
   return modal;

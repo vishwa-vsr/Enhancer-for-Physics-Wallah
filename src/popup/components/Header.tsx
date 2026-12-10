@@ -1,7 +1,7 @@
 import { isLightTheme, toggleTheme } from '@shared/theme';
 import { saveSetting } from '@shared/storage';
 import { Toggle } from '@shared/components/Toggle';
-import { extensionEnabled } from '../store';
+import { desktopOnlyDashboardModalOpen, extensionEnabled, isPhoneMode } from '../store';
 import styles from './Header.module.css';
 
 const SunIcon = () => (
@@ -67,6 +67,10 @@ export const Header = () => {
       : '/icons/icon48.png';
 
   const openDashboard = () => {
+    if (isPhoneMode.value) {
+      desktopOnlyDashboardModalOpen.value = true;
+      return;
+    }
     if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
       chrome.tabs.create({ url: chrome.runtime.getURL('src/dashboard/index.html') });
     } else {

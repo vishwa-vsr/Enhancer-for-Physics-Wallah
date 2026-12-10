@@ -9,6 +9,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .logoWrapper {
@@ -31,6 +32,27 @@
   color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 360px) {
+  :global(html.pwc-phone-popup) .header {
+    padding: 2px 10px 0 10px;
+  }
+
+  :global(html.pwc-phone-popup) .brand {
+    gap: 8px;
+  }
+
+  :global(html.pwc-phone-popup) .title {
+    font-size: 13.5px;
+  }
+
+  :global(html.pwc-phone-popup) .actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
 }
 
 .masterToggle {

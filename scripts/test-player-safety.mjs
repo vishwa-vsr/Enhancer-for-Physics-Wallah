@@ -1160,4 +1160,215 @@ if (tbDoc.getElementById('pwc-thin-progress-bar')) {
 }
 
 console.log('PASS: Persistent thin progress bar tests passed.');
+
+// ============================================================================
+// Layer 8: Firefox Android Phone/Tablet Gating & Touch Interaction Tests
+// ============================================================================
+console.log('[Test 8/8] Verifying phone/tablet gating, touch speed slider, and slide touch pan...');
+
+const deviceBuild = esbuild.buildSync({
+  entryPoints: [path.join(rootDir, 'src/shared/device.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+});
+const deviceMod = { exports: {} };
+new Function('exports', 'module', deviceBuild.outputFiles[0].text)(deviceMod.exports, deviceMod);
+const { isMobilePhoneViewport } = deviceMod.exports;
+
+const checkUa = (userAgent, innerWidth = 360, innerHeight = 740) =>
+  isMobilePhoneViewport({ navigator: { userAgent }, innerWidth, innerHeight });
+
+if (
+  !checkUa('Mozilla/5.0 (Android 14; Mobile; rv:142.0) Gecko/142.0 Firefox/142.0', 360, 740) ||
+  !checkUa('Mozilla/5.0 (Android 14; Mobile; rv:142.0) Gecko/142.0 Firefox/142.0', 740, 360) ||
+  checkUa('Mozilla/5.0 (Android 14; Tablet; rv:142.0) Gecko/142.0 Firefox/142.0', 800, 1280) ||
+  checkUa('Mozilla/5.0 (X11; Linux x86_64; rv:142.0) Gecko/20100101 Firefox/142.0', 980, 1800) ||
+  checkUa('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0', 500, 700)
+) {
+  console.error('FAIL: isMobilePhoneViewport misclassified phone, tablet, or desktop mode!');
+  process.exit(1);
+}
+
+// 1. Phone mode disables keyboard shortcuts, wheel speed/volume, and slide viewer,
+//    while speed badge requires 1st tap to expand slider and 2nd tap for text box.
+const phoneHtml = `<!DOCTYPE html>
+<html>
+<body>
+  <div id="video-player-container">
+    <div class="video-js">
+      <video id="my-video" src="blob:http://example.com/test"></video>
+      <div id="player-footer-controls">
+        <div class="player-footer">
+          <div id="footer-right-section"></div>
+        </div>
+      </div>
+    </div>
+    <div id="timeline-wrapper">
+      <div id="timeline-0" data-slide-id="s0" style="background-image:url('https://example.com/s0.png')">Slide 1</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+const phoneDom = new JSDOM(phoneHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test',
+  runScripts: 'dangerously',
+});
+const phWin = phoneDom.window;
+Object.defineProperty(phWin.navigator, 'userAgent', {
+  value: 'Mozilla/5.0 (Android 14; Mobile; rv:142.0) Gecko/142.0 Firefox/142.0',
+  configurable: true,
+});
+phWin.matchMedia = () => ({ matches: true });
+phWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+phWin.HTMLMediaElement.prototype.pause = () => {};
+phWin.chrome = {
+  runtime: { id: 'phone-test-id', getURL: (p) => p, onMessage: { addListener: () => {} } },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          preferredSpeed: 1.0,
+          enableHotkeys: true,
+          keySpeedUp: 'h',
+          speedScrollEnabled: true,
+          volumeScrollEnabled: true,
+          enableSlideViewer: true,
+        }),
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+phWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 60));
+
+const phDoc = phWin.document;
+const phVideo = phDoc.querySelector('video');
+phVideo.volume = 0.5;
+const phSpeedContainer = phDoc.getElementById('pwc-speed-control');
+const phBadge = phSpeedContainer?.querySelector('.pwc-speed-badge');
+const phInput = phSpeedContainer?.querySelector('.pwc-speed-badge-input');
+
+if (!phSpeedContainer || !phBadge || !phInput) {
+  console.error('FAIL: Speed control missing on phone mode!');
+  process.exit(1);
+}
+
+// Desktop-only actions must be blocked on phone
+phDoc.dispatchEvent(new phWin.KeyboardEvent('keydown', { key: 'h', bubbles: true, cancelable: true }));
+phSpeedContainer.dispatchEvent(
+  new phWin.WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }),
+);
+phVideo.dispatchEvent(
+  new phWin.WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }),
+);
+if (
+  Math.abs(phVideo.playbackRate - 1.0) > 0.01 ||
+  Math.abs(phVideo.volume - 0.5) > 0.01 ||
+  phDoc.querySelector('.pwc-slide-actions')
+) {
+  console.error('FAIL: Phone mode did not block desktop-only shortcuts, wheel, or slide viewer!', {
+    rate: phVideo.playbackRate,
+    volume: phVideo.volume,
+    slideActionCount: phDoc.querySelectorAll('.pwc-slide-actions').length,
+  });
+  process.exit(1);
+}
+
+// Touch 1st tap expands slider (not editing); synthetic mouseenter right after touchstart is ignored;
+// 2nd tap opens text box; tapping outside closes slider.
+phSpeedContainer.dispatchEvent(new phWin.Event('touchstart', { bubbles: true }));
+phSpeedContainer.dispatchEvent(new phWin.Event('mouseenter'));
+phBadge.dispatchEvent(new phWin.MouseEvent('click', { bubbles: true }));
+if (
+  !phSpeedContainer.classList.contains('pwc-expanded') ||
+  phSpeedContainer.classList.contains('pwc-speed-editing')
+) {
+  console.error('FAIL: 1st touch tap did not expand slider without opening text box!');
+  process.exit(1);
+}
+
+phBadge.dispatchEvent(new phWin.MouseEvent('click', { bubbles: true }));
+if (!phSpeedContainer.classList.contains('pwc-speed-editing') || phInput.hidden) {
+  console.error('FAIL: 2nd touch tap did not open speed text box!');
+  process.exit(1);
+}
+
+phDoc.body.dispatchEvent(new phWin.Event('touchstart', { bubbles: true }));
+if (
+  phSpeedContainer.classList.contains('pwc-expanded') ||
+  phSpeedContainer.classList.contains('pwc-speed-editing')
+) {
+  console.error('FAIL: Outside tap did not close touch-expanded speed control!');
+  process.exit(1);
+}
+
+// 2. Tablet mode enables Slide Viewer and supports 1-finger touch pan when zoomed in
+const tabletDom = new JSDOM(phoneHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test',
+  runScripts: 'dangerously',
+});
+const tabWin = tabletDom.window;
+Object.defineProperty(tabWin.navigator, 'userAgent', {
+  value: 'Mozilla/5.0 (Android 14; Tablet; rv:142.0) Gecko/142.0 Firefox/142.0',
+  configurable: true,
+});
+tabWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+tabWin.HTMLMediaElement.prototype.pause = () => {};
+tabWin.chrome = {
+  runtime: { id: 'tablet-test-id', getURL: (p) => p, onMessage: { addListener: () => {} } },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          enableSlideViewer: true,
+        }),
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+tabWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 60));
+
+const tabDoc = tabWin.document;
+const slideBtn = tabDoc.querySelector('.pwc-slide-actions');
+if (!slideBtn) {
+  console.error('FAIL: Tablet mode did not inject Slide Viewer button!');
+  process.exit(1);
+}
+slideBtn.dispatchEvent(new tabWin.MouseEvent('click', { bubbles: true }));
+const zoomInBtn = tabDoc.querySelector('.pwc-slide-zoom-in-btn');
+const imgWrapper = tabDoc.querySelector('.pwc-slide-img-wrapper');
+const slideImg = tabDoc.querySelector('.pwc-slide-img');
+if (!zoomInBtn || !imgWrapper || !slideImg) {
+  console.error('FAIL: Slide Viewer modal did not open on tablet!');
+  process.exit(1);
+}
+zoomInBtn.dispatchEvent(new tabWin.MouseEvent('click', { bubbles: true }));
+
+const mkTouchEvt = (type, clientX, clientY) => {
+  const evt = new tabWin.Event(type, { bubbles: true, cancelable: true });
+  evt.touches = type === 'touchend' ? [] : [{ clientX, clientY }];
+  return evt;
+};
+imgWrapper.dispatchEvent(mkTouchEvt('touchstart', 100, 100));
+tabWin.dispatchEvent(mkTouchEvt('touchmove', 145, 130));
+tabWin.dispatchEvent(mkTouchEvt('touchend', 145, 130));
+
+if (!slideImg.style.transform.includes('translate(45px, 30px)')) {
+  console.error('FAIL: Tablet Slide Viewer touch drag did not pan zoomed image!', {
+    transform: slideImg.style.transform,
+  });
+  process.exit(1);
+}
+
+console.log('PASS: Phone/tablet gating, touch speed slider, and slide touch pan tests passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

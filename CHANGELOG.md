@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Firefox for Android Support (Beta)**: Added `gecko_android` support (`128.0+`) to the Firefox build so the extension can run on Android tablets and Android phones.
+- **Touchscreen Speed Slider**: On touch devices, tapping the speed badge (`1.0x`) once expands the speed slider, and tapping it a second time opens the speed typing box. The slider closes when tapping outside or after 3 seconds of inactivity.
+- **Tablet Slide Viewer Touch Controls**: Added 1-finger drag-to-pan and 2-finger pinch-to-zoom inside the fullscreen Slide Viewer for Android tablets (and phones in Desktop site mode).
+- **Phone Mode Guardrails**: On Android phones in normal mobile mode, tapping the Padhle Dashboard icon shows a **Desktop & Tablet Only** notice, and desktop-only toggles (Slide Viewer, Keyboard Shortcuts, Hold Spacebar, Volume Scroll, and Scroll to Adjust Speed) are dimmed with a `Desktop / Tablet only` label and disabled behind the scenes. Turning on Firefox's **Desktop site** mode on a lecture tab unlocks them.
+
+### Changed
+
+- **Responsive Mobile Popup**: Updated the popup layout to expand cleanly to full width on Android phones while keeping desktop browsers (Chrome, Brave, Edge, and desktop Firefox) locked at `375px × 500px`.
+
+### Fixed
+
+- **Firefox Custom Font Loading**: Fixed the `Inter` font path in `content.css` (`assets/InterVariable.woff2` instead of a Chrome-only URL) so custom typography loads properly in Firefox.
+
 ## [1.1.1.2] - 2026-12-08
 
 ### Added

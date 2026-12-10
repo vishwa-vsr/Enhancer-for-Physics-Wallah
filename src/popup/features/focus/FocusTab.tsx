@@ -51,6 +51,7 @@ import {
   autoHideControls,
   autoHideDelay,
   autoHideWhenPaused,
+  isPhoneMode,
   getReservedShortcutWarning,
   findConflictingShortcut,
 } from '@popup/store';
@@ -63,20 +64,25 @@ type StrSignal = { value: string };
 function BoolFeatureRow({
   label,
   sublabel,
+  badge,
+  disabled,
   sig,
   settingKey,
   ariaLabel,
 }: {
   label: string;
   sublabel?: string;
+  badge?: string;
+  disabled?: boolean;
   sig: BoolSignal;
   settingKey: keyof PopupSettings;
   ariaLabel?: string;
 }) {
   return (
-    <FeatureRow label={label} sublabel={sublabel}>
+    <FeatureRow label={label} sublabel={sublabel} badge={badge} disabled={disabled}>
       <Toggle
         checked={sig.value}
+        disabled={disabled}
         onChange={(v) => {
           sig.value = v;
           saveSetting(settingKey, v);
@@ -194,6 +200,9 @@ const FINISH_TIME_FORMAT_OPTIONS = [
 ];
 
 export function FocusTab() {
+  const phoneBlocked = isPhoneMode.value;
+  const desktopOnlyBadge = phoneBlocked ? 'Desktop / Tablet only' : undefined;
+
   return (
     <div class={shared.tabStack}>
       <section class={shared.sectionGroup} aria-label="Focus Lock Settings">
@@ -275,10 +284,12 @@ export function FocusTab() {
           />
           <BoolFeatureRow
             label="Timeline Slide Viewer (Fullscreen)"
+            badge={desktopOnlyBadge}
+            disabled={phoneBlocked}
             sig={enableSlideViewer}
             settingKey="enableSlideViewer"
           />
-          <CollapsibleSubOption isOpen={enableSlideViewer.value}>
+          <CollapsibleSubOption isOpen={!phoneBlocked && enableSlideViewer.value}>
             <div class={shared.featureConfigRow}>
               <span class={shared.configLabel}>Current Slide in Fullscreen</span>
               <div class={styles.rowControls}>
@@ -386,6 +397,8 @@ export function FocusTab() {
 }
 
 function ShortcutsSection() {
+  const phoneBlocked = isPhoneMode.value;
+  const desktopOnlyBadge = phoneBlocked ? 'Desktop / Tablet only' : undefined;
   const [hotkeyNotice, setHotkeyNotice] = useState<{
     keyType: FocusKeyType;
     message: string;
@@ -428,11 +441,13 @@ function ShortcutsSection() {
       <div class={shared.settingsGroupCard}>
         <BoolFeatureRow
           label="Enable Keyboard Shortcuts"
+          badge={desktopOnlyBadge}
+          disabled={phoneBlocked}
           sig={enableFocusShortcuts}
           settingKey="enableFocusShortcuts"
         />
 
-        <CollapsibleSubOption isOpen={enableFocusShortcuts.value}>
+        <CollapsibleSubOption isOpen={!phoneBlocked && enableFocusShortcuts.value}>
           <div class={styles.shortcutsExpandBox}>
             <BoolFeatureRow
               label="Show On-Screen Shortcut Alerts"

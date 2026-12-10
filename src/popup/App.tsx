@@ -18,6 +18,7 @@ import { FocusTab } from './features/focus/FocusTab';
 import { SilenceTab } from './features/silence/SilenceTab';
 import { ReviewModal } from './features/review/ReviewModal';
 import { RefreshModal } from './features/refresh/RefreshModal';
+import { DesktopOnlyModal } from './features/refresh/DesktopOnlyModal';
 
 const tabs = [
   {
@@ -125,6 +126,7 @@ export const App = () => {
       <Footer />
       <ReviewModal />
       <RefreshModal />
+      <DesktopOnlyModal />
     </div>
   );
 };

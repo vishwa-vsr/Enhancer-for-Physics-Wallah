@@ -7,7 +7,7 @@
   font-display: swap;
   src:
     local('Inter'),
-    url('chrome-extension://__MSG_@@extension_id__/assets/InterVariable.woff2') format('woff2');
+    url('assets/InterVariable.woff2') format('woff2');
 }
 
 /* Main Container - row places expandable slider on left and keeps badge anchored on the right */
@@ -1442,6 +1442,7 @@ video.vjs-tech:focus-visible {
   align-items: center !important;
   justify-content: center !important;
   overflow: hidden !important;
+  touch-action: none !important;
   border: none !important;
   outline: none !important;
 }

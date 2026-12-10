@@ -2,6 +2,7 @@ import { state } from '../../state';
 import { getActiveVideo } from './detector';
 import { getOuterPlayerContainer } from '../distractions/elements';
 import { showVolumeHud } from '../ui/volume-hud';
+import { isMobilePhoneViewport } from '../../../shared/device';
 
 let touchpadAccumulator = 0;
 let touchpadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -55,8 +56,8 @@ function applyVolumeAdjustment(video: HTMLVideoElement, deltaPercent: number): v
 }
 
 function handleWheel(event: WheelEvent): void {
-  // 1. Guard: feature must be enabled
-  if (!state.extensionEnabled || !state.volumeScrollEnabled) {
+  // 1. Guard: feature must be enabled and not on a phone
+  if (!state.extensionEnabled || !state.volumeScrollEnabled || isMobilePhoneViewport()) {
     return;
   }
 

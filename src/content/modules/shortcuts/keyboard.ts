@@ -4,6 +4,7 @@ import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elem
 import { applyDistractorsState } from '../distractions/focus-css';
 import { getActiveVideo } from '../video/detector';
 import { isReservedPlayerKey } from '../../../shared/shortcuts';
+import { isMobilePhoneViewport } from '../../../shared/device';
 import { showShortcutBanner } from '../ui/player-banner';
 import {
   syncTimelineSlideActions,
@@ -158,7 +159,7 @@ export function initKeyboardShortcuts(): void {
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled || e.isComposing) return;
+      if (!state.extensionEnabled || e.isComposing || isMobilePhoneViewport()) return;
 
       // Safety check: Ignore if typing in text fields
       if (isUserTyping(e.target)) return;

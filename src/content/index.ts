@@ -55,6 +55,7 @@ import {
 } from './modules/distractions/poll-blocker';
 import { hideVolumeHudImmediately } from './modules/ui/volume-hud';
 import { isPwNotesViewerPath } from '../shared/pdf';
+import { isMobilePhoneViewport } from '../shared/device';
 import { syncNativePdfViewer } from './modules/pdf/native-pdf-viewer';
 import { ContentState, HideSettings } from './types';
 
@@ -350,7 +351,21 @@ function initNotesOnlyMode(watchNavigation: boolean): void {
 }
 
 // Entry point initialization
+function registerDeviceModeResponder(): void {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.onMessage?.addListener) return;
+  try {
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message && typeof message === 'object' && message.type === 'PWC_GET_DEVICE_MODE') {
+        sendResponse({ isPhone: isMobilePhoneViewport() });
+      }
+    });
+  } catch {
+    // Ignore extension messaging registration errors
+  }
+}
+
 function init(): void {
+  registerDeviceModeResponder();
   const hasVideo = Boolean(document.querySelector('video'));
   const onNotesViewer = isPwNotesViewerPath(window.location.pathname);
 
