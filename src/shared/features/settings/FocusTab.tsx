@@ -53,8 +53,9 @@ import {
   autoHideWhenPaused,
   getReservedShortcutWarning,
   findConflictingShortcut,
-} from '@popup/store';
-import shared from '../../popupShared.module.css';
+} from '@shared/settingsStore';
+import type { SettingsTabProps } from './SpeedTab';
+import shared from './settingsShared.module.css';
 import styles from './FocusTab.module.css';
 
 type BoolSignal = { value: boolean };
@@ -104,7 +105,12 @@ const DISTRACTION_TOGGLES: Array<{
 ];
 
 type FocusKeyType =
-  'keyChat' | 'keyTimeline' | 'keyNotes' | 'keyDoubt' | 'keyFullscreen' | 'keyExit';
+  | 'keyChat'
+  | 'keyTimeline'
+  | 'keyNotes'
+  | 'keyDoubt'
+  | 'keyFullscreen'
+  | 'keyExit';
 
 const FOCUS_SHORTCUT_ROWS: Array<{
   keyType: FocusKeyType;
@@ -193,193 +199,200 @@ const FINISH_TIME_FORMAT_OPTIONS = [
   { value: 'full', label: 'Detailed' },
 ];
 
-export function FocusTab() {
+export function FocusTab({ layout = 'popup' }: SettingsTabProps) {
+  const autoHideSection = (
+    <section class={shared.sectionGroup} aria-label="Auto-Hide Controls">
+      <h2 class={shared.sectionTitle}>Auto-Hide Controls</h2>
+      <div class={shared.settingsGroupCard}>
+        <BoolFeatureRow
+          label="Auto-Hide Controls & Cursor"
+          sig={autoHideControls}
+          settingKey="autoHideControls"
+        />
+        <CollapsibleSubOption isOpen={autoHideControls.value}>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Inactivity Delay</span>
+            <Stepper
+              className={shared.stepperCard}
+              value={autoHideDelay.value}
+              min={0.5}
+              max={5.0}
+              step={0.1}
+              unit="s"
+              onChange={(v) => {
+                autoHideDelay.value = v;
+                saveSetting('autoHideDelay', v);
+              }}
+            />
+          </div>
+          <BoolFeatureRow
+            label="Also Hide When Paused"
+            sig={autoHideWhenPaused}
+            settingKey="autoHideWhenPaused"
+          />
+        </CollapsibleSubOption>
+      </div>
+    </section>
+  );
+
+  const distractionCleanersSection = (
+    <section class={shared.sectionGroup} aria-label="Distraction Cleaners">
+      <h2 class={shared.sectionTitle}>Distraction Cleaners</h2>
+      <div class={shared.settingsGroupCard}>
+        {DISTRACTION_TOGGLES.map((item) => (
+          <BoolFeatureRow
+            key={item.settingKey}
+            label={item.label}
+            sig={item.sig}
+            settingKey={item.settingKey}
+          />
+        ))}
+      </div>
+    </section>
+  );
+
+  const smartLectureToolsSection = (
+    <section class={shared.sectionGroup} aria-label="Smart Lecture Tools">
+      <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
+      <div class={shared.settingsGroupCard}>
+        <BoolFeatureRow
+          label="Auto-Skip Promo Ads"
+          sig={autoSkipPromoAds}
+          settingKey="autoSkipPromoAds"
+        />
+        <BoolFeatureRow
+          label="Block Recorded Poll Popups"
+          sig={blockRecordedPolls}
+          settingKey="blockRecordedPolls"
+        />
+        <BoolFeatureRow
+          label="Timeline Slide Viewer (Fullscreen)"
+          sig={enableSlideViewer}
+          settingKey="enableSlideViewer"
+        />
+        <CollapsibleSubOption isOpen={enableSlideViewer.value}>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Current Slide in Fullscreen</span>
+            <div class={styles.rowControls}>
+              <span class={styles.modifierBadge}>Shift +</span>
+              <ShortcutInput
+                className={styles.focusShortcutInput}
+                value={keySlideViewer.value}
+                onChange={(key) => {
+                  keySlideViewer.value = key;
+                  saveSetting('keySlideViewer', key);
+                }}
+                title="Shortcut to open current slide in fullscreen (default: T)"
+                ariaLabel="Current Slide in Fullscreen Shortcut Key"
+              />
+            </div>
+          </div>
+        </CollapsibleSubOption>
+        <BoolFeatureRow
+          label="Native Browser PDF Viewer"
+          sublabel="Bypass PW PDF viewer & open notes directly in browser"
+          sig={nativePdfViewer}
+          settingKey="nativePdfViewer"
+        />
+        <FeatureRow label="Lecture Finish Time">
+          <div class={styles.finishTimeControls}>
+            <SelectDropdown
+              size="sm"
+              options={FINISH_TIME_FORMAT_OPTIONS}
+              value={finishTimeFormat.value === 'full' ? 'full' : 'clock'}
+              onChange={(val) => {
+                const format = val as FinishTimeFormat;
+                finishTimeFormat.value = format;
+                saveSetting('finishTimeFormat', format);
+              }}
+              ariaLabel="Lecture Finish Time Format"
+            />
+            <Toggle
+              checked={lectureTimeEnabled.value}
+              onChange={(v) => {
+                lectureTimeEnabled.value = v;
+                saveSetting('lectureTimeEnabled', v);
+                showFinishTime.value = v;
+                saveSetting('showFinishTime', v);
+                showLiveCatchUp.value = v;
+                saveSetting('showLiveCatchUp', v);
+              }}
+              ariaLabel="Toggle Lecture Finish Time"
+            />
+          </div>
+        </FeatureRow>
+        <BoolFeatureRow
+          label="Thin Progress Bar"
+          sublabel="Show a slim progress strip along the bottom of the video"
+          sig={thinProgressBar}
+          settingKey="thinProgressBar"
+        />
+        <CollapsibleSubOption isOpen={thinProgressBar.value}>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Always Keep Visible</span>
+            <Toggle
+              checked={thinProgressBarAlwaysVisible.value}
+              onChange={(v) => {
+                thinProgressBarAlwaysVisible.value = v;
+                saveSetting('thinProgressBarAlwaysVisible', v);
+              }}
+              ariaLabel="Toggle Always Keep Thin Progress Bar Visible"
+            />
+          </div>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Bar Height</span>
+            <Stepper
+              className={shared.stepperCard}
+              value={thinProgressBarHeight.value}
+              min={THIN_BAR_MIN_HEIGHT}
+              max={THIN_BAR_MAX_HEIGHT}
+              step={1}
+              unit="px"
+              onChange={(v) => {
+                const rounded = Math.round(v);
+                thinProgressBarHeight.value = rounded;
+                saveSetting('thinProgressBarHeight', rounded);
+              }}
+            />
+          </div>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Played Color</span>
+            <ColorPicker
+              size="sm"
+              align="right"
+              value={thinProgressBarColor.value}
+              presets={THIN_BAR_COLOR_PRESETS}
+              onChange={(hex) => {
+                thinProgressBarColor.value = hex;
+                saveSetting('thinProgressBarColor', hex);
+              }}
+            />
+          </div>
+        </CollapsibleSubOption>
+      </div>
+    </section>
+  );
+
+  if (layout === 'dashboard') {
+    return (
+      <div class={shared.dashboardColumnsGrid}>
+        <div class={shared.dashboardColumn}>
+          {autoHideSection}
+          {distractionCleanersSection}
+        </div>
+        <div class={shared.dashboardColumn}>
+          {smartLectureToolsSection}
+          <ShortcutsSection />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div class={shared.tabStack}>
-      <section class={shared.sectionGroup} aria-label="Focus Lock Settings">
-        <h2 class={shared.sectionTitle}>Focus Lock</h2>
-        <div class={shared.settingsGroupCard}>
-          <FeatureRow label="Strict Study Session">
-            <span
-              class={shared.removedText}
-              title="This feature has been removed and might return in the future with better enhancements."
-              aria-label="Strict Study Session has been removed"
-              role="status"
-              tabIndex={0}
-            >
-              Removed
-            </span>
-          </FeatureRow>
-        </div>
-      </section>
-
-      <section class={shared.sectionGroup} aria-label="Auto-Hide Controls">
-        <h2 class={shared.sectionTitle}>Auto-Hide Controls</h2>
-        <div class={shared.settingsGroupCard}>
-          <BoolFeatureRow
-            label="Auto-Hide Controls & Cursor"
-            sig={autoHideControls}
-            settingKey="autoHideControls"
-          />
-          <CollapsibleSubOption isOpen={autoHideControls.value}>
-            <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Inactivity Delay</span>
-              <Stepper
-                className={shared.stepperCard}
-                value={autoHideDelay.value}
-                min={0.5}
-                max={5.0}
-                step={0.1}
-                unit="s"
-                onChange={(v) => {
-                  autoHideDelay.value = v;
-                  saveSetting('autoHideDelay', v);
-                }}
-              />
-            </div>
-            <BoolFeatureRow
-              label="Also Hide When Paused"
-              sig={autoHideWhenPaused}
-              settingKey="autoHideWhenPaused"
-            />
-          </CollapsibleSubOption>
-        </div>
-      </section>
-
-      <section class={shared.sectionGroup} aria-label="Distraction Cleaners">
-        <h2 class={shared.sectionTitle}>Distraction Cleaners</h2>
-        <div class={shared.settingsGroupCard}>
-          {DISTRACTION_TOGGLES.map((item) => (
-            <BoolFeatureRow
-              key={item.settingKey}
-              label={item.label}
-              sig={item.sig}
-              settingKey={item.settingKey}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section class={shared.sectionGroup} aria-label="Smart Lecture Tools">
-        <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
-        <div class={shared.settingsGroupCard}>
-          <BoolFeatureRow
-            label="Auto-Skip Promo Ads"
-            sig={autoSkipPromoAds}
-            settingKey="autoSkipPromoAds"
-          />
-          <BoolFeatureRow
-            label="Block Recorded Poll Popups"
-            sig={blockRecordedPolls}
-            settingKey="blockRecordedPolls"
-          />
-          <BoolFeatureRow
-            label="Timeline Slide Viewer (Fullscreen)"
-            sig={enableSlideViewer}
-            settingKey="enableSlideViewer"
-          />
-          <CollapsibleSubOption isOpen={enableSlideViewer.value}>
-            <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Current Slide in Fullscreen</span>
-              <div class={styles.rowControls}>
-                <span class={styles.modifierBadge}>Shift +</span>
-                <ShortcutInput
-                  className={styles.focusShortcutInput}
-                  value={keySlideViewer.value}
-                  onChange={(key) => {
-                    keySlideViewer.value = key;
-                    saveSetting('keySlideViewer', key);
-                  }}
-                  title="Shortcut to open current slide in fullscreen (default: T)"
-                  ariaLabel="Current Slide in Fullscreen Shortcut Key"
-                />
-              </div>
-            </div>
-          </CollapsibleSubOption>
-          <BoolFeatureRow
-            label="Native Browser PDF Viewer"
-            sublabel="Bypass PW PDF viewer & open notes directly in browser"
-            sig={nativePdfViewer}
-            settingKey="nativePdfViewer"
-          />
-          <FeatureRow label="Lecture Finish Time">
-            <div class={styles.finishTimeControls}>
-              <SelectDropdown
-                size="sm"
-                options={FINISH_TIME_FORMAT_OPTIONS}
-                value={finishTimeFormat.value === 'full' ? 'full' : 'clock'}
-                onChange={(val) => {
-                  const format = val as FinishTimeFormat;
-                  finishTimeFormat.value = format;
-                  saveSetting('finishTimeFormat', format);
-                }}
-                ariaLabel="Lecture Finish Time Format"
-              />
-              <Toggle
-                checked={lectureTimeEnabled.value}
-                onChange={(v) => {
-                  lectureTimeEnabled.value = v;
-                  saveSetting('lectureTimeEnabled', v);
-                  showFinishTime.value = v;
-                  saveSetting('showFinishTime', v);
-                  showLiveCatchUp.value = v;
-                  saveSetting('showLiveCatchUp', v);
-                }}
-                ariaLabel="Toggle Lecture Finish Time"
-              />
-            </div>
-          </FeatureRow>
-          <BoolFeatureRow
-            label="Thin Progress Bar"
-            sublabel="Show a slim progress strip along the bottom of the video"
-            sig={thinProgressBar}
-            settingKey="thinProgressBar"
-          />
-          <CollapsibleSubOption isOpen={thinProgressBar.value}>
-            <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Always Keep Visible</span>
-              <Toggle
-                checked={thinProgressBarAlwaysVisible.value}
-                onChange={(v) => {
-                  thinProgressBarAlwaysVisible.value = v;
-                  saveSetting('thinProgressBarAlwaysVisible', v);
-                }}
-                ariaLabel="Toggle Always Keep Thin Progress Bar Visible"
-              />
-            </div>
-            <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Bar Height</span>
-              <Stepper
-                className={shared.stepperCard}
-                value={thinProgressBarHeight.value}
-                min={THIN_BAR_MIN_HEIGHT}
-                max={THIN_BAR_MAX_HEIGHT}
-                step={1}
-                unit="px"
-                onChange={(v) => {
-                  const rounded = Math.round(v);
-                  thinProgressBarHeight.value = rounded;
-                  saveSetting('thinProgressBarHeight', rounded);
-                }}
-              />
-            </div>
-            <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Played Color</span>
-              <ColorPicker
-                size="sm"
-                align="right"
-                value={thinProgressBarColor.value}
-                presets={THIN_BAR_COLOR_PRESETS}
-                onChange={(hex) => {
-                  thinProgressBarColor.value = hex;
-                  saveSetting('thinProgressBarColor', hex);
-                }}
-              />
-            </div>
-          </CollapsibleSubOption>
-        </div>
-      </section>
-
+      {autoHideSection}
+      {distractionCleanersSection}
+      {smartLectureToolsSection}
       <ShortcutsSection />
     </div>
   );

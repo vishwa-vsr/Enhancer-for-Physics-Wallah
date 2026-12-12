@@ -139,7 +139,7 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Export Popup Settings" size="md">
+    <Modal open={open} onClose={onClose} title="Export Extension Settings" size="md">
       <div class={styles.modalBody}>
         <textarea
           class={styles.codeArea}
@@ -268,7 +268,7 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
     <Modal
       open={open}
       onClose={onClose}
-      title={step === 'confirm' ? 'Confirm Settings Replace' : 'Import Popup Settings'}
+      title={step === 'confirm' ? 'Confirm Settings Replace' : 'Import Extension Settings'}
       size="md"
     >
       <div class={styles.modalBody}>
@@ -392,7 +392,7 @@ export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Reset Popup to Default Settings?" size="sm">
+    <Modal open={open} onClose={onClose} title="Reset Extension to Default Settings?" size="sm">
       <div class={styles.modalBody}>
         <p class={styles.description}>
           This resets all video speeds, focus toggles, hotkeys, and player preferences to factory

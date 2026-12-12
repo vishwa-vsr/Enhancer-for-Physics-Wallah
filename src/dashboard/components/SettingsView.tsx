@@ -21,6 +21,16 @@ import {
   toggleDashboardScrollbars,
   togglePopupScrollbar,
 } from '@shared/scrollbars';
+import { saveSetting } from '@shared/storage';
+import {
+  extensionEnabled,
+  initSettingsStore,
+  isLoading as isSettingsLoading,
+} from '@shared/settingsStore';
+import { SpeedTab } from '@shared/features/settings/SpeedTab';
+import { FocusTab } from '@shared/features/settings/FocusTab';
+import { SilenceTab } from '@shared/features/settings/SilenceTab';
+import { FocusIcon, MediaIcon, PlaybackIcon } from '@shared/features/settings/tabs';
 import { ExportModal, ImportModal, ResetModal } from './BackupModal';
 
 import pwLogoImg from '../../icons/icon48.png';
@@ -255,7 +265,37 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+const GeneralIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2.2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+type SettingsTabId = 'general' | 'playback' | 'focus' | 'media';
+
+const SETTINGS_TABS: Array<{
+  id: SettingsTabId;
+  label: string;
+  icon: () => preact.JSX.Element;
+}> = [
+  { id: 'general', label: 'General', icon: GeneralIcon },
+  { id: 'playback', label: 'Playback', icon: PlaybackIcon },
+  { id: 'focus', label: 'Focus', icon: FocusIcon },
+  { id: 'media', label: 'Media', icon: MediaIcon },
+];
+
 export const SettingsView = () => {
+  const [activeSettingsTab, setActiveSettingsTab] = useState<SettingsTabId>('general');
   const [newLabelName, setNewLabelName] = useState('');
   const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[0]);
   const [labelError, setLabelError] = useState('');
@@ -271,6 +311,7 @@ export const SettingsView = () => {
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    initSettingsStore();
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
@@ -380,9 +421,56 @@ export const SettingsView = () => {
   const totalChapters = chapters.value.length;
   const totalLabels = customTags.value.length;
 
+  const toggleExtensionEnabled = (next: boolean) => {
+    extensionEnabled.value = next;
+    saveSetting('extensionEnabled', next);
+  };
+
   return (
     <div class={styles.container}>
-      <div class={styles.columnsGrid}>
+      <div class={styles.settingsTopBar}>
+        <div class={styles.settingsTabList} role="tablist" aria-label="Settings Categories">
+          {SETTINGS_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeSettingsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                class={`${styles.settingsTabBtn} ${isActive ? styles.settingsTabBtnActive : ''}`}
+                onClick={() => setActiveSettingsTab(tab.id)}
+              >
+                <span class={styles.settingsTabIcon}>
+                  <Icon />
+                </span>
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          class={styles.masterSwitchCard}
+          title={extensionEnabled.value ? 'Pause Enhancer for PW' : 'Turn on Enhancer for PW'}
+        >
+          <span
+            class={styles.masterSwitchLabel}
+            onClick={() => toggleExtensionEnabled(!extensionEnabled.value)}
+          >
+            Enhancer for PW
+          </span>
+          <Toggle
+            checked={extensionEnabled.value}
+            onChange={toggleExtensionEnabled}
+            ariaLabel="Toggle Enhancer for PW"
+          />
+        </div>
+      </div>
+
+      {activeSettingsTab === 'general' ? (
+        <div class={styles.columnsGrid}>
         {/* Left Column: Appearance (Top) + Study Labels (Bottom) */}
         <div class={styles.column}>
           {/* 1. Appearance Card (Compact) */}
@@ -602,7 +690,7 @@ export const SettingsView = () => {
             <div class={styles.backupSection}>
               <div class={styles.backupHeader}>
                 <div class={styles.backupHeaderLeft}>
-                  <span class={styles.backupTitle}>Configuration Popup Settings</span>
+                  <span class={styles.backupTitle}>Extension Settings</span>
                 </div>
               </div>
 
@@ -614,7 +702,7 @@ export const SettingsView = () => {
                   title="Export your extension settings"
                 >
                   <ExportActionIcon />
-                  Export Popup Settings
+                  Export Settings
                 </button>
                 <button
                   type="button"
@@ -623,7 +711,7 @@ export const SettingsView = () => {
                   title="Import extension settings from backup"
                 >
                   <ImportActionIcon />
-                  Import Popup Settings
+                  Import Settings
                 </button>
                 <button
                   type="button"
@@ -690,6 +778,21 @@ export const SettingsView = () => {
           </div>
         </div>
       </div>
+      ) : isSettingsLoading.value ? (
+        <div class={styles.loadingState} role="status" aria-label="Loading settings">
+          <div class={styles.spinner} />
+        </div>
+      ) : (
+        <div
+          class={`${styles.featureTabContent} ${
+            !extensionEnabled.value ? styles.featureTabPaused : ''
+          }`}
+        >
+          {activeSettingsTab === 'playback' && <SpeedTab layout="dashboard" />}
+          {activeSettingsTab === 'focus' && <FocusTab layout="dashboard" />}
+          {activeSettingsTab === 'media' && <SilenceTab layout="dashboard" />}
+        </div>
+      )}
 
       <ExportModal open={showExportModal} onClose={() => setShowExportModal(false)} />
       <ImportModal

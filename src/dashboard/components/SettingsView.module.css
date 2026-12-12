@@ -4,6 +4,114 @@
   margin: 0 0 60px 0;
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+.settingsTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settingsTabList {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--tab-nav-bg);
+  border-radius: var(--radius-lg, 12px);
+  flex-wrap: wrap;
+}
+
+.settingsTabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--tab-btn-fg);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  outline: none;
+  transition:
+    background-color var(--transition-fast, 150ms ease),
+    color var(--transition-fast, 150ms ease);
+}
+
+.settingsTabBtn:hover {
+  color: var(--text-primary);
+}
+
+.settingsTabBtn:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+
+.settingsTabBtnActive {
+  background-color: var(--tab-indicator-bg);
+  color: var(--tab-btn-fg-active);
+}
+
+.settingsTabIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.masterSwitchCard {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background-color: var(--bg-card);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.masterSwitchLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.featureTabContent {
+  transition: opacity var(--transition-fast, 150ms ease);
+}
+
+.featureTabPaused {
+  opacity: 0.55;
+}
+
+.loadingState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--accent-primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: settingsSpin 1s linear infinite;
+}
+
+@keyframes settingsSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .columnsGrid {

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'preact/hooks';
 import { initTheme, isLightTheme, toggleTheme } from '@shared/theme';
 import { initDashboardScrollbars } from '@shared/scrollbars';
+import { initSettingsStore } from '@shared/settingsStore';
 import {
   loadPlannerData,
   subjects,
@@ -41,6 +42,7 @@ export const App = () => {
     initTheme();
     initDashboardScrollbars();
     loadPlannerData();
+    initSettingsStore();
   }, []);
 
   const currentView = activeView.value;

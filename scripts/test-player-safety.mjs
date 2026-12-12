@@ -587,7 +587,7 @@ const speedTabBuild = await esbuild.build({
   stdin: {
     contents: `
       import { h, render } from 'preact';
-      import { SpeedTab } from './src/popup/features/speed/SpeedTab';
+      import { SpeedTab } from './src/shared/features/settings/SpeedTab';
       export { h, render, SpeedTab };
     `,
     resolveDir: rootDir,
@@ -885,7 +885,7 @@ const silenceTabBuild = await esbuild.build({
     contents: `
       import { h, render } from 'preact';
       import { initStore, volumeBoosterLevel } from './src/popup/store';
-      import { SilenceTab } from './src/popup/features/silence/SilenceTab';
+      import { SilenceTab } from './src/shared/features/settings/SilenceTab';
       export { h, render, initStore, volumeBoosterLevel, SilenceTab };
     `,
     resolveDir: rootDir,
@@ -1545,7 +1545,7 @@ const holdPopupBuild = await esbuild.build({
   stdin: {
     contents: `
       import { h, render } from 'preact';
-      import { SpeedTab } from './src/popup/features/speed/SpeedTab';
+      import { SpeedTab } from './src/shared/features/settings/SpeedTab';
       import { holdSpaceSpeedUp, holdSpeedKey } from './src/popup/store';
       export { h, render, SpeedTab, holdSpaceSpeedUp, holdSpeedKey };
     `,

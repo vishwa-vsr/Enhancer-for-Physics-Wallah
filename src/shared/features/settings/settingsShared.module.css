@@ -1,9 +1,29 @@
-/* Shared layout & control styles across Speed, Focus, and Silence popup tabs */
+/* Shared layout & control styles across Speed, Focus, and Silence settings tabs */
 
 .tabStack {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.dashboardColumnsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .dashboardColumnsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboardColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
 .sectionGroup {
@@ -149,21 +169,6 @@
 
 .resetSpeedBtn:active .resetIcon {
   transform: rotate(-180deg);
-}
-
-.removedText {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: help;
-  user-select: none;
-  transition: color var(--transition-fast, 150ms ease);
-}
-
-.removedText:hover,
-.removedText:focus-visible {
-  color: var(--text-primary);
-  outline: none;
 }
 
 @keyframes subBoxFadeIn {
