@@ -29,9 +29,50 @@ export function getReservedShortcutWarning(key: string): string | null {
     return 'Up/Down Arrow keys are reserved for the video player.';
   }
   if (lower === ' ' || lower === 'space' || lower === 'spacebar') {
-    return 'Spacebar is reserved for Play/Pause and Hold-to-Speed-Up.';
+    return 'Spacebar is reserved for Play/Pause in the video player.';
   }
   return `${key} is reserved for player navigation.`;
+}
+
+export const HOLD_SPEED_SPACE_KEY = ' ';
+
+export function sanitizeHoldSpeedKey(
+  value: unknown,
+  fallback: string = HOLD_SPEED_SPACE_KEY,
+): string {
+  if (typeof value !== 'string') return fallback;
+  if (value === HOLD_SPEED_SPACE_KEY) return HOLD_SPEED_SPACE_KEY;
+  const trimmed = value.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === 'space' || lower === 'spacebar') return HOLD_SPEED_SPACE_KEY;
+  if (trimmed.length !== 1 || isReservedPlayerKey(trimmed)) return fallback;
+  return lower;
+}
+
+export function formatHoldSpeedKey(key: string): string {
+  if (!key || key === HOLD_SPEED_SPACE_KEY) return 'SPACE';
+  return key.toUpperCase();
+}
+
+export function isHoldSpeedKeyEvent(
+  eventKey: string,
+  eventCode: string,
+  configuredKey: string,
+): boolean {
+  if (!configuredKey) return false;
+  if (configuredKey === HOLD_SPEED_SPACE_KEY) {
+    return eventKey === ' ' || eventCode === 'Space';
+  }
+  return eventKey.toLowerCase() === configuredKey.toLowerCase();
+}
+
+export function resolveSafeHoldSpeedKey(raw: unknown, reservedKeys: Iterable<string>): string {
+  const sanitized = sanitizeHoldSpeedKey(raw);
+  if (sanitized === HOLD_SPEED_SPACE_KEY) return sanitized;
+  for (const k of reservedKeys) {
+    if (k && k.trim().toLowerCase() === sanitized) return HOLD_SPEED_SPACE_KEY;
+  }
+  return sanitized;
 }
 
 export function sanitizeSpeedShortcut(value: unknown, fallback: string): string {

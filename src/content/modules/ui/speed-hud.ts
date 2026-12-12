@@ -384,7 +384,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
       e.preventDefault();
       e.stopPropagation();
       releaseSliderFocus();
-      if (!e.repeat && !state.holdSpaceSpeedUp) {
+      if (!e.repeat && (!state.holdSpaceSpeedUp || (state.holdSpeedKey || ' ') !== ' ')) {
         togglePlayPause();
       }
       return;

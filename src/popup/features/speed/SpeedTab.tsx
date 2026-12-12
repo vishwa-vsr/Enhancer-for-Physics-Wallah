@@ -20,6 +20,9 @@ import {
   volumeBubbleDelay,
   holdSpaceSpeedUp,
   holdSpaceSpeed,
+  holdSpeedKey,
+  formatHoldSpeedKey,
+  sanitizeHoldSpeedKey,
   keySpeedUp,
   keySlowDown,
   keyReset,
@@ -87,8 +90,10 @@ type SpeedKeyType = 'keySpeedUp' | 'keySlowDown' | 'keyReset';
 export function SpeedTab() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [hotkeyNotice, setHotkeyNotice] = useState<string | null>(null);
+  const [holdKeyNotice, setHoldKeyNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const liveSaveTimerRef = useRef<number | null>(null);
+  const holdNoticeTimerRef = useRef<number | null>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
   const speedValueRef = useRef<HTMLSpanElement>(null);
   const isDraggingRef = useRef(false);
@@ -132,6 +137,10 @@ export function SpeedTab() {
     return () => {
       clearNoticeTimer();
       clearLiveSaveTimer();
+      if (holdNoticeTimerRef.current) {
+        clearTimeout(holdNoticeTimerRef.current);
+        holdNoticeTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -142,6 +151,20 @@ export function SpeedTab() {
       noticeTimerRef.current = window.setTimeout(() => {
         setHotkeyNotice(null);
         noticeTimerRef.current = null;
+      }, 3600);
+    }
+  };
+
+  const showHoldKeyNotice = (message: string | null) => {
+    if (holdNoticeTimerRef.current) {
+      clearTimeout(holdNoticeTimerRef.current);
+      holdNoticeTimerRef.current = null;
+    }
+    setHoldKeyNotice(message);
+    if (message) {
+      holdNoticeTimerRef.current = window.setTimeout(() => {
+        setHoldKeyNotice(null);
+        holdNoticeTimerRef.current = null;
       }, 3600);
     }
   };
@@ -236,6 +259,15 @@ export function SpeedTab() {
     const reservedWarning = getReservedShortcutWarning(candidateKey);
     if (reservedWarning) return reservedWarning;
     const conflict = findConflictingShortcut(keyType, candidateKey);
+    if (conflict) return `"${candidateKey.toUpperCase()}" is already used by ${conflict}.`;
+    return null;
+  };
+
+  const validateHoldKey = (candidateKey: string) => {
+    if (candidateKey === ' ') return null;
+    const reservedWarning = getReservedShortcutWarning(candidateKey);
+    if (reservedWarning) return reservedWarning;
+    const conflict = findConflictingShortcut('holdSpeedKey', candidateKey);
     if (conflict) return `"${candidateKey.toUpperCase()}" is already used by ${conflict}.`;
     return null;
   };
@@ -569,17 +601,40 @@ export function SpeedTab() {
           </div>
 
           <div class={shared.settingRowGroup}>
-            <FeatureRow label="Hold Space to Speed Up">
+            <FeatureRow label={`Hold ${formatHoldSpeedKey(holdSpeedKey.value)} to Speed Up`}>
               <Toggle
                 checked={holdSpaceSpeedUp.value}
                 onChange={(v) => {
                   holdSpaceSpeedUp.value = v;
                   saveSetting('holdSpaceSpeedUp', v);
                 }}
-                ariaLabel="Toggle Hold Space"
+                ariaLabel="Toggle Hold to Speed Up"
               />
             </FeatureRow>
             <CollapsibleSubOption isOpen={holdSpaceSpeedUp.value}>
+              <div class={shared.featureConfigRow}>
+                <span class={shared.configLabel}>Hold Key</span>
+                <div class={styles.holdKeyInputWrap}>
+                  <ShortcutInput
+                    value={holdSpeedKey.value}
+                    allowSpace
+                    onChange={(v) => {
+                      const next = sanitizeHoldSpeedKey(v);
+                      holdSpeedKey.value = next;
+                      saveSetting('holdSpeedKey', next);
+                    }}
+                    validate={validateHoldKey}
+                    onNotice={showHoldKeyNotice}
+                    title="Key to hold for temporary speed boost (Backspace resets to Space, default: Space)"
+                    ariaLabel="Hold to Speed Up Key"
+                  />
+                </div>
+              </div>
+              {holdKeyNotice && (
+                <div class={shared.hotkeyNotice} role="status" aria-live="polite">
+                  {holdKeyNotice}
+                </div>
+              )}
               <div class={shared.featureConfigRow}>
                 <span class={shared.configLabel}>Speed Up Rate</span>
                 <Stepper

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Video Speed Switch**: Added a toggle on the **Speed Widget** card to turn custom speed and the player speed bar on or off in one click (turning it off resets to `1.0x` and keeps PW's own speed button visible, while speed shortcuts, Hold Space, and Skip Silence still work on their own).
 - **Snap Point Dots**: Added dots on the popup speed line for each snap point (`1x`, `1.5x`, `2x`, `2.5x`) that light up when active.
+- **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap).
 
 ### Changed
 

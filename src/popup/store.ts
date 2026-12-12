@@ -8,14 +8,22 @@ import {
 } from '@shared/types';
 import { loadSettings, onSettingsChanged, saveSettings } from '@shared/storage';
 import {
+  formatHoldSpeedKey,
   getReservedShortcutWarning,
+  resolveSafeHoldSpeedKey,
   resolveSafeSpeedShortcuts,
+  sanitizeHoldSpeedKey,
   sanitizeSpeedShortcut,
 } from '@shared/shortcuts';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '@shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audio';
 
-export { getReservedShortcutWarning, sanitizeSpeedShortcut };
+export {
+  formatHoldSpeedKey,
+  getReservedShortcutWarning,
+  sanitizeHoldSpeedKey,
+  sanitizeSpeedShortcut,
+};
 
 // ===== Master & Speed/Quality signals =====
 export const extensionEnabled = signal(DEFAULT_SETTINGS.extensionEnabled);
@@ -52,6 +60,7 @@ export const showVolumeBubble = signal(DEFAULT_SETTINGS.showVolumeBubble);
 export const volumeBubbleDelay = signal(DEFAULT_SETTINGS.volumeBubbleDelay);
 export const holdSpaceSpeedUp = signal(DEFAULT_SETTINGS.holdSpaceSpeedUp);
 export const holdSpaceSpeed = signal(DEFAULT_SETTINGS.holdSpaceSpeed);
+export const holdSpeedKey = signal(DEFAULT_SETTINGS.holdSpeedKey);
 export const keySpeedUp = signal(DEFAULT_SETTINGS.keySpeedUp);
 export const keySlowDown = signal(DEFAULT_SETTINGS.keySlowDown);
 export const keyReset = signal(DEFAULT_SETTINGS.keyReset);
@@ -83,6 +92,7 @@ export const allowShortcutsWhenHidden = signal(DEFAULT_SETTINGS.allowShortcutsWh
 export const showShortcutAlerts = signal(DEFAULT_SETTINGS.showShortcutAlerts);
 
 export type ShortcutKeyId =
+  | 'holdSpeedKey'
   | 'keySpeedUp'
   | 'keySlowDown'
   | 'keyReset'
@@ -98,6 +108,7 @@ const ALL_SHORTCUT_ENTRIES: Array<{
   label: string;
   signal: { value: string };
 }> = [
+  { id: 'holdSpeedKey', label: 'Hold to Speed Up', signal: holdSpeedKey },
   { id: 'keySpeedUp', label: 'Speed Up', signal: keySpeedUp },
   { id: 'keySlowDown', label: 'Slow Down', signal: keySlowDown },
   { id: 'keyReset', label: 'Reset Speed', signal: keyReset },
@@ -244,8 +255,10 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
     snapPoints.value = Array.isArray(val) ? (val as number[]) : [...DEFAULT_SETTINGS.snapPoints];
   },
   keySlideViewer: (val) => {
-    keySlideViewer.value =
-      typeof val === 'string' ? val : DEFAULT_SETTINGS.keySlideViewer;
+    keySlideViewer.value = typeof val === 'string' ? val : DEFAULT_SETTINGS.keySlideViewer;
+  },
+  holdSpeedKey: (val) => {
+    holdSpeedKey.value = sanitizeHoldSpeedKey(val);
   },
   finishTimeFormat: (val) => {
     finishTimeFormat.value = val === 'full' ? 'full' : 'clock';
@@ -296,6 +309,7 @@ export async function initStore() {
     'preferredQuality',
     'snapPoints',
     'keySlideViewer',
+    'holdSpeedKey',
     'finishTimeFormat',
     'volumeBoosterLevel',
     'thinProgressBarHeight',
@@ -323,6 +337,24 @@ export async function initStore() {
   }
   if (Object.keys(shortcutCleanup).length > 0) {
     saveSettings(shortcutCleanup);
+  }
+
+  const resolvedHoldKey = resolveSafeHoldSpeedKey(holdSpeedKey.value, [
+    resolvedSpeedKeys.keySpeedUp,
+    resolvedSpeedKeys.keySlowDown,
+    resolvedSpeedKeys.keyReset,
+    keyChat.value,
+    keyTimeline.value,
+    keyNotes.value,
+    keyDoubt.value,
+    keyFullscreen.value,
+    keyExit.value,
+  ]);
+  if (resolvedHoldKey !== holdSpeedKey.value) {
+    holdSpeedKey.value = resolvedHoldKey;
+    saveSettings({ holdSpeedKey: resolvedHoldKey });
+  } else if (s.holdSpeedKey !== undefined && s.holdSpeedKey !== holdSpeedKey.value) {
+    saveSettings({ holdSpeedKey: holdSpeedKey.value });
   }
 
   // Listen for real-time updates from content script (e.g., time saved or quality)

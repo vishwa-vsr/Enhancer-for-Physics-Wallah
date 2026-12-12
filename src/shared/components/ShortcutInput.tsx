@@ -12,6 +12,7 @@ export interface ShortcutInputProps {
   validate?: (candidateKey: string) => string | null;
   onNotice?: (message: string | null) => void;
   className?: string;
+  allowSpace?: boolean;
 }
 
 export const ShortcutInput = ({
@@ -25,6 +26,7 @@ export const ShortcutInput = ({
   validate,
   onNotice,
   className = '',
+  allowSpace = false,
 }: ShortcutInputProps) => {
   const [isEditing, setIsEditing] = useState(false);
 
@@ -63,8 +65,24 @@ export const ShortcutInput = ({
       return;
     }
 
-    // Reserve spacebar
+    // Reserve spacebar unless this input explicitly allows it (hold-to-speed-up key)
     if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Space') {
+      if (allowSpace) {
+        if (validate) {
+          const error = validate(' ');
+          if (error) {
+            if (onNotice) onNotice(error);
+            setIsEditing(false);
+            input.blur();
+            return;
+          }
+        }
+        onChange(' ');
+        if (onNotice) onNotice(null);
+        setIsEditing(false);
+        input.blur();
+        return;
+      }
       if (onNotice) {
         onNotice('Spacebar is reserved for video playback and speed hold.');
       }
@@ -99,7 +117,13 @@ export const ShortcutInput = ({
     input.blur();
   };
 
-  const displayValue = isEditing ? placeholder : value ? value.toUpperCase() : emptyLabel;
+  const displayValue = isEditing
+    ? placeholder
+    : value === ' '
+      ? 'SPACE'
+      : value
+        ? value.toUpperCase()
+        : emptyLabel;
 
   return (
     <input
@@ -113,7 +137,9 @@ export const ShortcutInput = ({
       onKeyDown={handleKeyDown}
       title={
         title ||
-        (value ? `Shortcut: ${value.toUpperCase()} (Click to change)` : 'Click to set shortcut')
+        (value
+          ? `Shortcut: ${value === ' ' ? 'SPACE' : value.toUpperCase()} (Click to change)`
+          : 'Click to set shortcut')
       }
       aria-label={ariaLabel || 'Keyboard Shortcut Key'}
     />

@@ -58,6 +58,7 @@ export interface PopupSettings extends HideSettings {
   volumeBubbleDelay: number;
   holdSpaceSpeedUp: boolean;
   holdSpaceSpeed: number;
+  holdSpeedKey: string; // Key held to temporarily speed up; ' ' (Space) by default
   alwaysExpandWidget: boolean;
   lectureTimeEnabled: boolean;
   showFinishTime: boolean;
@@ -152,6 +153,7 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   volumeBubbleDelay: 0.4,
   holdSpaceSpeedUp: false,
   holdSpaceSpeed: 2.0,
+  holdSpeedKey: ' ',
   alwaysExpandWidget: false,
   lectureTimeEnabled: true,
   showFinishTime: true,
