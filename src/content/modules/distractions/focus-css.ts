@@ -4,7 +4,6 @@ import { getActiveVideo } from '../video/detector';
 import {
   findSettingsButton,
   setHidden,
-  findNativeSpeedBadges,
   isProtectedPlayerStructure,
   resolvePlayerToolbarSlots,
   syncTimelineVisibility,
@@ -28,7 +27,6 @@ export const classMap: Record<keyof HideSettings, string> = {
   hideNoteTimeline: 'pwc-hide-notetimeline',
   hideTimeLine: 'pwc-hide-timeline',
   hideTimeText: 'pwc-hide-timetext',
-  hideSpeed: 'pwc-hide-speed',
   hideSetting: 'pwc-hide-setting',
 };
 
@@ -97,33 +95,10 @@ export function applyDistractorsState(): void {
     applySlotOrFallback(slots.askai, findAskAIButton, 'askai', activeSettings.hideAskAI);
   }
 
-  // Handle native Speed Badges next to the timer (dynamic — CSS can't target)
+  // Sync injected Speed Widget visibility with master & Video Speed switches
   const container = document.getElementById('pwc-speed-control');
-  const nativeBadges = findNativeSpeedBadges();
-
-  if (!state.extensionEnabled) {
-    if (container) {
-      setHidden(container, true);
-    }
-    for (const el of nativeBadges) {
-      setHidden(el, false);
-    }
-  } else {
-    if (activeSettings.hideSpeed) {
-      if (container) {
-        setHidden(container, true);
-      }
-      for (const el of nativeBadges) {
-        setHidden(el, true);
-      }
-    } else {
-      if (container) {
-        setHidden(container, false);
-      }
-      for (const el of nativeBadges) {
-        setHidden(el, false);
-      }
-    }
+  if (container) {
+    setHidden(container, !state.extensionEnabled || !state.videoSpeedEnabled);
   }
 
   // Handle Skip Silence icon hiding

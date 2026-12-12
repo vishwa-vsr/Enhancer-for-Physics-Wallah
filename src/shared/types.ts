@@ -15,7 +15,6 @@ export interface HideSettings {
   hideNoteTimeline: boolean;
   hideTimeLine: boolean;
   hideTimeText: boolean;
-  hideSpeed: boolean;
   hideSetting: boolean;
 }
 
@@ -27,7 +26,6 @@ export const DEFAULT_HIDE_SETTINGS: HideSettings = {
   hideNoteTimeline: false,
   hideTimeLine: false,
   hideTimeText: false,
-  hideSpeed: false,
   hideSetting: false,
 };
 
@@ -36,6 +34,7 @@ export const HIDE_SETTING_KEYS = Object.keys(DEFAULT_HIDE_SETTINGS) as (keyof Hi
 // ===== All chrome.storage keys used by the popup =====
 export interface PopupSettings extends HideSettings {
   // Speed controls
+  videoSpeedEnabled: boolean;
   preferredSpeed: number;
   constantVideoQuality: boolean;
   preferredQuality: VideoQuality;
@@ -132,6 +131,7 @@ export interface PopupSettings extends HideSettings {
 // ===== Defaults matching existing popup behavior =====
 export const DEFAULT_SETTINGS: PopupSettings = {
   ...DEFAULT_HIDE_SETTINGS,
+  videoSpeedEnabled: true,
   preferredSpeed: 1.0,
   constantVideoQuality: false,
   preferredQuality: '720p',

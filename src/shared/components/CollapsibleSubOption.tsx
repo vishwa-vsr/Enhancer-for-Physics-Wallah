@@ -5,7 +5,7 @@ interface CollapsibleSubOptionProps {
   isOpen: boolean;
   children: ComponentChildren;
   className?: string;
-  variant?: 'default' | 'hud' | 'hudSub';
+  variant?: 'default' | 'hud';
 }
 
 export function CollapsibleSubOption({
@@ -14,12 +14,7 @@ export function CollapsibleSubOption({
   className = '',
   variant = 'default',
 }: CollapsibleSubOptionProps) {
-  let variantClass = styles.defaultVariant;
-  if (variant === 'hud') {
-    variantClass = styles.hudVariant;
-  } else if (variant === 'hudSub') {
-    variantClass = styles.hudSubVariant;
-  }
+  const variantClass = variant === 'hud' ? styles.hudVariant : styles.defaultVariant;
 
   return (
     <div

@@ -7,9 +7,9 @@ import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
 import { saveSetting } from '@shared/storage';
 import { clamp, sanitizeSnapPoints } from '@shared/utils';
 import {
+  videoSpeedEnabled,
   preferredSpeed,
   snapPoints,
-  hideSpeed,
   alwaysExpandWidget,
   enableHotkeys,
   speedScrollEnabled,
@@ -71,6 +71,20 @@ function sliderPercentToSpeed(pct: number, points: number[]): number {
   return pts[2] + frac * (pts[3] - pts[2]);
 }
 
+function resolveSliderSpeed(
+  pct: number,
+  points: number[],
+): { speed: number; snappedIndex: number | null } {
+  const snapPercents = [0, 100 / 3, 200 / 3, 100];
+  for (let i = 0; i < snapPercents.length; i++) {
+    if (Math.abs(pct - snapPercents[i]) <= 2.0) {
+      return { speed: points[i], snappedIndex: i };
+    }
+  }
+  const raw = sliderPercentToSpeed(pct, points);
+  return { speed: Math.round(raw * 10) / 10, snappedIndex: null };
+}
+
 type SpeedKeyType = 'keySpeedUp' | 'keySlowDown' | 'keyReset';
 
 export function SpeedTab() {
@@ -79,6 +93,7 @@ export function SpeedTab() {
   const [holdKeyNotice, setHoldKeyNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const holdNoticeTimerRef = useRef<number | null>(null);
+  const liveSaveTimerRef = useRef<number | null>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
   const speedValueRef = useRef<HTMLSpanElement>(null);
   const isDraggingRef = useRef(false);
@@ -97,7 +112,7 @@ export function SpeedTab() {
 
   useEffect(() => {
     if (sliderRef.current && !isDraggingRef.current) {
-      sliderRef.current.style.setProperty('--percent', `${percent}%`);
+      sliderRef.current.value = String(Math.round(percent * 10));
     }
     if (speedValueRef.current && !isDraggingRef.current) {
       speedValueRef.current.textContent = `${speed.toFixed(1)}x`;
@@ -111,6 +126,13 @@ export function SpeedTab() {
     }
   };
 
+  const clearLiveSaveTimer = () => {
+    if (liveSaveTimerRef.current) {
+      clearTimeout(liveSaveTimerRef.current);
+      liveSaveTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     return () => {
       clearNoticeTimer();
@@ -118,6 +140,7 @@ export function SpeedTab() {
         clearTimeout(holdNoticeTimerRef.current);
         holdNoticeTimerRef.current = null;
       }
+      clearLiveSaveTimer();
     };
   }, []);
 
@@ -150,44 +173,45 @@ export function SpeedTab() {
     setEditorOpen((prev) => !prev);
   };
 
+  const scheduleLiveSpeedSave = (val: number) => {
+    clearLiveSaveTimer();
+    liveSaveTimerRef.current = window.setTimeout(() => {
+      liveSaveTimerRef.current = null;
+      saveSetting('preferredSpeed', val);
+    }, 60);
+  };
+
   const handleSliderInput = (e: Event) => {
     isDraggingRef.current = true;
     const target = e.target as HTMLInputElement;
     const pct = parseFloat(target.value) / 10;
-    let val = sliderPercentToSpeed(pct, pts);
+    const { speed: resolved, snappedIndex } = resolveSliderSpeed(pct, pts);
 
-    // Magnetic snapping within ~1.8% of any snap point
-    const snapPercents = [0, 100 / 3, 200 / 3, 100];
-    for (let i = 0; i < snapPercents.length; i++) {
-      if (Math.abs(pct - snapPercents[i]) <= 1.8) {
-        val = pts[i];
-        break;
+    if (snappedIndex !== null) {
+      const snapSliderVal = String(Math.round(tickPositions[snappedIndex] * 10));
+      if (target.value !== snapSliderVal) {
+        target.value = snapSliderVal;
       }
     }
 
-    const actualPct = speedToSliderPercent(val, pts);
-    target.style.setProperty('--percent', `${actualPct}%`);
-    const rounded = Math.round(val * 10) / 10;
     if (speedValueRef.current) {
-      speedValueRef.current.textContent = `${rounded.toFixed(1)}x`;
+      speedValueRef.current.textContent = `${resolved.toFixed(1)}x`;
+    }
+    if (preferredSpeed.value !== resolved) {
+      preferredSpeed.value = resolved;
+      scheduleLiveSpeedSave(resolved);
     }
   };
 
   const handleSliderChange = (e: Event) => {
     isDraggingRef.current = false;
+    clearLiveSaveTimer();
     const target = e.target as HTMLInputElement;
     const pct = parseFloat(target.value) / 10;
-    let val = sliderPercentToSpeed(pct, pts);
+    const { speed: finalVal } = resolveSliderSpeed(pct, pts);
 
-    const snapPercents = [0, 100 / 3, 200 / 3, 100];
-    for (let i = 0; i < snapPercents.length; i++) {
-      if (Math.abs(pct - snapPercents[i]) <= 1.8) {
-        val = pts[i];
-        break;
-      }
-    }
-
-    const finalVal = Math.round(val * 10) / 10;
+    const finalPct = speedToSliderPercent(finalVal, pts);
+    target.value = String(Math.round(finalPct * 10));
     preferredSpeed.value = finalVal;
     saveSetting('preferredSpeed', finalVal);
   };
@@ -249,227 +273,263 @@ export function SpeedTab() {
   };
 
   const tickPositions = [0, 100 / 3, 200 / 3, 100];
+  const isVideoSpeedOn = videoSpeedEnabled.value;
+
+  const toggleVideoSpeed = (next: boolean) => {
+    videoSpeedEnabled.value = next;
+    saveSetting('videoSpeedEnabled', next);
+    if (!next) {
+      setEditorOpen(false);
+    }
+  };
 
   return (
     <div class={shared.tabStack}>
-      {/* === 1. Speed Controls HUD Card === */}
-      <section class={styles.hudSection}>
-        <div class={styles.hudHeader}>
-          <span class={styles.hudTitle}>Video Speed</span>
-          <div class={styles.hudControlsGroup}>
-            <button
-              type="button"
-              class={shared.resetSpeedBtn}
-              onClick={resetSpeed}
-              title="Reset speed to 1.0x"
-              aria-label="Reset speed"
-            >
-              <svg
-                class={shared.resetIcon}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              class={`${shared.settingsToggleBtn} ${editorOpen ? styles.settingsToggleBtnActive : ''}`}
-              onClick={toggleEditor}
-              aria-expanded={editorOpen ? 'true' : 'false'}
-              title="Customize Speed Snap Points"
-              aria-label="Customize Speed Snap Points"
-            >
-              <svg
-                class={styles.settingsIcon}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-            </button>
-            <span ref={speedValueRef} class={styles.hudValue}>
-              {speed.toFixed(1)}x
-            </span>
-          </div>
-        </div>
-
-        <div class={styles.sliderWrapper}>
-          <input
-            ref={sliderRef}
-            type="range"
-            min="0"
-            max="1000"
-            step="1"
-            value={Math.round(percent * 10)}
-            onInput={handleSliderInput}
-            onChange={handleSliderChange}
-            onPointerUp={() => {
-              isDraggingRef.current = false;
-            }}
-            class={styles.speedSlider}
-            aria-label="Playback Speed Slider"
-          />
-          <div class={styles.ticksRow}>
-            {pts.map((pt, i) => (
-              <span
-                key={i}
-                class={styles.tickLabel}
-                style={{ left: `${tickPositions[i]}%` }}
-                onClick={() => {
-                  preferredSpeed.value = pt;
-                  saveSetting('preferredSpeed', pt);
-                }}
-              >
-                {pt.toFixed(1).replace(/\.0$/, '')}x
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Snap Points Collapsible Editor with Smooth 2-way Animation */}
-        <CollapsibleSubOption isOpen={editorOpen} variant="hud">
-          <div class={styles.presetsEditorSection}>
-            <div class={styles.presetEditorHeader}>
-              <span class={styles.presetEditorTitle}>Edit Snap Points</span>
-              <button
-                type="button"
-                class={styles.snapResetDefaultsBtn}
-                onClick={resetSnapDefaults}
-                title="Reset Snap Points to 1.0x, 1.5x, 2.0x, 2.5x"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="11"
-                  height="11"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                Reset
-              </button>
+      {/* === 1. Speed Widget Card === */}
+      <section class={shared.sectionGroup} aria-label="Speed Widget Settings">
+        <h2 class={shared.sectionTitle}>Speed Widget</h2>
+        <section
+          class={`${styles.hudSection} ${!isVideoSpeedOn ? styles.hudSectionCollapsed : ''}`}
+        >
+          <div class={`${styles.hudHeader} ${!isVideoSpeedOn ? styles.hudHeaderCollapsed : ''}`}>
+            <div class={styles.hudTitleGroup}>
+              <label class={styles.hudTitle} onClick={() => toggleVideoSpeed(!isVideoSpeedOn)}>
+                Video Speed
+              </label>
+              {isVideoSpeedOn && (
+                <span ref={speedValueRef} class={styles.hudValue}>
+                  {speed.toFixed(1)}x
+                </span>
+              )}
             </div>
-            <div class={styles.presetsEditorGrid}>
-              {pts.map((_pt, i) => (
-                <div key={i} class={styles.presetEditBox}>
-                  <span class={styles.presetLabel}>Pt {i + 1}</span>
-                  <div class={styles.snapInputWrapper}>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      spellcheck={false}
-                      value={snapDrafts[i] ?? ''}
-                      class={styles.snapEditInput}
-                      aria-label={`Snap point ${i + 1} speed`}
-                      onFocus={() => {
-                        editingSnapIndexRef.current = i;
-                      }}
-                      onInput={(e) => handleSnapInput(i, (e.target as HTMLInputElement).value)}
-                      onBlur={() => {
-                        if (editingSnapIndexRef.current !== i) return;
-                        commitSnapDraft(i);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.isComposing) {
-                          e.preventDefault();
-                          commitSnapDraft(i);
-                          (e.target as HTMLInputElement).blur();
-                        } else if (e.key === 'Escape') {
-                          e.preventDefault();
-                          editingSnapIndexRef.current = null;
-                          setSnapDrafts(pts.map((pt) => pt.toFixed(1)));
-                          (e.target as HTMLInputElement).blur();
-                        }
-                      }}
-                    />
-                    <span class={styles.snapUnit}>x</span>
+            <div class={styles.hudControlsGroup}>
+              {isVideoSpeedOn && (
+                <>
+                  <button
+                    type="button"
+                    class={shared.resetSpeedBtn}
+                    onClick={resetSpeed}
+                    title="Reset speed to 1.0x"
+                    aria-label="Reset speed"
+                  >
+                    <svg
+                      class={shared.resetIcon}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class={`${shared.settingsToggleBtn} ${editorOpen ? styles.settingsToggleBtnActive : ''}`}
+                    onClick={toggleEditor}
+                    aria-expanded={editorOpen ? 'true' : 'false'}
+                    title="Customize Speed Snap Points"
+                    aria-label="Customize Speed Snap Points"
+                  >
+                    <svg
+                      class={styles.settingsIcon}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                    </svg>
+                  </button>
+                </>
+              )}
+              <Toggle
+                checked={isVideoSpeedOn}
+                onChange={toggleVideoSpeed}
+                ariaLabel="Toggle Video Speed"
+              />
+            </div>
+          </div>
+
+          <CollapsibleSubOption isOpen={isVideoSpeedOn} className={styles.hudBodyCollapsible}>
+            <div class={styles.hudBodyInner}>
+              <div class={styles.sliderWrapper}>
+                <div class={styles.sliderTrackContainer}>
+                  <div class={styles.sliderTrackBar} />
+                  <div class={styles.snapDotsLayer} aria-hidden="true">
+                    {pts.map((pt, i) => {
+                      const isActiveSnap = Math.abs(speed - pt) < 0.06;
+                      return (
+                        <span
+                          key={i}
+                          class={`${styles.snapDot} ${isActiveSnap ? styles.snapDotActive : ''}`}
+                          style={{ left: `${tickPositions[i]}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <input
+                    ref={sliderRef}
+                    type="range"
+                    min="0"
+                    max="1000"
+                    step="1"
+                    defaultValue={String(Math.round(percent * 10))}
+                    onInput={handleSliderInput}
+                    onChange={handleSliderChange}
+                    onPointerUp={() => {
+                      isDraggingRef.current = false;
+                    }}
+                    onPointerCancel={() => {
+                      isDraggingRef.current = false;
+                      clearLiveSaveTimer();
+                    }}
+                    onBlur={() => {
+                      isDraggingRef.current = false;
+                    }}
+                    class={styles.speedSlider}
+                    aria-label="Playback Speed Slider"
+                  />
+                </div>
+                <div class={styles.ticksRow}>
+                  {pts.map((pt, i) => {
+                    const isActiveSnap = Math.abs(speed - pt) < 0.06;
+                    return (
+                      <span
+                        key={i}
+                        class={`${styles.tickLabel} ${isActiveSnap ? styles.tickLabelActive : ''}`}
+                        style={{ left: `${tickPositions[i]}%` }}
+                        onClick={() => {
+                          preferredSpeed.value = pt;
+                          saveSetting('preferredSpeed', pt);
+                        }}
+                      >
+                        {pt.toFixed(1).replace(/\.0$/, '')}x
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Snap Points Collapsible Editor with Smooth 2-way Animation */}
+              <CollapsibleSubOption isOpen={editorOpen} variant="hud">
+                <div class={styles.presetsEditorSection}>
+                  <div class={styles.presetEditorHeader}>
+                    <span class={styles.presetEditorTitle}>Edit Snap Points</span>
+                    <button
+                      type="button"
+                      class={styles.snapResetDefaultsBtn}
+                      onClick={resetSnapDefaults}
+                      title="Reset Snap Points to 1.0x, 1.5x, 2.0x, 2.5x"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="11"
+                        height="11"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                      </svg>
+                      Reset
+                    </button>
+                  </div>
+                  <div class={styles.presetsEditorGrid}>
+                    {pts.map((_pt, i) => (
+                      <div key={i} class={styles.presetEditBox}>
+                        <span class={styles.presetLabel}>Pt {i + 1}</span>
+                        <div class={styles.snapInputWrapper}>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            spellcheck={false}
+                            value={snapDrafts[i] ?? ''}
+                            class={styles.snapEditInput}
+                            aria-label={`Snap point ${i + 1} speed`}
+                            onFocus={() => {
+                              editingSnapIndexRef.current = i;
+                            }}
+                            onInput={(e) =>
+                              handleSnapInput(i, (e.target as HTMLInputElement).value)
+                            }
+                            onBlur={() => {
+                              if (editingSnapIndexRef.current !== i) return;
+                              commitSnapDraft(i);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.isComposing) {
+                                e.preventDefault();
+                                commitSnapDraft(i);
+                                (e.target as HTMLInputElement).blur();
+                              } else if (e.key === 'Escape') {
+                                e.preventDefault();
+                                editingSnapIndexRef.current = null;
+                                setSnapDrafts(pts.map((pt) => pt.toFixed(1)));
+                                (e.target as HTMLInputElement).blur();
+                              }
+                            }}
+                          />
+                          <span class={styles.snapUnit}>x</span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
+              </CollapsibleSubOption>
+
+              {/* Direct Speed Bar Rows */}
+              <div class={styles.hudFooterRow}>
+                <label
+                  class={styles.hudFooterTitle}
+                  onClick={() => {
+                    alwaysExpandWidget.value = !alwaysExpandWidget.value;
+                    saveSetting('alwaysExpandWidget', alwaysExpandWidget.value);
+                  }}
+                >
+                  Always Expand Speed Bar
+                </label>
+                <Toggle
+                  checked={alwaysExpandWidget.value}
+                  onChange={(v) => {
+                    alwaysExpandWidget.value = v;
+                    saveSetting('alwaysExpandWidget', v);
+                  }}
+                  ariaLabel="Toggle Always Expand Speed Bar"
+                />
+              </div>
+
+              <div class={styles.hudFooterRow}>
+                <label
+                  class={styles.hudFooterTitle}
+                  onClick={() => {
+                    speedScrollEnabled.value = !speedScrollEnabled.value;
+                    saveSetting('speedScrollEnabled', speedScrollEnabled.value);
+                  }}
+                >
+                  Scroll to Adjust Speed
+                </label>
+                <Toggle
+                  checked={speedScrollEnabled.value}
+                  onChange={(v) => {
+                    speedScrollEnabled.value = v;
+                    saveSetting('speedScrollEnabled', v);
+                  }}
+                  ariaLabel="Toggle Scroll to Adjust Speed"
+                />
+              </div>
             </div>
-          </div>
-        </CollapsibleSubOption>
-
-        {/* Integrated Speed Widget Footer Row & Sub-option */}
-        <div class={styles.hudFooterRow}>
-          <label
-            class={styles.hudFooterTitle}
-            onClick={() => {
-              const nextHidden = !hideSpeed.value;
-              hideSpeed.value = nextHidden;
-              saveSetting('hideSpeed', nextHidden);
-            }}
-          >
-            Show Speed Widget
-          </label>
-          <Toggle
-            checked={!hideSpeed.value}
-            onChange={(v) => {
-              hideSpeed.value = !v;
-              saveSetting('hideSpeed', !v);
-            }}
-            ariaLabel="Toggle Show Speed Widget"
-          />
-        </div>
-
-        <CollapsibleSubOption isOpen={!hideSpeed.value} variant="hudSub">
-          <div class={styles.hudSubRow}>
-            <label
-              class={shared.configLabel}
-              style={{ cursor: 'pointer', userSelect: 'none' }}
-              onClick={() => {
-                alwaysExpandWidget.value = !alwaysExpandWidget.value;
-                saveSetting('alwaysExpandWidget', alwaysExpandWidget.value);
-              }}
-            >
-              Always Expand Speed Bar
-            </label>
-            <Toggle
-              checked={alwaysExpandWidget.value}
-              onChange={(v) => {
-                alwaysExpandWidget.value = v;
-                saveSetting('alwaysExpandWidget', v);
-              }}
-              ariaLabel="Toggle Always Expand Speed Bar"
-            />
-          </div>
-          <div class={styles.hudSubRow}>
-            <label
-              class={shared.configLabel}
-              style={{ cursor: 'pointer', userSelect: 'none' }}
-              onClick={() => {
-                speedScrollEnabled.value = !speedScrollEnabled.value;
-                saveSetting('speedScrollEnabled', speedScrollEnabled.value);
-              }}
-            >
-              Scroll to Adjust Speed
-            </label>
-            <Toggle
-              checked={speedScrollEnabled.value}
-              onChange={(v) => {
-                speedScrollEnabled.value = v;
-                saveSetting('speedScrollEnabled', v);
-              }}
-              ariaLabel="Toggle Scroll to Adjust Speed"
-            />
-          </div>
-        </CollapsibleSubOption>
+          </CollapsibleSubOption>
+        </section>
       </section>
 
       {/* === 2. Extra Controls Card === */}

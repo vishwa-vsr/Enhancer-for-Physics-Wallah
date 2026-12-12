@@ -693,6 +693,39 @@ try {
     });
     process.exit(1);
   }
+
+  // Show Speed Widget was merged into Video Speed; Always Expand & Scroll to Adjust sit directly in the card
+  if (
+    mount.querySelector('input[aria-label="Toggle Show Speed Widget"]') ||
+    !mount.querySelector('input[aria-label="Toggle Always Expand Speed Bar"]') ||
+    !mount.querySelector('input[aria-label="Toggle Scroll to Adjust Speed"]')
+  ) {
+    console.error('FAIL: Show Speed Widget should be removed and Always Expand / Scroll rows should be visible!');
+    process.exit(1);
+  }
+
+  // Video Speed master switch collapses card body, hides Reset/Gear buttons, and persists videoSpeedEnabled
+  const videoSpeedToggle = mount.querySelector('input[aria-label="Toggle Video Speed"]');
+  if (!videoSpeedToggle || !mount.querySelector('button[aria-label="Reset speed"]')) {
+    console.error('FAIL: Video Speed toggle or Reset speed button missing in SpeedTab!');
+    process.exit(1);
+  }
+  videoSpeedToggle.checked = false;
+  videoSpeedToggle.dispatchEvent(new pWin.Event('change', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const videoSpeedSaves = popupStorageSets.filter((s) => 'videoSpeedEnabled' in s);
+  if (
+    videoSpeedSaves.length !== 1 ||
+    videoSpeedSaves[0].videoSpeedEnabled !== false ||
+    mount.querySelector('button[aria-label="Reset speed"]') ||
+    mount.querySelector('button[aria-label="Customize Speed Snap Points"]')
+  ) {
+    console.error('FAIL: Turning Video Speed OFF did not save or hide header controls!', {
+      videoSpeedSaves,
+      hasReset: !!mount.querySelector('button[aria-label="Reset speed"]'),
+    });
+    process.exit(1);
+  }
 } finally {
   globalThis.window = prevWindow;
   globalThis.document = prevDocument;
@@ -1162,9 +1195,166 @@ if (tbDoc.getElementById('pwc-thin-progress-bar')) {
 console.log('PASS: Persistent thin progress bar tests passed.');
 
 // ============================================================================
-// Layer 8: Custom Hold-to-Speed-Up Key (Issue #81) Tests
+// Layer 8: Video Speed Toggle Switch & Independent Shortcuts Checks
 // ============================================================================
-console.log('[Test 8/8] Verifying custom hold-to-speed-up key (default Space)...');
+console.log('[Test 8/8] Verifying videoSpeedEnabled toggle, reset to 1.0x, native badge restore, and independent shortcuts...');
+
+const vsHtml = `<!DOCTYPE html>
+<html>
+<head><title>Physics Wallah - Watch</title></head>
+<body>
+  <div id="video-player-container">
+    <div class="video-js">
+      <video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+      <div id="interactive-layer-wrapper">
+        <div id="player-footer-controls">
+          <div class="player-footer">
+            <div id="footer-left-section"></div>
+            <div id="footer-right-section">
+              <button class="native-speed-pill" type="button">1x</button>
+              <button aria-label="Full screen">Fullscreen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+const vsDom = new JSDOM(vsHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
+  runScripts: 'dangerously',
+});
+const vsWin = vsDom.window;
+const vsDoc = vsWin.document;
+vsWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+vsWin.HTMLMediaElement.prototype.pause = () => {};
+let vsOnChangedListener = null;
+const vsStorageSets = [];
+vsWin.chrome = {
+  runtime: { id: 'vs-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          videoSpeedEnabled: true,
+          preferredSpeed: 1.8,
+          enableHotkeys: true,
+          keySpeedUp: 'h',
+          keySlowDown: 'j',
+          keyReset: 'l',
+          holdSpaceSpeedUp: true,
+          holdSpaceSpeed: 2.5,
+        }),
+      set: (obj, cb) => {
+        vsStorageSets.push(obj);
+        if (cb) cb();
+      },
+    },
+    onChanged: {
+      addListener: (fn) => {
+        vsOnChangedListener = fn;
+      },
+    },
+  },
+};
+
+vsWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 100));
+
+const vsVideo = vsDoc.querySelector('video');
+const vsNativePill = vsDoc.querySelector('.native-speed-pill');
+if (Math.abs(vsVideo.playbackRate - 1.8) > 0.01 || !vsDoc.getElementById('pwc-speed-control')) {
+  console.error('FAIL: Initial videoSpeedEnabled=true did not apply 1.8x or inject #pwc-speed-control!', {
+    rate: vsVideo.playbackRate,
+    hasCtrl: !!vsDoc.getElementById('pwc-speed-control'),
+  });
+  process.exit(1);
+}
+
+// Even if legacy hideSpeed is stored as true in chrome.storage, Video Speed ON shows the speed widget
+vsOnChangedListener({ hideSpeed: { newValue: true } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 20));
+if (!vsDoc.getElementById('pwc-speed-control')) {
+  console.error('FAIL: Legacy hideSpeed still hid #pwc-speed-control when videoSpeedEnabled=true!');
+  process.exit(1);
+}
+
+// Turning Video Speed OFF resets to 1.0x, removes widget, and keeps PW native speed pill visible
+vsOnChangedListener({ videoSpeedEnabled: { newValue: false } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 40));
+
+if (
+  Math.abs(vsVideo.playbackRate - 1.0) > 0.01 ||
+  vsDoc.getElementById('pwc-speed-control') ||
+  vsNativePill.style.display === 'none'
+) {
+  console.error('FAIL: Turning videoSpeedEnabled=false did not reset to 1.0x, remove widget, or show native pill!', {
+    rate: vsVideo.playbackRate,
+    hasCtrl: !!vsDoc.getElementById('pwc-speed-control'),
+    pillDisplay: vsNativePill.style.display,
+  });
+  process.exit(1);
+}
+
+// Simulate PW native menu setting 1.5x + play event while Video Speed is OFF -> must NOT overwrite 1.5x
+vsVideo.playbackRate = 1.5;
+vsVideo.dispatchEvent(new vsWin.Event('ratechange'));
+vsVideo.dispatchEvent(new vsWin.Event('play'));
+await new Promise((resolve) => setTimeout(resolve, 260));
+if (Math.abs(vsVideo.playbackRate - 1.5) > 0.01) {
+  console.error(`FAIL: Play event overwrote native 1.5x speed while videoSpeedEnabled=false (got ${vsVideo.playbackRate})!`);
+  process.exit(1);
+}
+
+// Independent speed shortcut (H) steps from current 1.5x -> 1.6x without saving preferredSpeed
+vsStorageSets.length = 0;
+vsDoc.dispatchEvent(new vsWin.KeyboardEvent('keydown', { key: 'h', bubbles: true, cancelable: true }));
+await new Promise((resolve) => setTimeout(resolve, 30));
+if (
+  Math.abs(vsVideo.playbackRate - 1.6) > 0.01 ||
+  vsStorageSets.some((s) => 'preferredSpeed' in s)
+) {
+  console.error('FAIL: Independent H shortcut failed or overwrote preferredSpeed while videoSpeedEnabled=false!', {
+    rate: vsVideo.playbackRate,
+    vsStorageSets,
+  });
+  process.exit(1);
+}
+
+// Independent Hold Space to Speed Up works while Video Speed is OFF and restores 1.6x on release
+vsDoc.dispatchEvent(new vsWin.KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+await new Promise((resolve) => setTimeout(resolve, 340));
+if (Math.abs(vsVideo.playbackRate - 2.5) > 0.01) {
+  console.error(`FAIL: Hold Space did not boost to 2.5x while videoSpeedEnabled=false (got ${vsVideo.playbackRate})!`);
+  process.exit(1);
+}
+vsDoc.dispatchEvent(new vsWin.KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+await new Promise((resolve) => setTimeout(resolve, 30));
+if (Math.abs(vsVideo.playbackRate - 1.6) > 0.01) {
+  console.error(`FAIL: Releasing Hold Space did not restore 1.6x while videoSpeedEnabled=false (got ${vsVideo.playbackRate})!`);
+  process.exit(1);
+}
+
+// Flipping videoSpeedEnabled back ON restores saved 1.8x and re-injects speed control
+vsOnChangedListener({ videoSpeedEnabled: { newValue: true } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 40));
+if (Math.abs(vsVideo.playbackRate - 1.8) > 0.01 || !vsDoc.getElementById('pwc-speed-control')) {
+  console.error('FAIL: Turning videoSpeedEnabled back ON did not restore 1.8x or #pwc-speed-control!', {
+    rate: vsVideo.playbackRate,
+    hasCtrl: !!vsDoc.getElementById('pwc-speed-control'),
+  });
+  process.exit(1);
+}
+
+console.log('PASS: videoSpeedEnabled toggle, native restore, and independent shortcut tests passed.');
+
+// ============================================================================
+// Layer 9: Custom Hold-to-Speed-Up Key (Issue #81) Tests
+// ============================================================================
+console.log('[Test 9/9] Verifying custom hold-to-speed-up key (default Space)...');
 
 const shortcutsBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/shortcuts.ts')],
