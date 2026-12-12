@@ -4,6 +4,7 @@ import {
   applyTemporarySpeed,
   togglePlayPause,
   getActiveVideoElement,
+  getBaseNormalSpeed,
   restoreSpeedAfterPointerHold,
 } from '../video/controller';
 import { isUserTyping } from './keyboard';
@@ -111,7 +112,9 @@ export function cancelSpaceHold(): void {
   }
   if (isHoldingSpace) {
     isHoldingSpace = false;
-    state.currentSpeed = speedBeforeHold;
+    if (state.videoSpeedEnabled) {
+      state.currentSpeed = speedBeforeHold;
+    }
     restoreSpeedAfterPointerHold();
   }
 }
@@ -142,7 +145,7 @@ export function initSpaceHold(): void {
 
         if (isHoldingSpace) return;
         if (!spacePressTimer) {
-          speedBeforeHold = state.currentSpeed;
+          speedBeforeHold = getBaseNormalSpeed();
           spacePressTimer = setTimeout(() => {
             isHoldingSpace = true;
             applyTemporarySpeed(state.holdSpaceSpeed);
@@ -174,7 +177,9 @@ export function initSpaceHold(): void {
 
         if (isHoldingSpace) {
           isHoldingSpace = false;
-          state.currentSpeed = speedBeforeHold;
+          if (state.videoSpeedEnabled) {
+            state.currentSpeed = speedBeforeHold;
+          }
           restoreSpeedAfterPointerHold();
         } else {
           // Only toggle play/pause if user is not typing in a text field

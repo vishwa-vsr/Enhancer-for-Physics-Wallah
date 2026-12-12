@@ -6,13 +6,35 @@
   box-shadow: var(--card-shadow);
   padding: 14px 14px 0 14px;
   overflow: hidden;
+  transition: padding var(--transition-normal);
+}
+
+.hudSectionCollapsed {
+  padding: 10px 14px;
 }
 
 .hudHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  min-height: 28px;
   margin-bottom: 8px;
+  transition:
+    margin-bottom var(--transition-normal),
+    min-height var(--transition-normal);
+}
+
+.hudHeaderCollapsed {
+  min-height: 22px;
+  margin-bottom: 0;
+}
+
+.hudTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .hudTitle {
@@ -22,21 +44,37 @@
   color: var(--text-muted);
   letter-spacing: 0.05em;
   margin: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
 }
 
 .hudControlsGroup {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .hudValue {
   font-family: 'Inter', var(--font-sans);
   font-size: var(--font-size-xl);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--accent-primary);
   letter-spacing: -0.02em;
-  margin-left: 2px;
+  min-width: 44px;
+}
+
+.hudBodyCollapsible {
+  margin: 0 -14px;
+  width: calc(100% + 28px);
+}
+
+.hudBodyInner {
+  padding: 0 14px;
+  box-sizing: border-box;
 }
 
 .settingsIcon {
@@ -56,27 +94,81 @@
 /* Range Slider */
 .sliderWrapper {
   position: relative;
-  margin-top: 4px;
+  margin-top: 2px;
   margin-bottom: 2px;
   padding: 0 2px;
+}
+
+.sliderTrackContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 20px;
+}
+
+.sliderTrackBar {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 6px;
+  background: var(--slider-track-bg);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.snapDotsLayer {
+  position: absolute;
+  left: 8px;
+  width: calc(100% - 16px);
+  top: 50%;
+  transform: translateY(-50%);
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.snapDot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--text-muted);
+  opacity: 0.65;
+  transform: translate(-50%, -50%);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.snapDotActive {
+  background: var(--accent-primary);
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.25);
 }
 
 .speedSlider {
   -webkit-appearance: none;
   appearance: none;
+  position: relative;
+  z-index: 3;
   width: 100%;
-  height: 6px;
-  background: linear-gradient(
-    to right,
-    var(--accent-primary) 0%,
-    var(--accent-primary) var(--percent, 14.3%),
-    var(--slider-track-bg) var(--percent, 14.3%),
-    var(--slider-track-bg) 100%
-  );
-  border-radius: var(--radius-full);
+  height: 20px;
+  background: transparent;
   outline: none;
   cursor: pointer;
   margin: 0;
+}
+
+.speedSlider::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border: none;
 }
 
 .speedSlider::-webkit-slider-thumb {
@@ -84,25 +176,32 @@
   appearance: none;
   width: 16px;
   height: 16px;
+  margin-top: -5px;
   border-radius: var(--radius-full);
-  background: var(--slider-thumb-bg);
-  border: 3px solid var(--accent-primary);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  background: var(--accent-primary);
+  border: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   transition: transform var(--transition-fast);
 }
 
 .speedSlider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+  transform: scale(1.12);
+}
+
+.speedSlider::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border: none;
 }
 
 .speedSlider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: var(--radius-full);
-  background: var(--slider-thumb-bg);
-  border: 3px solid var(--accent-primary);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  background: var(--accent-primary);
+  border: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   transition: transform var(--transition-fast);
 }
@@ -114,7 +213,7 @@
   margin-left: 8px;
   margin-right: 8px;
   height: 14px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .tickLabel {
@@ -127,10 +226,12 @@
   color: var(--text-muted);
   cursor: pointer;
   user-select: none;
+  transition: color var(--transition-fast);
 }
 
-.tickLabel:hover {
-  color: var(--text-primary);
+.tickLabel:hover,
+.tickLabelActive {
+  color: var(--accent-primary);
 }
 
 /* Custom Snap Points Collapsible Editor (Seamless Full-Width Sub-Option) */
@@ -286,22 +387,6 @@
   color: var(--text-primary);
   cursor: pointer;
   user-select: none;
-}
-
-.hudSubRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 14px;
-  background: var(--card-sub-bg, var(--bg-control));
-}
-
-.hudSubRow:last-child {
-  padding-bottom: 12px;
-}
-
-.hudSubRow + .hudSubRow {
-  border-top: 1px solid var(--divider-color);
 }
 
 /* === Shortcuts & Controls Card === */

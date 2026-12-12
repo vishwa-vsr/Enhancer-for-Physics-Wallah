@@ -4,14 +4,12 @@ import { clearPollSuppressionNow } from './poll-blocker';
 let cachedSettingsBtn: Element | null = null;
 let cachedTimeline: Element | null = null;
 let cachedTimeTexts: Element[] | null = null;
-let cachedNativeSpeedBadges: Element[] | null = null;
 let cachedToolbar: Element | null = null;
 
 export function resetDistractionCaches(): void {
   cachedSettingsBtn = null;
   cachedTimeline = null;
   cachedTimeTexts = null;
-  cachedNativeSpeedBadges = null;
   cachedToolbar = null;
 }
 
@@ -171,17 +169,6 @@ export function isDrawingToolbarElement(el: Element): boolean {
     }
   }
   return false;
-}
-
-// Helper to check if a leaf element is a native speed badge (e.g. "1.1x" next to the timer)
-export function isNativeSpeedBadge(el: Element): boolean {
-  if (el.children.length !== 0) return false;
-  const text = (el.textContent || '').trim();
-  if (!/^\d+(\.\d+)?x$/i.test(text)) return false;
-  const className = el.getAttribute('class') || '';
-  const id = el.id || '';
-  const isSelf = id.includes('pwc-') || className.includes('pwc-');
-  return !isSelf && !isDrawingToolbarElement(el);
 }
 
 // Helper to traverse up and find the actual clickable control button container
@@ -393,50 +380,6 @@ export function getToolbarContainer(el: Element | null): Element | null {
     current = parentNode;
   }
   return el.parentElement;
-}
-
-// Find native speed pills (like "1.1x") located next to the time display
-export function findNativeSpeedBadges(): Element[] {
-  if (
-    cachedNativeSpeedBadges !== null &&
-    (cachedNativeSpeedBadges.length === 0 || cachedNativeSpeedBadges.every((el) => el.isConnected))
-  ) {
-    return cachedNativeSpeedBadges;
-  }
-  const video = getActiveVideo();
-  if (!video) return [];
-
-  const playerContainer = getOuterPlayerContainer();
-  if (!playerContainer) return [];
-
-  let list: Element[] = [];
-  const elements = playerContainer.querySelectorAll('*');
-  for (let i = 0; i < elements.length; i++) {
-    const el = elements[i];
-    if (isNativeSpeedBadge(el)) {
-      list.push(el);
-    }
-    if (el.shadowRoot) {
-      list = list.concat(scanShadowForNativeSpeed(el.shadowRoot));
-    }
-  }
-  cachedNativeSpeedBadges = list;
-  return list;
-}
-
-export function scanShadowForNativeSpeed(root: Document | Element | ShadowRoot): Element[] {
-  let list: Element[] = [];
-  const elements = root.querySelectorAll('*');
-  for (let i = 0; i < elements.length; i++) {
-    const el = elements[i];
-    if (isNativeSpeedBadge(el)) {
-      list.push(el);
-    }
-    if (el.shadowRoot) {
-      list = list.concat(scanShadowForNativeSpeed(el.shadowRoot));
-    }
-  }
-  return list;
 }
 
 export type DistractorSlotType = 'notes' | 'notetimeline' | 'doubt' | 'chat' | 'askai';

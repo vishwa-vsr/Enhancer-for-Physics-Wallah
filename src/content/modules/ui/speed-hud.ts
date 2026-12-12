@@ -417,7 +417,12 @@ export function setupUIEventListeners(container: HTMLElement): void {
   container.addEventListener(
     'wheel',
     (e: WheelEvent) => {
-      if (!state.extensionEnabled || !state.speedScrollEnabled || isSpeedAdjustmentBlocked()) {
+      if (
+        !state.extensionEnabled ||
+        !state.videoSpeedEnabled ||
+        !state.speedScrollEnabled ||
+        isSpeedAdjustmentBlocked()
+      ) {
         return;
       }
       if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -538,7 +543,7 @@ export function buildSpeedControl(container: HTMLElement): void {
 
 // Inject floating widget directly inside the player's controls container
 export function injectSpeedControl(): void {
-  if (!state.extensionEnabled) {
+  if (!state.extensionEnabled || !state.videoSpeedEnabled) {
     const container = document.getElementById('pwc-speed-control');
     if (container) container.remove();
     removeControlsTrayIfEmpty();

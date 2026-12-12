@@ -3,6 +3,7 @@ import { state, safeSetSettings } from '../../state';
 import { getActiveVideo } from '../video/detector';
 import {
   setVideoPlaybackRate,
+  getBaseNormalSpeed,
   getEffectiveNormalSpeed,
   getEffectiveSilenceSpeed,
 } from '../video/controller';
@@ -364,7 +365,7 @@ export function ssProcessVolume(db: number, windowMsOverride?: number): void {
       }
 
       // Tick-based speed ramp over 200ms (zero setInterval)
-      const normalBaseSpeed = state.extensionEnabled ? state.currentSpeed : 1.0;
+      const normalBaseSpeed = getBaseNormalSpeed();
       const baseSpeed = getEffectiveNormalSpeed();
       const targetSilenceSpeed = getEffectiveSilenceSpeed();
       if (!isUserHoldingSpace()) {

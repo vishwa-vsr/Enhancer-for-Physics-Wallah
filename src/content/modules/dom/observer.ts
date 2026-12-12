@@ -57,7 +57,12 @@ export function areControlsHealthy(): boolean {
     return false;
   }
 
-  if (!isInsideControlsTray(document.getElementById('pwc-speed-control'))) return false;
+  const speedCtrl = document.getElementById('pwc-speed-control');
+  if (state.videoSpeedEnabled) {
+    if (!isInsideControlsTray(speedCtrl)) return false;
+  } else if (speedCtrl) {
+    return false;
+  }
 
   const ssCtrl = document.getElementById('pwc-ss-container');
   if (state.skipSilenceEnabled) {

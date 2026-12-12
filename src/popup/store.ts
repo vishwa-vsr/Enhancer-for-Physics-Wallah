@@ -19,6 +19,7 @@ export { getReservedShortcutWarning, sanitizeSpeedShortcut };
 
 // ===== Master & Speed/Quality signals =====
 export const extensionEnabled = signal(DEFAULT_SETTINGS.extensionEnabled);
+export const videoSpeedEnabled = signal(DEFAULT_SETTINGS.videoSpeedEnabled);
 export const preferredSpeed = signal(DEFAULT_SETTINGS.preferredSpeed);
 export const constantVideoQuality = signal(DEFAULT_SETTINGS.constantVideoQuality);
 export const preferredQuality = signal<VideoQuality>(DEFAULT_SETTINGS.preferredQuality);
@@ -32,7 +33,6 @@ export const hideNotes = signal(DEFAULT_SETTINGS.hideNotes);
 export const hideNoteTimeline = signal(DEFAULT_SETTINGS.hideNoteTimeline);
 export const hideTimeLine = signal(DEFAULT_SETTINGS.hideTimeLine);
 export const hideTimeText = signal(DEFAULT_SETTINGS.hideTimeText);
-export const hideSpeed = signal(DEFAULT_SETTINGS.hideSpeed);
 export const hideSetting = signal(DEFAULT_SETTINGS.hideSetting);
 export const enableInstantHide = signal(DEFAULT_SETTINGS.enableInstantHide);
 export const autoSkipPromoAds = signal(DEFAULT_SETTINGS.autoSkipPromoAds);
@@ -158,6 +158,7 @@ export const isLoading = signal(true);
 
 const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]> = [
   ['extensionEnabled', extensionEnabled, true],
+  ['videoSpeedEnabled', videoSpeedEnabled, true],
   ['constantVideoQuality', constantVideoQuality, false],
   ['hideAskAI', hideAskAI, false],
   ['hideDoubt', hideDoubt, false],
@@ -166,7 +167,6 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['hideNoteTimeline', hideNoteTimeline, false],
   ['hideTimeLine', hideTimeLine, false],
   ['hideTimeText', hideTimeText, false],
-  ['hideSpeed', hideSpeed, false],
   ['hideSetting', hideSetting, false],
   ['enableInstantHide', enableInstantHide, false],
   ['autoSkipPromoAds', autoSkipPromoAds, false],

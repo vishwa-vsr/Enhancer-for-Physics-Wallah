@@ -407,11 +407,6 @@ html.pwc-hide-notetimeline.pwc-slide-viewer-fetching:not(.pwc-allow-hidden-short
   pointer-events: none !important;
 }
 
-/* --- Hide Speed Widget: our own injected control + native speed badges --- */
-html.pwc-hide-speed #pwc-speed-control {
-  display: none !important;
-}
-
 /* --- Hide Settings Icon: VideoJS setting icon or any gear/quality controls --- */
 html.pwc-hide-setting #setting-icon,
 html.pwc-hide-setting [id*='setting-icon'],

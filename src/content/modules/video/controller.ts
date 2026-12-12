@@ -26,6 +26,7 @@ import {
 import { autoApplyPreferredQuality } from './quality-controller';
 
 let activeVideo: HTMLVideoElement | null = null;
+let nativeSessionSpeed = 1.0;
 let isSettingRate = false;
 let lastSetRate: number | null = null;
 let settingRateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,10 +97,19 @@ export function setActiveVideoElement(video: HTMLVideoElement | null): void {
   activeVideo = video;
 }
 
+export function resetNativeSessionSpeed(speed = 1.0): void {
+  nativeSessionSpeed = speed;
+}
+
+export function getBaseNormalSpeed(): number {
+  if (!state.extensionEnabled) return 1.0;
+  return state.videoSpeedEnabled ? state.currentSpeed : nativeSessionSpeed;
+}
+
 // Resolve normal (speech) playback speed, respecting active PW 2x hold-click
 export function getEffectiveNormalSpeed(): number {
   if (isPointerHolding()) return NATIVE_HOLD_SPEED;
-  return state.extensionEnabled ? state.currentSpeed : 1.0;
+  return getBaseNormalSpeed();
 }
 
 // Resolve silence-skip playback speed, using the faster speed when holding click for 2x
@@ -161,20 +171,52 @@ export function isSpeedAdjustmentBlocked(): boolean {
 
 // Helper to step speed up or down by 0.1, clamped to 0.5–4.0
 export function stepSpeed(direction: number): number {
-  const val =
-    direction > 0
-      ? Math.min(4.0, state.currentSpeed + 0.1)
-      : Math.max(0.5, state.currentSpeed - 0.1);
+  const baseSpeed = state.videoSpeedEnabled
+    ? state.currentSpeed
+    : (getActiveVideo()?.playbackRate ?? nativeSessionSpeed);
+  const val = direction > 0 ? Math.min(4.0, baseSpeed + 0.1) : Math.max(0.5, baseSpeed - 0.1);
   return Math.round(val * 10) / 10;
 }
 
 // Set the playback speed on the video element
-export function applySpeedToActiveVideo(): void {
+export function applySpeedToActiveVideo(forceResetToNative = false): void {
   const video = getActiveVideo();
   if (!video) return;
 
   if (video !== activeVideo) {
     setupVideoListeners(video);
+  }
+
+  const isSkipSilenceActiveInSilence =
+    state.extensionEnabled &&
+    !isUserHoldingSpace() &&
+    state.skipSilenceEnabled &&
+    state.skipSilenceActive &&
+    isSSEngineRunning() &&
+    getSSCurrentState() === 'silence';
+
+  if (!state.extensionEnabled) {
+    setVideoPlaybackRate(1.0);
+    updateUI();
+    return;
+  }
+
+  if (forceResetToNative) {
+    if (isSkipSilenceActiveInSilence) {
+      setVideoPlaybackRate(getEffectiveSilenceSpeed());
+    } else if (!isUserHoldingSpace() && !isPointerHolding()) {
+      setVideoPlaybackRate(1.0);
+    }
+    updateUI();
+    return;
+  }
+
+  if (!state.videoSpeedEnabled) {
+    if (isSkipSilenceActiveInSilence) {
+      setVideoPlaybackRate(getEffectiveSilenceSpeed());
+    }
+    updateUI();
+    return;
   }
 
   setVideoPlaybackRate(resolveTargetPlaybackRate());
@@ -188,6 +230,8 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
   }
 
   activeVideo = video;
+  nativeSessionSpeed =
+    Number.isFinite(video.playbackRate) && video.playbackRate > 0 ? video.playbackRate : 1.0;
 
   // Reset cached player controls when switching active videos
   resetDistractionCaches();
@@ -265,12 +309,27 @@ export function onRateChange(): void {
   if (isPointerHolding()) return;
   // Ignore stale/intermediate ratechange events fired while our own rapid scroll/drag updates are settling
   if (isSettingRate) {
-    if (Math.abs(activeVideo.playbackRate - state.currentSpeed) > 0.02) {
-      setVideoPlaybackRate(state.currentSpeed);
+    if (state.videoSpeedEnabled) {
+      const targetSpeed = getBaseNormalSpeed();
+      if (Math.abs(activeVideo.playbackRate - targetSpeed) > 0.02) {
+        setVideoPlaybackRate(targetSpeed);
+      }
+    } else {
+      isSettingRate = false;
+      if (settingRateTimer) {
+        clearTimeout(settingRateTimer);
+        settingRateTimer = null;
+      }
+      nativeSessionSpeed = activeVideo.playbackRate;
+      updateUI();
     }
     return;
   }
-  state.currentSpeed = activeVideo.playbackRate;
+  if (state.videoSpeedEnabled) {
+    state.currentSpeed = activeVideo.playbackRate;
+  } else {
+    nativeSessionSpeed = activeVideo.playbackRate;
+  }
   updateUI();
 }
 
@@ -302,6 +361,17 @@ export function saveSpeed(speed: number): void {
   pendingSpeedSaveTimer = setTimeout(() => {
     flushPendingSpeedSave();
   }, 150);
+}
+
+// Apply speed from keyboard shortcuts: persist if Video Speed is enabled, otherwise adjust only the current session
+export function applyShortcutSpeed(speed: number): void {
+  if (state.videoSpeedEnabled) {
+    saveSpeed(speed);
+    return;
+  }
+  nativeSessionSpeed = speed;
+  setVideoPlaybackRate(speed);
+  updateUI();
 }
 
 // Helper to toggle play/pause natively through player controls
@@ -336,7 +406,9 @@ export function togglePlayPause(): void {
 
 // Set temporary speed without saving it permanently to storage
 export function applyTemporarySpeed(speed: number): void {
-  state.currentSpeed = speed;
+  if (state.videoSpeedEnabled) {
+    state.currentSpeed = speed;
+  }
   setVideoPlaybackRate(speed);
   updateUI();
 }

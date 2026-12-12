@@ -1,5 +1,5 @@
 import { state } from '../../state';
-import { stepSpeed, saveSpeed, isSpeedAdjustmentBlocked } from '../video/controller';
+import { stepSpeed, applyShortcutSpeed, isSpeedAdjustmentBlocked } from '../video/controller';
 import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elements';
 import { applyDistractorsState } from '../distractions/focus-css';
 import { getActiveVideo } from '../video/detector';
@@ -182,18 +182,18 @@ export function initKeyboardShortcuts(): void {
         if (matchKey(e, state.keySpeedUp)) {
           consumeHandledShortcut(e);
           const next = stepSpeed(1);
-          saveSpeed(next);
+          applyShortcutSpeed(next);
           showShortcutBanner(`${formatSpeed(next)}x`);
           return;
         } else if (matchKey(e, state.keySlowDown)) {
           consumeHandledShortcut(e);
           const next = stepSpeed(-1);
-          saveSpeed(next);
+          applyShortcutSpeed(next);
           showShortcutBanner(`${formatSpeed(next)}x`);
           return;
         } else if (matchKey(e, state.keyReset)) {
           consumeHandledShortcut(e);
-          saveSpeed(1.0);
+          applyShortcutSpeed(1.0);
           showShortcutBanner('1.0x Normal');
           return;
         }

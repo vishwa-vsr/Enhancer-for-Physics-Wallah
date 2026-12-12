@@ -1,6 +1,7 @@
 import { state, initState, subscribeState, safeSetSettings } from './state';
 import {
   applySpeedToActiveVideo,
+  resetNativeSessionSpeed,
   setVideoPlaybackRate,
   getEffectiveSilenceSpeed,
 } from './modules/video/controller';
@@ -14,7 +15,7 @@ import {
   applyDistractorsState,
   classMap,
 } from './modules/distractions/focus-css';
-import { applyAlwaysExpandState, updatePlayerTicks } from './modules/ui/speed-hud';
+import { applyAlwaysExpandState, injectSpeedControl, updatePlayerTicks } from './modules/ui/speed-hud';
 import { injectFinishTimeBadge, updateFinishTime } from './modules/ui/finish-time';
 import { syncThinProgressBar } from './modules/ui/thin-progress-bar';
 import { injectInstantHideButton } from './modules/ui/focus-mode';
@@ -99,6 +100,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
         ensureAudioPipelineIfNeeded();
       }
       applySpeedToActiveVideo();
+      injectSpeedControl();
       injectFinishTimeBadge();
       updateFinishTime();
       injectInstantHideButton();
@@ -233,8 +235,21 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       updatePlayerTicks(currentState.snapPoints);
     }
 
+    if (changedKeys.includes('videoSpeedEnabled')) {
+      if (!currentState.videoSpeedEnabled) {
+        resetNativeSessionSpeed(1.0);
+        applySpeedToActiveVideo(true);
+      } else {
+        applySpeedToActiveVideo();
+      }
+      injectSpeedControl();
+      focusChanged = true;
+    }
+
     if (changedKeys.includes('preferredSpeed')) {
-      applySpeedToActiveVideo();
+      if (currentState.videoSpeedEnabled) {
+        applySpeedToActiveVideo();
+      }
     }
 
     if (changedKeys.includes('constantVideoQuality')) {
