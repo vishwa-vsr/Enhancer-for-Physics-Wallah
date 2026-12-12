@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap).
+
 ## [1.1.1.2] - 2026-12-08
 
 ### Added

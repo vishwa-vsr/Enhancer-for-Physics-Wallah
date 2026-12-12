@@ -7,6 +7,7 @@ import {
   restoreSpeedAfterPointerHold,
 } from '../video/controller';
 import { isUserTyping } from './keyboard';
+import { HOLD_SPEED_SPACE_KEY, isHoldSpeedKeyEvent } from '../../../shared/shortcuts';
 
 export const NATIVE_HOLD_SPEED = 2.0;
 export const NATIVE_HOLD_DELAY_MS = 400;
@@ -15,6 +16,19 @@ export const NATIVE_HOLD_MOVE_THRESHOLD_PX = 12;
 let spacePressTimer: ReturnType<typeof setTimeout> | null = null;
 let isHoldingSpace = false;
 let spaceKeyDownIntercepted = false;
+let activeHoldKey: string | null = null;
+
+function configuredHoldKey(): string {
+  return state.holdSpeedKey || HOLD_SPEED_SPACE_KEY;
+}
+
+function isSpaceHoldKey(): boolean {
+  return configuredHoldKey() === HOLD_SPEED_SPACE_KEY;
+}
+
+function matchesHoldKey(e: KeyboardEvent): boolean {
+  return isHoldSpeedKeyEvent(e.key, e.code, activeHoldKey ?? configuredHoldKey());
+}
 let speedBeforeHold = 1.0;
 let isPointerDownOnPlayer = false;
 let isPointerHoldActive = false;
@@ -102,9 +116,10 @@ function isInteractiveControlTarget(target: EventTarget | null): boolean {
   );
 }
 
-// Safety net: Reset hold-space state when tab loses focus or window blurs
+// Safety net: Reset hold-key state when tab loses focus or window blurs
 export function cancelSpaceHold(): void {
   spaceKeyDownIntercepted = false;
+  activeHoldKey = null;
   if (spacePressTimer) {
     clearTimeout(spacePressTimer);
     spacePressTimer = null;
@@ -122,13 +137,18 @@ export function initSpaceHold(): void {
   if (isInitialized) return;
   isInitialized = true;
 
-  // Dedicated capture-phase Spacebar interceptors to prevent double-toggling
+  // Dedicated capture-phase hold-key interceptors to prevent double-toggling.
+  // The key defaults to Spacebar; when a custom key is configured a tap has no
+  // native action, so only Spacebar keeps the tap-to-play/pause behavior (and
+  // its 300ms tap-vs-hold delay).
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
       if (!state.extensionEnabled || e.isComposing) return;
-      if (e.key !== ' ' && e.code !== 'Space') return;
+      if (!matchesHoldKey(e)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Shift+<key> stays reserved for Shift-based shortcuts (e.g. Slide Viewer)
+      if (!isSpaceHoldKey() && e.shiftKey) return;
 
       // Safety check: Ignore if typing in text fields, or if key is auto-repeating from an input that just closed
       if (isUserTyping(e.target)) return;
@@ -136,6 +156,7 @@ export function initSpaceHold(): void {
 
       if (state.holdSpaceSpeedUp) {
         spaceKeyDownIntercepted = true;
+        activeHoldKey = configuredHoldKey();
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -143,10 +164,16 @@ export function initSpaceHold(): void {
         if (isHoldingSpace) return;
         if (!spacePressTimer) {
           speedBeforeHold = state.currentSpeed;
-          spacePressTimer = setTimeout(() => {
+          if (isSpaceHoldKey()) {
+            spacePressTimer = setTimeout(() => {
+              spacePressTimer = null;
+              isHoldingSpace = true;
+              applyTemporarySpeed(state.holdSpaceSpeed);
+            }, 300);
+          } else {
             isHoldingSpace = true;
             applyTemporarySpeed(state.holdSpaceSpeed);
-          }, 300);
+          }
         }
       }
     },
@@ -157,30 +184,32 @@ export function initSpaceHold(): void {
     'keyup',
     (e: KeyboardEvent) => {
       if (!state.extensionEnabled) return;
-      if (e.key !== ' ' && e.code !== 'Space') return;
+      if (!matchesHoldKey(e)) return;
+      // Still restore speed if the feature was toggled off mid-hold
+      if (!state.holdSpaceSpeedUp && !isHoldingSpace) return;
 
-      if (state.holdSpaceSpeedUp) {
-        if (!spaceKeyDownIntercepted && !isHoldingSpace) return;
-        spaceKeyDownIntercepted = false;
+      if (!spaceKeyDownIntercepted && !isHoldingSpace) return;
+      spaceKeyDownIntercepted = false;
+      const wasSpaceKey = activeHoldKey === HOLD_SPEED_SPACE_KEY || isSpaceHoldKey();
+      activeHoldKey = null;
 
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
 
-        if (spacePressTimer) {
-          clearTimeout(spacePressTimer);
-          spacePressTimer = null;
-        }
+      if (spacePressTimer) {
+        clearTimeout(spacePressTimer);
+        spacePressTimer = null;
+      }
 
-        if (isHoldingSpace) {
-          isHoldingSpace = false;
-          state.currentSpeed = speedBeforeHold;
-          restoreSpeedAfterPointerHold();
-        } else {
-          // Only toggle play/pause if user is not typing in a text field
-          if (!isUserTyping()) {
-            togglePlayPause();
-          }
+      if (isHoldingSpace) {
+        isHoldingSpace = false;
+        state.currentSpeed = speedBeforeHold;
+        restoreSpeedAfterPointerHold();
+      } else if (wasSpaceKey) {
+        // Only toggle play/pause if user is not typing in a text field
+        if (!isUserTyping()) {
+          togglePlayPause();
         }
       }
     },

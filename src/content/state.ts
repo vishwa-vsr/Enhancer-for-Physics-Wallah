@@ -5,7 +5,12 @@ import {
   HIDE_SETTING_KEYS,
 } from '../shared/types';
 import { ContentState, HideSettings, StateChangeListener, ThemeMode, VideoQuality } from './types';
-import { resolveSafeSpeedShortcuts, sanitizeSpeedShortcut } from '../shared/shortcuts';
+import {
+  resolveSafeHoldSpeedKey,
+  resolveSafeSpeedShortcuts,
+  sanitizeHoldSpeedKey,
+  sanitizeSpeedShortcut,
+} from '../shared/shortcuts';
 import { clamp, sanitizeSnapPoints } from '../shared/utils';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '../shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../shared/audio';
@@ -172,6 +177,9 @@ const CUSTOM_KEY_APPLIERS: Record<string, (raw: unknown) => void> = {
   holdSpaceSpeed: (raw) => {
     state.holdSpaceSpeed = parseFloatWithFallback(raw, 2.0, true);
   },
+  holdSpeedKey: (raw) => {
+    state.holdSpeedKey = sanitizeHoldSpeedKey(raw);
+  },
   autoHideDelay: (raw) => {
     state.autoHideDelay = parseFloatWithFallback(raw, 0.8);
   },
@@ -293,6 +301,24 @@ export function initState(onLoaded?: () => void): void {
     }
     if (Object.keys(shortcutFixes).length > 0) {
       safeSetSettings(shortcutFixes);
+    }
+
+    const resolvedHoldKey = resolveSafeHoldSpeedKey(state.holdSpeedKey, [
+      resolvedSpeedKeys.keySpeedUp,
+      resolvedSpeedKeys.keySlowDown,
+      resolvedSpeedKeys.keyReset,
+      state.keyChat,
+      state.keyTimeline,
+      state.keyNotes,
+      state.keyDoubt,
+      state.keyFullscreen,
+      state.keyExit,
+    ]);
+    if (resolvedHoldKey !== state.holdSpeedKey) {
+      state.holdSpeedKey = resolvedHoldKey;
+      safeSetSettings({ holdSpeedKey: resolvedHoldKey });
+    } else if (result.holdSpeedKey !== undefined && result.holdSpeedKey !== state.holdSpeedKey) {
+      safeSetSettings({ holdSpeedKey: state.holdSpeedKey });
     }
 
     // Always ensure initial theme class matches stored/default themeMode

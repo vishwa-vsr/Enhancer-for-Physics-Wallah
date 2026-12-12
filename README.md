@@ -46,7 +46,7 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 - Adjust lecture speed from `0.5x` to `4.0x` in `0.1x` steps.
 - Jump between 4 customizable snap points on the slider (default: `1.0x`, `1.5x`, `2.0x`, `2.5x`).
 - Scroll over the speed badge on the player to change speed, or turn on volume scroll over the video.
-- Optional Hold Spacebar to boost speed (default `2.0x`) while held; tapping Spacebar still plays or pauses.
+- Optional hold a key to boost speed (default `2.0x`) while held; the key defaults to Spacebar (tapping it still plays or pauses) and can be remapped in the Speed tab.
 - Constant Video Quality lets you lock your preferred resolution (`720p`, `480p`, `360p`, `240p`, or `Auto`).
 
 ### Skip silence and audio

@@ -331,6 +331,11 @@
   text-align: center;
 }
 
+.holdKeyInputWrap {
+  width: 88px;
+  flex-shrink: 0;
+}
+
 @keyframes subBoxFadeIn {
   from {
     opacity: 0;

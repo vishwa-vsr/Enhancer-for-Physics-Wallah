@@ -1160,4 +1160,292 @@ if (tbDoc.getElementById('pwc-thin-progress-bar')) {
 }
 
 console.log('PASS: Persistent thin progress bar tests passed.');
+
+// ============================================================================
+// Layer 8: Custom Hold-to-Speed-Up Key (Issue #81) Tests
+// ============================================================================
+console.log('[Test 8/8] Verifying custom hold-to-speed-up key (default Space)...');
+
+const shortcutsBuild = esbuild.buildSync({
+  entryPoints: [path.join(rootDir, 'src/shared/shortcuts.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+});
+const shortcutsMod = { exports: {} };
+new Function('exports', 'module', shortcutsBuild.outputFiles[0].text)(shortcutsMod.exports, shortcutsMod);
+const sk = shortcutsMod.exports;
+const sanitizeCases = [
+  ['x', 'x'],
+  ['X', 'x'],
+  ['7', '7'],
+  [' ', ' '],
+  ['space', ' '],
+  ['Spacebar', ' '],
+  ['', ' '],
+  [undefined, ' '],
+  [42, ' '],
+  ['ab', ' '],
+  ['ArrowLeft', ' '],
+  ['Enter', ' '],
+  ['Escape', ' '],
+];
+for (const [input, expected] of sanitizeCases) {
+  const got = sk.sanitizeHoldSpeedKey(input);
+  if (got !== expected) {
+    console.error(`FAIL: sanitizeHoldSpeedKey(${JSON.stringify(input)}) expected ${JSON.stringify(expected)}, got ${JSON.stringify(got)}`);
+    process.exit(1);
+  }
+}
+if (sk.resolveSafeHoldSpeedKey('h', ['h', 'j']) !== ' ') {
+  console.error('FAIL: resolveSafeHoldSpeedKey must fall back to Space on conflict!');
+  process.exit(1);
+}
+if (sk.resolveSafeHoldSpeedKey('x', ['h', 'j']) !== 'x') {
+  console.error('FAIL: resolveSafeHoldSpeedKey must keep a free custom key!');
+  process.exit(1);
+}
+if (
+  !sk.isHoldSpeedKeyEvent(' ', 'Space', ' ') ||
+  sk.isHoldSpeedKeyEvent('x', 'KeyX', ' ') ||
+  !sk.isHoldSpeedKeyEvent('X', 'KeyX', 'x') ||
+  sk.isHoldSpeedKeyEvent('x', 'KeyX', 'y')
+) {
+  console.error('FAIL: isHoldSpeedKeyEvent matched the wrong keys!');
+  process.exit(1);
+}
+if (sk.formatHoldSpeedKey(' ') !== 'SPACE' || sk.formatHoldSpeedKey('x') !== 'X') {
+  console.error('FAIL: formatHoldSpeedKey labels are wrong!');
+  process.exit(1);
+}
+console.log('PASS: Hold-speed key sanitize/resolve/match helpers passed.');
+
+// Live content-script check: custom key boosts while held, Space is left native
+const holdKeyHtml = `<!DOCTYPE html>
+<html><head><title>Physics Wallah - Watch</title></head><body>
+<div id="video-player-container"><div class="video-js">
+<video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+</div></div></body></html>`;
+const holdDom = new JSDOM(holdKeyHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
+  runScripts: 'dangerously',
+});
+const hWin = holdDom.window;
+const hDoc = hWin.document;
+let holdPlayCalls = 0;
+hWin.HTMLMediaElement.prototype.play = () => {
+  holdPlayCalls++;
+  return Promise.resolve();
+};
+hWin.HTMLMediaElement.prototype.pause = () => {};
+let holdOnChangedListener = null;
+hWin.chrome = {
+  runtime: { id: 'hold-key-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          preferredSpeed: 1.0,
+          holdSpaceSpeedUp: true,
+          holdSpaceSpeed: 2.0,
+          holdSpeedKey: 'x',
+        }),
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: {
+      addListener: (fn) => {
+        holdOnChangedListener = fn;
+      },
+    },
+  },
+};
+hWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 100));
+const hVideo = hDoc.getElementById('my-video');
+const keydown = (key) =>
+  hDoc.dispatchEvent(
+    new hWin.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+  );
+const keyup = (key) =>
+  hDoc.dispatchEvent(new hWin.KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }));
+
+// Custom key: keydown boosts immediately, keyup restores, no play/pause toggle
+if (keydown('x') !== false || Math.abs(hVideo.playbackRate - 2.0) > 0.01) {
+  console.error(`FAIL: Holding custom key X did not boost to 2.0x (rate=${hVideo.playbackRate})!`);
+  process.exit(1);
+}
+keyup('x');
+if (Math.abs(hVideo.playbackRate - 1.0) > 0.01 || holdPlayCalls !== 0) {
+  console.error(`FAIL: Releasing custom key X did not restore 1.0x without toggling (rate=${hVideo.playbackRate}, playCalls=${holdPlayCalls})!`);
+  process.exit(1);
+}
+
+// Space while a custom key is configured: left alone for native play/pause
+if (keydown(' ') !== true) {
+  console.error('FAIL: Space keydown was intercepted while a custom hold key is configured!');
+  process.exit(1);
+}
+keyup(' ');
+if (Math.abs(hVideo.playbackRate - 1.0) > 0.01 || holdPlayCalls !== 0) {
+  console.error('FAIL: Space affected playback while custom hold key X is configured!');
+  process.exit(1);
+}
+
+// Back to Space: tap toggles play/pause, long hold boosts after the 300ms delay
+holdOnChangedListener({ holdSpeedKey: { newValue: ' ' } }, 'local');
+keydown(' ');
+keyup(' ');
+if (holdPlayCalls !== 1 || Math.abs(hVideo.playbackRate - 1.0) > 0.01) {
+  console.error(`FAIL: Tapping Space did not toggle play/pause (playCalls=${holdPlayCalls}, rate=${hVideo.playbackRate})!`);
+  process.exit(1);
+}
+keydown(' ');
+await new Promise((resolve) => setTimeout(resolve, 350));
+if (Math.abs(hVideo.playbackRate - 2.0) > 0.01) {
+  console.error(`FAIL: Holding Space did not boost to 2.0x after delay (rate=${hVideo.playbackRate})!`);
+  process.exit(1);
+}
+keyup(' ');
+if (Math.abs(hVideo.playbackRate - 1.0) > 0.01 || holdPlayCalls !== 1) {
+  console.error('FAIL: Releasing held Space did not restore speed without toggling!');
+  process.exit(1);
+}
+
+// Remapped again via storage: old key inert, new key boosts at the configured rate
+holdOnChangedListener({ holdSpeedKey: { newValue: 'y' }, holdSpaceSpeed: { newValue: 2.5 } }, 'local');
+keydown('x');
+if (Math.abs(hVideo.playbackRate - 1.0) > 0.01) {
+  console.error(`FAIL: Previous hold key X still boosted after remap to Y (rate=${hVideo.playbackRate})!`);
+  process.exit(1);
+}
+keydown('y');
+if (Math.abs(hVideo.playbackRate - 2.5) > 0.01) {
+  console.error(`FAIL: Holding remapped key Y did not boost to 2.5x (rate=${hVideo.playbackRate})!`);
+  process.exit(1);
+}
+keyup('y');
+if (Math.abs(hVideo.playbackRate - 1.0) > 0.01) {
+  console.error('FAIL: Releasing remapped key Y did not restore 1.0x!');
+  process.exit(1);
+}
+console.log('PASS: Custom hold key content behavior tests passed.');
+
+// Popup check: SpeedTab picker saves the custom key, Space, and rejects conflicts
+const holdPopupBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { h, render } from 'preact';
+      import { SpeedTab } from './src/popup/features/speed/SpeedTab';
+      import { holdSpaceSpeedUp, holdSpeedKey } from './src/popup/store';
+      export { h, render, SpeedTab, holdSpaceSpeedUp, holdSpeedKey };
+    `,
+    resolveDir: rootDir,
+    loader: 'tsx',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  plugins: [cssModuleStubPlugin],
+});
+const holdPopupDom = new JSDOM('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+  url: 'https://example.invalid/popup.html',
+  runScripts: 'dangerously',
+});
+const hpWin = holdPopupDom.window;
+const hpDoc = hpWin.document;
+const hpSets = [];
+const prevHpWindow = globalThis.window;
+const prevHpDocument = globalThis.document;
+const prevHpHTMLElement = globalThis.HTMLElement;
+const prevHpHTMLInputElement = globalThis.HTMLInputElement;
+const prevHpChrome = globalThis.chrome;
+globalThis.window = hpWin;
+globalThis.document = hpDoc;
+globalThis.HTMLElement = hpWin.HTMLElement;
+globalThis.HTMLInputElement = hpWin.HTMLInputElement;
+globalThis.chrome = {
+  runtime: { id: 'hold-popup-test-id' },
+  storage: {
+    local: {
+      get: (_keys, cb) => cb({}),
+      set: (obj, cb) => {
+        hpSets.push(obj);
+        if (cb) cb();
+      },
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+try {
+  const hpMod = { exports: {} };
+  new Function('exports', 'module', holdPopupBuild.outputFiles[0].text)(hpMod.exports, hpMod);
+  const { h, render, SpeedTab, holdSpaceSpeedUp: hpOn, holdSpeedKey: hpKey } = hpMod.exports;
+  hpOn.value = true;
+  hpKey.value = 'x';
+  const mount = hpDoc.getElementById('app');
+  render(h(SpeedTab, null), mount);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const holdInput = mount.querySelector('input[aria-label="Hold to Speed Up Key"]');
+  if (!holdInput) {
+    console.error('FAIL: Hold-key picker not rendered in SpeedTab!');
+    process.exit(1);
+  }
+  if (holdInput.value !== 'X' || !(mount.textContent || '').includes('Hold X to Speed Up')) {
+    console.error('FAIL: Hold-key picker/label did not reflect custom key X!', {
+      value: holdInput.value,
+    });
+    process.exit(1);
+  }
+
+  holdInput.focus();
+  holdInput.dispatchEvent(
+    new hpWin.KeyboardEvent('keydown', { key: 'q', bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if (!hpSets.some((s) => s.holdSpeedKey === 'q') || holdInput.value !== 'Q') {
+    console.error('FAIL: Picking Q did not save holdSpeedKey=q!', { hpSets, value: holdInput.value });
+    process.exit(1);
+  }
+
+  holdInput.focus();
+  holdInput.dispatchEvent(
+    new hpWin.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if (!hpSets.some((s) => s.holdSpeedKey === ' ') || holdInput.value !== 'SPACE') {
+    console.error('FAIL: Picking Space did not save holdSpeedKey=SPACE!', {
+      hpSets,
+      value: holdInput.value,
+    });
+    process.exit(1);
+  }
+
+  holdInput.focus();
+  holdInput.dispatchEvent(
+    new hpWin.KeyboardEvent('keydown', { key: 'h', bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if (
+    hpSets.filter((s) => 'holdSpeedKey' in s).length !== 2 ||
+    !(mount.textContent || '').includes('already used by Speed Up')
+  ) {
+    console.error('FAIL: Conflicting hold key H was not rejected with a notice!', { hpSets });
+    process.exit(1);
+  }
+} finally {
+  globalThis.window = prevHpWindow;
+  globalThis.document = prevHpDocument;
+  globalThis.HTMLElement = prevHpHTMLElement;
+  globalThis.HTMLInputElement = prevHpHTMLInputElement;
+  globalThis.chrome = prevHpChrome;
+}
+console.log('PASS: SpeedTab hold-key picker tests passed.');
+
 console.log('--- All Safety Tests Passed Cleanly! ---\n');
