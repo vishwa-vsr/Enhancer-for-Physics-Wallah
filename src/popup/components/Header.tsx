@@ -98,6 +98,7 @@ export const Header = () => {
               saveSetting('extensionEnabled', val);
             }}
             ariaLabel="Toggle Enhancer for PW"
+            variant="monochrome"
           />
         </div>
       </div>

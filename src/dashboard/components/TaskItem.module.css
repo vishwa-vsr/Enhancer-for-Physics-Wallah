@@ -9,7 +9,6 @@
   box-shadow: var(--card-shadow);
   border: var(--card-border, none);
   outline: none;
-  margin-bottom: 12px;
   cursor: default;
   transition:
     border-color var(--transition-fast),
@@ -150,23 +149,7 @@
   flex-wrap: wrap;
 }
 
-.originBadge {
-  font-size: 11px;
-  font-weight: 600;
-  height: 20px;
-  box-sizing: border-box;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  background-color: var(--accent-dim);
-  color: var(--accent-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  text-align: center;
-  user-select: none;
-}
-
+.originBadge,
 .overdueBadge {
   font-size: 11px;
   font-weight: 600;
@@ -174,36 +157,115 @@
   box-sizing: border-box;
   padding: 0 8px;
   border-radius: var(--radius-sm);
-  background-color: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
+  text-box: trim-both cap alphabetic;
   text-align: center;
   user-select: none;
 }
 
-.tagPill {
-  font-size: 11px;
-  font-weight: 600;
-  height: 20px;
-  box-sizing: border-box;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  border: none;
+.originBadge {
+  background-color: var(--accent-dim);
+  color: var(--accent-primary);
+}
+
+.overdueBadge {
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+.tagTextBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  height: 20px;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
   line-height: 1;
-  text-align: center;
+  white-space: nowrap;
   user-select: none;
+  transition: background-color var(--transition-fast);
+}
+
+.tagTextBtn span,
+.dateBtn span {
+  text-box: trim-both cap alphabetic;
+  line-height: 1;
+}
+
+.tagTextBtn svg,
+.addTagBtn svg,
+.dateBtn svg,
+.addDateBtn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.tagTextBtn:hover,
+.tagTextBtnOpen {
+  background-color: var(--bg-control-hover, #2c3444);
+}
+
+.tagTextBtn:focus-visible,
+.addTagBtn:focus-visible {
+  outline: 2px solid var(--accent-primary, #6c63ff);
+  outline-offset: 1px;
+}
+
+.addTagBtn,
+.addDateBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  padding: 0 5px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: all var(--transition-fast);
+  line-height: 1;
+}
+
+.taskCard:hover .addTagBtn,
+.taskCard:focus-within .addTagBtn,
+.addTagBtn:focus-visible,
+.addTagBtnOpen,
+.taskCard:hover .addDateBtn,
+.taskCard:focus-within .addDateBtn,
+.addDateBtn:focus-visible {
+  opacity: 0.7;
+}
+
+.addTagBtn:hover,
+.addDateBtn:hover {
+  opacity: 1;
+  color: var(--accent-primary, #6c63ff);
+  background-color: var(--bg-control-hover, #2c3444);
 }
 
 .dateBtn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 20px;
+  box-sizing: border-box;
   background: transparent;
   border: none;
   outline: none;
@@ -211,7 +273,7 @@
   font-size: 11.5px;
   font-family: inherit;
   cursor: pointer;
-  padding: 2px 8px;
+  padding: 0 8px;
   border-radius: var(--radius-sm);
   transition:
     background-color var(--transition-fast),
@@ -232,34 +294,6 @@
 .dateBtnOverdue:hover {
   color: #f87171;
   background-color: rgba(239, 68, 68, 0.12);
-}
-
-.addDateBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text-muted);
-  font-size: 11.5px;
-  cursor: pointer;
-  padding: 2px 5px;
-  border-radius: 6px;
-  opacity: 0;
-  transition: all var(--transition-fast);
-  line-height: 1;
-}
-
-.taskCard:hover .addDateBtn,
-.addDateBtn:focus-visible {
-  opacity: 0.7;
-}
-
-.addDateBtn:hover {
-  opacity: 1;
-  color: var(--accent-primary, #6c63ff);
-  background-color: var(--bg-control-hover, #2c3444);
 }
 
 .taskActions {

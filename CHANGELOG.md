@@ -12,15 +12,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Video Speed Switch**: Added a toggle on the **Speed Widget** card to turn custom speed and the player speed bar on or off in one click (turning it off resets to `1.0x` and keeps PW's own speed button visible, while speed shortcuts, Hold Space, and Skip Silence still work on their own).
 - **Snap Point Dots**: Added dots on the popup speed line for each snap point (`1x`, `1.5x`, `2x`, `2.5x`) that light up when active.
 - **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap).
+- **Quick Task Label Picker**: Click any task label (or the tag icon on hover) to change or remove it right from the card.
 
 ### Changed
 
 - **Backup Labels**: Renamed "Popup Settings" to "Extension Settings" in Dashboard Settings.
 - **Speed Widget Card & Slider**: Added the **Speed Widget** heading, locked the speed number next to `Video Speed` so icons stay still, made the slider line plain gray with a solid blue dot, and smoothed out dragging.
+- **Dashboard Sidebar**: Narrowed the sidebar by 10%, balanced tab spacing, and made the three-dot menu buttons bigger.
+- **Main Extension Switch**: Switched the main **Enhancer for PW** toggle to black and white to match light and dark mode.
+- **Delete & Reset Buttons**: Made all delete and reset popup buttons use the same red text and icon style.
+- **Consistent Card Spacing**: Made the spacing between cards the same across Dashboard Settings, Tasks, Board columns, and the Popup.
+- **Plain Task Labels**: Removed the box around task card labels so they show as colored text with a tag icon.
 
 ### Fixed
 
 - **Clipped Tab Headings**: Fixed the top edge of section titles getting cut off slightly across all popup tabs.
+- **Centered Label & Pill Text**: Centered text evenly inside task pills, labels, dates, and Settings label chips.
 
 ### Removed
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { Modal } from '@shared/components/Modal';
+import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import {
   exportSettings,
   validateSettingsString,
@@ -74,6 +75,23 @@ const UploadFileIcon = () => (
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
     <polyline points="17 8 12 3 7 8" />
     <line x1="12" y1="3" x2="12" y2="15" />
+  </svg>
+);
+
+const ResetActionIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="14"
+    height="14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
   </svg>
 );
 
@@ -342,9 +360,13 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
               <button type="button" class={styles.btnSecondary} onClick={() => setStep('input')}>
                 Back
               </button>
-              <button type="button" class={styles.btnDanger} onClick={handleApplyImport}>
-                Yes, Replace Settings
-              </button>
+              <ConfirmDeleteButton
+                onConfirm={handleApplyImport}
+                label="Yes, Replace Settings"
+                requireConfirm={false}
+                className={styles.modalDangerBtn}
+                icon={<ResetActionIcon />}
+              />
             </div>
           </>
         )}
@@ -362,30 +384,7 @@ export interface ResetModalProps {
 }
 
 export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
-  const [isConfirming, setIsConfirming] = useState(false);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setIsConfirming(false);
-    }
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [open]);
-
-  const handleResetClick = async () => {
-    if (!isConfirming) {
-      setIsConfirming(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => {
-        setIsConfirming(false);
-      }, 3500);
-      return;
-    }
-
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setIsConfirming(false);
+  const handleResetConfirm = async () => {
     await resetSettingsToDefault();
     onClose();
     if (onSuccess) onSuccess();
@@ -400,20 +399,16 @@ export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
           <strong>not</strong> be touched.
         </p>
         <div class={styles.actionsRow}>
-          <button
-            type="button"
-            class={styles.btnSecondary}
-            onClick={() => {
-              setIsConfirming(false);
-              if (timerRef.current) clearTimeout(timerRef.current);
-              onClose();
-            }}
-          >
+          <button type="button" class={styles.btnSecondary} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" class={styles.btnDanger} onClick={handleResetClick}>
-            {isConfirming ? 'Confirm?' : 'Reset to Defaults'}
-          </button>
+          <ConfirmDeleteButton
+            onConfirm={handleResetConfirm}
+            label="Reset to Defaults"
+            confirmLabel="Confirm?"
+            className={styles.modalDangerBtn}
+            icon={<ResetActionIcon />}
+          />
         </div>
       </div>
     </Modal>

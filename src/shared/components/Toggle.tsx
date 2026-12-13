@@ -5,11 +5,22 @@ interface ToggleProps {
   onChange: (checked: boolean) => void;
   ariaLabel?: string;
   disabled?: boolean;
+  variant?: 'accent' | 'monochrome';
 }
 
-export function Toggle({ checked, onChange, ariaLabel, disabled }: ToggleProps) {
+export function Toggle({
+  checked,
+  onChange,
+  ariaLabel,
+  disabled,
+  variant = 'accent',
+}: ToggleProps) {
   return (
-    <label class={`${styles.switch} ${disabled ? styles.disabled : ''}`}>
+    <label
+      class={`${styles.switch} ${variant === 'monochrome' ? styles.monochrome : ''} ${
+        disabled ? styles.disabled : ''
+      }`}
+    >
       <input
         type="checkbox"
         checked={checked}

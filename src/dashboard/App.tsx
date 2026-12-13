@@ -410,7 +410,7 @@ export const App = () => {
                           <span class={styles.groupCount}>{group.tasks.length}</span>
                         </div>
 
-                        <div>
+                        <div class={styles.taskList}>
                           {group.tasks.map((task) => (
                             <TaskItem key={task.id} task={task} onEditRequest={handleEditTask} />
                           ))}

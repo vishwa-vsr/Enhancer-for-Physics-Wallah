@@ -7,7 +7,7 @@
 .containerSm {
   position: relative;
   width: auto;
-  display: inline-block;
+  display: inline-flex;
   box-sizing: border-box;
 }
 

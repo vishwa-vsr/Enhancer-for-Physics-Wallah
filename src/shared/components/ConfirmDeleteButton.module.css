@@ -34,6 +34,10 @@
   font-weight: 600 !important;
 }
 
+:global(body.light-theme) .deleteActionBtnConfirm {
+  color: #dc2626 !important;
+}
+
 .deleteActionBtnConfirm:hover:not(:disabled) {
   background-color: #ef4444 !important;
   color: #ffffff !important;

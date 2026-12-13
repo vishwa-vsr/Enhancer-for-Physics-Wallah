@@ -20,6 +20,14 @@ interface SidebarProps {
   onEditChapter?: (chapter: Chapter) => void;
 }
 
+const DotsMenuIcon = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+    <circle cx="5" cy="12" r="2.4" />
+    <circle cx="12" cy="12" r="2.4" />
+    <circle cx="19" cy="12" r="2.4" />
+  </svg>
+);
+
 export const Sidebar = ({
   onOpenAddSubject,
   onRenameSubject,
@@ -185,11 +193,7 @@ export const Sidebar = ({
                           onRenameSubject(sub);
                         }}
                       >
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-                          <circle cx="5" cy="12" r="2.2" />
-                          <circle cx="12" cy="12" r="2.2" />
-                          <circle cx="19" cy="12" r="2.2" />
-                        </svg>
+                        <DotsMenuIcon />
                       </button>
                     )}
                   </div>
@@ -232,11 +236,7 @@ export const Sidebar = ({
                                   onEditChapter(chap);
                                 }}
                               >
-                                <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-                                  <circle cx="5" cy="12" r="2.2" />
-                                  <circle cx="12" cy="12" r="2.2" />
-                                  <circle cx="19" cy="12" r="2.2" />
-                                </svg>
+                                <DotsMenuIcon />
                               </button>
                             )}
                           </div>

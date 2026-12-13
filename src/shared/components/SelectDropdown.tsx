@@ -24,6 +24,11 @@ export interface SelectDropdownProps {
   align?: 'auto' | 'left' | 'right';
   className?: string;
   renderIcon?: (name: string, size: number, color: string) => ComponentChildren;
+  renderTrigger?: (props: {
+    isOpen: boolean;
+    toggle: () => void;
+    selectedOption?: SelectOption;
+  }) => ComponentChildren;
 }
 
 export const SelectDropdown = ({
@@ -40,6 +45,7 @@ export const SelectDropdown = ({
   align = 'auto',
   className = '',
   renderIcon,
+  renderTrigger,
 }: SelectDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [currentPlacement, setCurrentPlacement] = useState<'top' | 'bottom'>('bottom');
@@ -99,7 +105,7 @@ export const SelectDropdown = ({
       if (effectiveAlign === 'right') {
         newCoords.right = Math.max(8, window.innerWidth - rect.right);
       } else {
-        newCoords.left = Math.max(8, rect.left);
+        newCoords.left = Math.max(8, Math.min(rect.left, window.innerWidth - 150));
       }
     } else {
       let left = rect.left;
@@ -181,53 +187,57 @@ export const SelectDropdown = ({
       class={`${isSm ? styles.containerSm : styles.container} ${isOpen ? styles.containerOpen : ''} ${className}`}
       ref={containerRef}
     >
-      <button
-        id={id}
-        type="button"
-        class={`${styles.trigger} ${isSm ? styles.triggerSm : ''} ${isOpen ? styles.triggerOpen : ''} ${disabled ? styles.triggerDisabled : ''}`}
-        onClick={toggleDropdown}
-        disabled={disabled}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-label={ariaLabel}
-      >
-        <div class={styles.triggerLeft}>
-          {selectedOption ? (
-            <>
-              {selectedOption.icon && renderIcon ? (
-                renderIcon(
-                  selectedOption.icon,
-                  isSm ? 13 : 15,
-                  selectedOption.color || 'var(--accent-primary)',
-                )
-              ) : selectedOption.color ? (
-                <span
-                  class={styles.colorDot}
-                  style={{ backgroundColor: selectedOption.color, color: selectedOption.color }}
-                />
-              ) : null}
-              <span class={styles.triggerText}>{selectedOption.label}</span>
-            </>
-          ) : (
-            <span class={`${styles.triggerText} ${styles.placeholder}`}>{placeholder}</span>
-          )}
-        </div>
-
-        <span
-          class={`${styles.chevron} ${isSm ? styles.chevronSm : ''} ${isOpen ? styles.chevronOpen : ''}`}
+      {renderTrigger ? (
+        renderTrigger({ isOpen, toggle: toggleDropdown, selectedOption })
+      ) : (
+        <button
+          id={id}
+          type="button"
+          class={`${styles.trigger} ${isSm ? styles.triggerSm : ''} ${isOpen ? styles.triggerOpen : ''} ${disabled ? styles.triggerDisabled : ''}`}
+          onClick={toggleDropdown}
+          disabled={disabled}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-label={ariaLabel}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.2}
-            width={isSm ? 13 : 15}
-            height={isSm ? 13 : 15}
+          <div class={styles.triggerLeft}>
+            {selectedOption ? (
+              <>
+                {selectedOption.icon && renderIcon ? (
+                  renderIcon(
+                    selectedOption.icon,
+                    isSm ? 13 : 15,
+                    selectedOption.color || 'var(--accent-primary)',
+                  )
+                ) : selectedOption.color ? (
+                  <span
+                    class={styles.colorDot}
+                    style={{ backgroundColor: selectedOption.color, color: selectedOption.color }}
+                  />
+                ) : null}
+                <span class={styles.triggerText}>{selectedOption.label}</span>
+              </>
+            ) : (
+              <span class={`${styles.triggerText} ${styles.placeholder}`}>{placeholder}</span>
+            )}
+          </div>
+
+          <span
+            class={`${styles.chevron} ${isSm ? styles.chevronSm : ''} ${isOpen ? styles.chevronOpen : ''}`}
           >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </span>
-      </button>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              width={isSm ? 13 : 15}
+              height={isSm ? 13 : 15}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </span>
+        </button>
+      )}
 
       {isOpen &&
         !disabled &&

@@ -9,7 +9,7 @@ import {
   getLocalDateStr,
   customTags,
 } from '../store';
-import { getAlphaColor } from '@shared/theme';
+import { SelectDropdown } from '@shared/components/SelectDropdown';
 import { DatePicker } from './DatePicker';
 import styles from './TaskItem.module.css';
 
@@ -19,6 +19,23 @@ interface TaskItemProps {
 }
 
 const URL_SPLIT_REGEX = /(https?:\/\/[^\s]+)/g;
+
+const TagIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    width="13"
+    height="13"
+    aria-hidden="true"
+  >
+    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+    <line x1="7" y1="7" x2="7.01" y2="7" />
+  </svg>
+);
 
 function renderTextWithLinks(text: string) {
   const parts = text.split(URL_SPLIT_REGEX);
@@ -88,6 +105,19 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
     const found = customTags.value.find((t) => t.name.toLowerCase() === tag.toLowerCase());
     return found?.color || '#6366f1';
   };
+
+  const currentTag = task.tags?.[0] || '';
+  const matchedTag = currentTag
+    ? customTags.value.find((t) => t.name.toLowerCase() === currentTag.toLowerCase())
+    : undefined;
+  const dropdownTagValue = matchedTag ? matchedTag.name : '';
+  const tagOptions = [
+    { value: '', label: 'No Label' },
+    ...customTags.value.map((t) => ({
+      value: t.name,
+      label: t.name,
+    })),
+  ];
 
   // Format date like "Dec 14, 2024" as in Figma
   const formattedDate = task.dueDate
@@ -180,24 +210,56 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
           {/* Overdue Badge */}
           {isOverdue && <span class={styles.overdueBadge}>Overdue</span>}
 
-          {/* Tag Pills */}
-          {task.tags &&
-            task.tags.length > 0 &&
-            task.tags.map((tag) => {
-              const color = getTagColor(tag);
+          {/* Inline Label Selector (plain colored text or hover-only add icon) */}
+          <SelectDropdown
+            options={tagOptions}
+            value={dropdownTagValue}
+            onChange={(newTag) => {
+              updateTask(task.id, { tags: newTag ? [newTag] : [] });
+            }}
+            size="sm"
+            align="left"
+            ariaLabel="Change task label"
+            renderTrigger={({ isOpen, toggle }) => {
+              if (currentTag) {
+                return (
+                  <button
+                    type="button"
+                    class={`${styles.tagTextBtn} ${isOpen ? styles.tagTextBtnOpen : ''}`}
+                    style={{ color: getTagColor(currentTag) }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggle();
+                    }}
+                    aria-haspopup="listbox"
+                    aria-expanded={isOpen}
+                    title="Change label"
+                    aria-label={`Change label (${currentTag})`}
+                  >
+                    <TagIcon />
+                    <span>{currentTag}</span>
+                  </button>
+                );
+              }
+
               return (
-                <span
-                  key={tag}
-                  class={styles.tagPill}
-                  style={{
-                    color: color,
-                    backgroundColor: getAlphaColor(color, 0.12),
+                <button
+                  type="button"
+                  class={`${styles.addTagBtn} ${isOpen ? styles.addTagBtnOpen : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggle();
                   }}
+                  aria-haspopup="listbox"
+                  aria-expanded={isOpen}
+                  title="Add label"
+                  aria-label="Add label"
                 >
-                  {tag}
-                </span>
+                  <TagIcon />
+                </button>
               );
-            })}
+            }}
+          />
 
           {/* Due date / Quick Date Picker */}
           <DatePicker

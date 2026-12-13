@@ -45,7 +45,9 @@
   left: 3px;
   top: 3px;
   background-color: var(--switch-thumb-bg);
-  transition: transform var(--transition-normal);
+  transition:
+    transform var(--transition-normal),
+    background-color var(--transition-normal);
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
@@ -64,4 +66,16 @@
 
 .switch input:focus-visible + .switchSlider {
   box-shadow: 0 0 0 2px var(--accent-dim);
+}
+
+.monochrome input:checked + .switchSlider {
+  background-color: var(--text-primary);
+}
+
+.monochrome input:checked + .switchSlider:before {
+  background-color: var(--bg-card);
+}
+
+.monochrome input:focus-visible + .switchSlider {
+  box-shadow: 0 0 0 2px var(--text-muted);
 }

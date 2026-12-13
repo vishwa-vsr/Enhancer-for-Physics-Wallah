@@ -465,6 +465,7 @@ export const SettingsView = () => {
             checked={extensionEnabled.value}
             onChange={toggleExtensionEnabled}
             ariaLabel="Toggle Enhancer for PW"
+            variant="monochrome"
           />
         </div>
       </div>
