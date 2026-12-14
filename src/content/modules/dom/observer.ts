@@ -94,11 +94,19 @@ export function areControlsHealthy(): boolean {
 
 // Throttled execution of DOM monitoring to optimize performance
 export function throttledMonitor(): void {
+  if (!state.extensionEnabled) {
+    stopDomObserver();
+    return;
+  }
   handlePromoAds();
   handleRecordedPolls();
   if (monitorTimeout) return;
   monitorTimeout = setTimeout(() => {
     monitorTimeout = null;
+    if (!state.extensionEnabled) {
+      stopDomObserver();
+      return;
+    }
     handlePromoAds();
     handleRecordedPolls();
     monitor();
@@ -139,26 +147,29 @@ export function manageMonitorInterval(): void {
   const onWatch = isLecturePage();
   const healthy = areControlsHealthy();
 
-  // If on a lecture page and controls are not yet healthy, pulse once a second
-  if (onWatch && !healthy) {
-    if (!monitorIntervalId) {
-      monitorIntervalId = setInterval(() => {
-        checkUrlChange();
-        if (areControlsHealthy()) {
-          // Stop timer completely once controls are in place and healthy to save CPU
-          if (monitorIntervalId !== null) {
-            clearInterval(monitorIntervalId);
-            monitorIntervalId = null;
-          }
-          return;
-        }
-        throttledMonitor();
-      }, 1000);
+  // If extension is disabled or controls are healthy or away from lecture pages, stop timer completely
+  if (!state.extensionEnabled || !onWatch || healthy) {
+    if (monitorIntervalId !== null) {
+      clearInterval(monitorIntervalId);
+      monitorIntervalId = null;
     }
-  } else if ((!onWatch || healthy) && monitorIntervalId !== null) {
-    // Controls are healthy or navigated away from lecture pages — stop timer completely
-    clearInterval(monitorIntervalId);
-    monitorIntervalId = null;
+    return;
+  }
+
+  // If on a lecture page and controls are not yet healthy, pulse once a second
+  if (!monitorIntervalId) {
+    monitorIntervalId = setInterval(() => {
+      checkUrlChange();
+      if (!state.extensionEnabled || areControlsHealthy()) {
+        // Stop timer completely once controls are in place and healthy to save CPU
+        if (monitorIntervalId !== null) {
+          clearInterval(monitorIntervalId);
+          monitorIntervalId = null;
+        }
+        return;
+      }
+      throttledMonitor();
+    }, 1000);
   }
 }
 
@@ -170,6 +181,7 @@ export function initWakeupTriggers(): void {
   wakeupInitialized = true;
 
   const onInteractionOrPlay = (e?: Event) => {
+    if (!state.extensionEnabled) return;
     checkUrlChange();
     if (state.enableSlideViewer && e) {
       const target = e.target instanceof Element ? e.target : null;
@@ -213,10 +225,7 @@ export function initWakeupTriggers(): void {
 export function monitor(): void {
   if (isModifyingDOM) return;
 
-  const video = getActiveVideo();
-  const hasToolbar = !video && Boolean(findControlsToolbar());
-
-  if (!state.extensionEnabled && !video && !hasToolbar) {
+  if (!state.extensionEnabled) {
     isModifyingDOM = true;
     try {
       clearControlsTray();
@@ -224,11 +233,15 @@ export function monitor(): void {
       removeThinProgressBar();
       applyDistractorsState();
       syncAutoHideBossClass();
+      setActiveVideoElement(null);
     } finally {
       isModifyingDOM = false;
     }
     return;
   }
+
+  const video = getActiveVideo();
+  const hasToolbar = !video && Boolean(findControlsToolbar());
 
   if (video || hasToolbar) {
     if (video && video !== getActiveVideoElement()) {
@@ -272,12 +285,32 @@ export function monitor(): void {
   }
 }
 
+export function stopDomObserver(): void {
+  if (observer) {
+    observer.disconnect();
+    observer = null;
+  }
+  if (monitorTimeout) {
+    clearTimeout(monitorTimeout);
+    monitorTimeout = null;
+  }
+  if (monitorIntervalId !== null) {
+    clearInterval(monitorIntervalId);
+    monitorIntervalId = null;
+  }
+  monitor();
+}
+
 // Setup DOM Observer for dynamic injections and visibility synchronization
 export function startDomObserver(): void {
+  if (!state.extensionEnabled) {
+    stopDomObserver();
+    return;
+  }
   if (observer) return;
 
   observer = new MutationObserver((mutations) => {
-    if (isModifyingDOM) return;
+    if (isModifyingDOM || typeof document === 'undefined' || !state.extensionEnabled) return;
 
     let hasRelevantMutation = false;
     for (let i = 0; i < mutations.length; i++) {
@@ -355,7 +388,8 @@ export function startDomObserver(): void {
     subtree: true,
   });
 
-  // Initial execution
+  // Initial execution (sync SPA route state if URL changed while disabled)
+  checkUrlChange();
   monitor();
   manageMonitorInterval();
 }

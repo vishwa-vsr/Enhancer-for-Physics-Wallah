@@ -9,7 +9,6 @@ import {
 import { loadSettings, onSettingsChanged, saveSettings } from '@shared/storage';
 import {
   formatHoldSpeedKey,
-  getReservedShortcutWarning,
   resolveSafeHoldSpeedKey,
   resolveSafeSpeedShortcuts,
   sanitizeHoldSpeedKey,
@@ -17,13 +16,9 @@ import {
 } from '@shared/shortcuts';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '@shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audio';
+import { clamp, sanitizeSnapPoints } from '@shared/utils';
 
-export {
-  formatHoldSpeedKey,
-  getReservedShortcutWarning,
-  sanitizeHoldSpeedKey,
-  sanitizeSpeedShortcut,
-};
+export { formatHoldSpeedKey, sanitizeHoldSpeedKey };
 
 // ===== Master & Speed/Quality signals =====
 export const extensionEnabled = signal(DEFAULT_SETTINGS.extensionEnabled);
@@ -91,7 +86,7 @@ export const keyExit = signal(DEFAULT_SETTINGS.keyExit);
 export const allowShortcutsWhenHidden = signal(DEFAULT_SETTINGS.allowShortcutsWhenHidden);
 export const showShortcutAlerts = signal(DEFAULT_SETTINGS.showShortcutAlerts);
 
-export type ShortcutKeyId =
+type ShortcutKeyId =
   | 'holdSpeedKey'
   | 'keySpeedUp'
   | 'keySlowDown'
@@ -245,13 +240,20 @@ const SHORTCUT_SANITIZE_DEFAULTS: Record<
 
 const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => void>> = {
   preferredSpeed: (val) => {
-    if (val !== undefined) preferredSpeed.value = val as number;
+    if (val !== undefined) {
+      preferredSpeed.value =
+        typeof val === 'number' && Number.isFinite(val)
+          ? clamp(Math.round(val * 10) / 10, 0.5, 4.0)
+          : DEFAULT_SETTINGS.preferredSpeed;
+    }
   },
   preferredQuality: (val) => {
     preferredQuality.value = (val as VideoQuality) || DEFAULT_SETTINGS.preferredQuality;
   },
   snapPoints: (val) => {
-    snapPoints.value = Array.isArray(val) ? (val as number[]) : [...DEFAULT_SETTINGS.snapPoints];
+    snapPoints.value = Array.isArray(val)
+      ? sanitizeSnapPoints(val)
+      : [...DEFAULT_SETTINGS.snapPoints];
   },
   keySlideViewer: (val) => {
     keySlideViewer.value = typeof val === 'string' ? val : DEFAULT_SETTINGS.keySlideViewer;
@@ -282,6 +284,17 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
   },
 };
 
+function sanitizeNullishSignalValue(key: keyof PopupSettings, raw: unknown): unknown {
+  const fallback = DEFAULT_SETTINGS[key];
+  if (typeof fallback === 'number') {
+    return typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
+  }
+  if (typeof fallback === 'string') {
+    return typeof raw === 'string' ? raw : fallback;
+  }
+  return raw ?? fallback;
+}
+
 function applyCustomPopupChange(key: keyof PopupSettings, val: unknown): void {
   const handler = CUSTOM_HANDLERS[key];
   if (handler) {
@@ -309,7 +322,7 @@ export function initSettingsStore(): Promise<void> {
       sig.value = defaultTrue ? s[key] !== false : !!s[key];
     }
     for (const [key, sig] of NULLISH_SIGNALS) {
-      sig.value = s[key] ?? DEFAULT_SETTINGS[key];
+      sig.value = sanitizeNullishSignalValue(key, s[key]);
     }
     for (const key of [
       'preferredSpeed',
@@ -374,7 +387,7 @@ export function initSettingsStore(): Promise<void> {
         }
         for (const [key, sig] of NULLISH_SIGNALS) {
           if (changes[key] !== undefined) {
-            sig.value = changes[key] ?? DEFAULT_SETTINGS[key];
+            sig.value = sanitizeNullishSignalValue(key, changes[key]);
           }
         }
         for (const key of Object.keys(changes) as (keyof PopupSettings)[]) {

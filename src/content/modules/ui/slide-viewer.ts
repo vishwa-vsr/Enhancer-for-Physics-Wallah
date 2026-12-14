@@ -384,7 +384,6 @@ export function syncTimelineSlideActions(): void {
     enlargeBtn.className = `${ACTION_BADGE_CLASS} pwc-slide-actions-badge pwc-slide-card-enlarge`;
     enlargeBtn.classList.toggle('pwc-badge-active', isNativeWhite);
     enlargeBtn.classList.toggle('pwc-badge-inactive', !isNativeWhite);
-    enlargeBtn.setAttribute('data-pwc-injected', 'true');
     const shortcutKey = (state.keySlideViewer ?? '').trim().toUpperCase();
     enlargeBtn.title = shortcutKey
       ? `Current slide in fullscreen (Shift+${shortcutKey})`

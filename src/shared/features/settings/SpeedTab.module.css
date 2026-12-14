@@ -399,7 +399,7 @@
   padding: 8px 14px 10px 14px;
   box-sizing: border-box;
   width: 100%;
-  animation: subBoxFadeIn 180ms ease-out forwards;
+  animation: pwcSubBoxFadeIn 180ms ease-out forwards;
 }
 
 .inputRow {
@@ -419,13 +419,4 @@
 .holdKeyInputWrap {
   width: 88px;
   flex-shrink: 0;
-}
-
-@keyframes subBoxFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }

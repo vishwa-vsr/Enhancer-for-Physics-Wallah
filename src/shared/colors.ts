@@ -66,6 +66,15 @@ export function sanitizeHexColor(raw: unknown, fallback = THIN_BAR_DEFAULT_COLOR
 
 /** Clamps and rounds thin progress bar thickness to the supported pixel range. */
 export function sanitizeThinBarHeight(raw: unknown, fallback = THIN_BAR_DEFAULT_HEIGHT): number {
-  const n = raw !== undefined ? Math.round(Number(raw)) : NaN;
+  if (
+    raw === null ||
+    raw === undefined ||
+    typeof raw === 'boolean' ||
+    typeof raw === 'object' ||
+    (typeof raw === 'string' && raw.trim() === '')
+  ) {
+    return fallback;
+  }
+  const n = Math.round(Number(raw));
   return Number.isFinite(n) ? clamp(n, THIN_BAR_MIN_HEIGHT, THIN_BAR_MAX_HEIGHT) : fallback;
 }

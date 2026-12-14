@@ -17,6 +17,7 @@ import { DatePicker } from './DatePicker';
 import { SelectDropdown } from '@shared/components/SelectDropdown';
 import { StudyIcon } from '@shared/components/StudyIcons';
 import styles from './AddTaskDialog.module.css';
+import modalActions from './ModalActions.module.css';
 
 const renderStudyIcon = (name: string, size: number, color: string) => (
   <StudyIcon name={name} size={size} color={color} />
@@ -304,7 +305,9 @@ export const AddTaskDialog = ({
 
             {/* Modal Footer anchored at bottom of right column */}
             <div
-              class={`${styles.modalFooter} ${editingTask ? styles.modalFooterSpaceBetween : ''}`}
+              class={`${styles.taskModalFooter} ${modalActions.modalFooter} ${
+                editingTask ? modalActions.modalFooterSpaceBetween : ''
+              }`}
             >
               {editingTask && (
                 <ConfirmDeleteButton
@@ -314,11 +317,11 @@ export const AddTaskDialog = ({
                 />
               )}
 
-              <div class={styles.footerRightActions}>
-                <button type="button" class={styles.cancelBtn} onClick={onClose}>
+              <div class={modalActions.footerRightActions}>
+                <button type="button" class={modalActions.cancelBtn} onClick={onClose}>
                   Cancel
                 </button>
-                <button type="submit" class={styles.submitBtn} disabled={!title.trim()}>
+                <button type="submit" class={modalActions.submitBtn} disabled={!title.trim()}>
                   {editingTask ? 'Save Changes' : 'Add Task'}
                 </button>
               </div>

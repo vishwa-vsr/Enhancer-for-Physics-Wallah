@@ -444,6 +444,7 @@ export function onSSVideoPause(): void {
       ssExitSilence();
     }
   }
+  manageSSVisualizerInterval();
   updateSkipSilenceUI();
 }
 

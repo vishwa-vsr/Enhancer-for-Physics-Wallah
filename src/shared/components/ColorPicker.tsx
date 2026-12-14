@@ -205,6 +205,8 @@ export function ColorPicker({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         setIsOpen(false);
       }
     };
@@ -216,14 +218,14 @@ export function ColorPicker({
 
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('touchstart', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', updateCoords);
 
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('touchstart', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', updateCoords);
     };
@@ -332,7 +334,7 @@ export function ColorPicker({
         createPortal(
           <div
             ref={popoverRef}
-            class={`${styles.popover} ${align === 'right' ? styles.popoverRight : styles.popoverLeft}`}
+            class={styles.popover}
             style={{
               top: coords.top !== undefined ? `${coords.top}px` : 'auto',
               bottom: coords.bottom !== undefined ? `${coords.bottom}px` : 'auto',

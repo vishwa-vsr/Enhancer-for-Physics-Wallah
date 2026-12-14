@@ -1,4 +1,4 @@
-export const RESERVED_PLAYER_KEYS: ReadonlySet<string> = new Set([
+const RESERVED_PLAYER_KEYS: ReadonlySet<string> = new Set([
   'arrowleft',
   'arrowright',
   'arrowup',
@@ -14,24 +14,6 @@ export const RESERVED_PLAYER_KEYS: ReadonlySet<string> = new Set([
 export function isReservedPlayerKey(key: string): boolean {
   if (!key) return false;
   return RESERVED_PLAYER_KEYS.has(key.toLowerCase());
-}
-
-export function getReservedShortcutWarning(key: string): string | null {
-  if (!isReservedPlayerKey(key)) return null;
-  const lower = key.toLowerCase();
-  if (lower === 'arrowleft') {
-    return 'Left Arrow is reserved for skipping back 10s in the video player.';
-  }
-  if (lower === 'arrowright') {
-    return 'Right Arrow is reserved for skipping ahead 10s in the video player.';
-  }
-  if (lower === 'arrowup' || lower === 'arrowdown') {
-    return 'Up/Down Arrow keys are reserved for the video player.';
-  }
-  if (lower === ' ' || lower === 'space' || lower === 'spacebar') {
-    return 'Spacebar is reserved for Play/Pause in the video player.';
-  }
-  return `${key} is reserved for player navigation.`;
 }
 
 export const HOLD_SPEED_SPACE_KEY = ' ';

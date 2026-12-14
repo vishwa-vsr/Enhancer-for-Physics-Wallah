@@ -7,6 +7,7 @@ import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import { PRESET_COLORS } from '@shared/colors';
 import { ColorPicker } from '@shared/components/ColorPicker';
 import styles from './SubjectModal.module.css';
+import modalActions from './ModalActions.module.css';
 
 interface AddSubjectModalProps {
   open: boolean;
@@ -111,7 +112,9 @@ export const AddSubjectModal = ({
 
         {/* Modal Footer with Delete option on left if editing */}
         <div
-          class={`${styles.modalFooter} ${editingSubject ? styles.modalFooterSpaceBetween : ''}`}
+          class={`${modalActions.modalFooter} ${
+            editingSubject ? modalActions.modalFooterSpaceBetween : ''
+          }`}
         >
           {editingSubject && (
             <ConfirmDeleteButton
@@ -121,11 +124,11 @@ export const AddSubjectModal = ({
             />
           )}
 
-          <div class={styles.footerRightActions}>
-            <button type="button" class={styles.cancelBtn} onClick={onClose}>
+          <div class={modalActions.footerRightActions}>
+            <button type="button" class={modalActions.cancelBtn} onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" class={styles.submitBtn} disabled={!name.trim()}>
+            <button type="submit" class={modalActions.submitBtn} disabled={!name.trim()}>
               {editingSubject ? 'Save Changes' : 'Create Subject'}
             </button>
           </div>

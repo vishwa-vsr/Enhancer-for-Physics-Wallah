@@ -216,13 +216,23 @@ export function updateSkipSilenceUI(): void {
   }
 }
 
-// Managed periodic UI update for skip silence visualizer (active only when running)
+// Managed periodic UI update for skip silence visualizer (active only when running and playing)
 export function manageSSVisualizerInterval(): void {
   const isRunning = isSSEngineRunning();
-  if (state.skipSilenceEnabled && state.skipSilenceActive && isRunning) {
+  const video = getActiveVideo();
+  const isPlaying = Boolean(video && !video.paused && !video.ended);
+  if (state.extensionEnabled && state.skipSilenceEnabled && state.skipSilenceActive && isRunning && isPlaying) {
     if (!ssVisualizerInterval) {
       ssVisualizerInterval = setInterval(() => {
-        if (state.skipSilenceEnabled && state.skipSilenceActive && isSSEngineRunning()) {
+        const activeVid = getActiveVideo();
+        const activePlaying = Boolean(activeVid && !activeVid.paused && !activeVid.ended);
+        if (
+          state.extensionEnabled &&
+          state.skipSilenceEnabled &&
+          state.skipSilenceActive &&
+          isSSEngineRunning() &&
+          activePlaying
+        ) {
           updateSkipSilenceUI();
         } else if (ssVisualizerInterval) {
           clearInterval(ssVisualizerInterval);

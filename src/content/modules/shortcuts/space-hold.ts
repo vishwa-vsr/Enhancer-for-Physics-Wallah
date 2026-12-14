@@ -170,6 +170,9 @@ export function initSpaceHold(): void {
           if (isSpaceHoldKey()) {
             spacePressTimer = setTimeout(() => {
               spacePressTimer = null;
+              if (!state.extensionEnabled || !state.holdSpaceSpeedUp || !spaceKeyDownIntercepted) {
+                return;
+              }
               isHoldingSpace = true;
               applyTemporarySpeed(state.holdSpaceSpeed);
             }, 300);
@@ -186,19 +189,20 @@ export function initSpaceHold(): void {
   document.addEventListener(
     'keyup',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled) return;
       if (!matchesHoldKey(e)) return;
-      // Still restore speed if the feature was toggled off mid-hold
-      if (!state.holdSpaceSpeedUp && !isHoldingSpace) return;
+      if (!spaceKeyDownIntercepted && !isHoldingSpace && !spacePressTimer) return;
+      if (!state.extensionEnabled && !isHoldingSpace && !spacePressTimer) return;
 
-      if (!spaceKeyDownIntercepted && !isHoldingSpace) return;
+      const wasIntercepted = spaceKeyDownIntercepted;
       spaceKeyDownIntercepted = false;
       const wasSpaceKey = activeHoldKey === HOLD_SPEED_SPACE_KEY || isSpaceHoldKey();
       activeHoldKey = null;
 
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
+      if (wasIntercepted || isHoldingSpace) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
 
       if (spacePressTimer) {
         clearTimeout(spacePressTimer);
@@ -211,7 +215,7 @@ export function initSpaceHold(): void {
           state.currentSpeed = speedBeforeHold;
         }
         restoreSpeedAfterPointerHold();
-      } else if (wasSpaceKey) {
+      } else if (wasIntercepted && wasSpaceKey && state.extensionEnabled && state.holdSpaceSpeedUp) {
         // Only toggle play/pause if user is not typing in a text field
         if (!isUserTyping()) {
           togglePlayPause();

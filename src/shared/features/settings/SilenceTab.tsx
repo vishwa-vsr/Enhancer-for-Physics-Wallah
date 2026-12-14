@@ -3,6 +3,7 @@ import { FeatureRow } from '@shared/components/FeatureRow';
 import { Stepper } from '@shared/components/Stepper';
 import { SelectDropdown } from '@shared/components/SelectDropdown';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
+import { ResetIcon } from '@shared/components/ResetIcon';
 import { saveSetting } from '@shared/storage';
 import {
   VOLUME_BOOSTER_MAX,
@@ -194,7 +195,7 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
       <h2 class={shared.sectionTitle}>Skip Silence</h2>
 
       <div class={shared.settingsGroupCard}>
-        <FeatureRow label="Enable Skip Silence" htmlFor="ss-enable-toggle">
+        <FeatureRow label="Enable Skip Silence">
           <Toggle
             checked={skipSilenceEnabled.value}
             onChange={(val) => {
@@ -232,10 +233,10 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
           />
 
           <CollapsibleSubOption isOpen={!skipSilenceDynamicThreshold.value}>
-            <div class={shared.settingRowGroup} id="ss-manual-sensitivity-card">
+            <div class={shared.settingRowGroup}>
               <div class={shared.featureConfigRow}>
                 <span class={shared.configLabel}>Silence Threshold</span>
-                <span class={styles.ssSensitivityValue} id="ss-sensitivity-value">
+                <span class={styles.ssSensitivityValue}>
                   {skipSilenceThreshold.value} dB
                 </span>
               </div>
@@ -243,7 +244,6 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
                 <span class={styles.ssRangeLabel}>Strict</span>
                 <input
                   type="range"
-                  id="ss-threshold-slider"
                   class={styles.ssThresholdSlider}
                   min="-60"
                   max="-20"
@@ -297,29 +297,17 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
           <div class={`${shared.featureConfigRow} ${styles.ssTimeSavedCard}`}>
             <span class={shared.configLabel}>Time Saved</span>
             <div class={styles.ssTimeSavedGroup}>
-              <span class={styles.ssTimeSavedValue} id="ss-time-saved">
+              <span class={styles.ssTimeSavedValue}>
                 {formatTimeSaved(skipSilenceTimeSaved.value)}
               </span>
               <button
                 type="button"
                 class={shared.resetSpeedBtn}
-                id="ss-reset-btn"
                 onClick={handleResetTimeSaved}
                 title="Reset Time Saved"
                 aria-label="Reset Time Saved"
               >
-                <svg
-                  class={shared.resetIcon}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
+                <ResetIcon size={14} strokeWidth={2.2} className={shared.resetIcon} />
               </button>
             </div>
           </div>

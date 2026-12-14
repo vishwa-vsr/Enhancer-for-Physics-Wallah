@@ -5,6 +5,7 @@ import { Modal } from '@shared/components/Modal';
 import { IconPicker } from '@shared/components/IconPicker';
 import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import styles from './SubjectModal.module.css';
+import modalActions from './ModalActions.module.css';
 
 interface AddChapterModalProps {
   open: boolean;
@@ -104,7 +105,9 @@ export const AddChapterModal = ({
 
         {/* Modal Footer with Delete option on left if editing */}
         <div
-          class={`${styles.modalFooter} ${editingChapter ? styles.modalFooterSpaceBetween : ''}`}
+          class={`${modalActions.modalFooter} ${
+            editingChapter ? modalActions.modalFooterSpaceBetween : ''
+          }`}
         >
           {editingChapter && (
             <ConfirmDeleteButton
@@ -114,11 +117,11 @@ export const AddChapterModal = ({
             />
           )}
 
-          <div class={styles.footerRightActions}>
-            <button type="button" class={styles.cancelBtn} onClick={onClose}>
+          <div class={modalActions.footerRightActions}>
+            <button type="button" class={modalActions.cancelBtn} onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" class={styles.submitBtn} disabled={!name.trim()}>
+            <button type="submit" class={modalActions.submitBtn} disabled={!name.trim()}>
               {editingChapter ? 'Save Changes' : 'Create Chapter'}
             </button>
           </div>

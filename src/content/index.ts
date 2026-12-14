@@ -45,7 +45,12 @@ import { getActiveVideo } from './modules/video/detector';
 import { initKeyboardShortcuts } from './modules/shortcuts/keyboard';
 import { initSpaceHold, cancelPointerHold, cancelSpaceHold } from './modules/shortcuts/space-hold';
 import { initAutoPause } from './modules/visibility/auto-pause';
-import { startDomObserver, throttledMonitor, initWakeupTriggers } from './modules/dom/observer';
+import {
+  startDomObserver,
+  stopDomObserver,
+  throttledMonitor,
+  initWakeupTriggers,
+} from './modules/dom/observer';
 import { initAutoHide, syncAutoHide } from './modules/ui/autohide';
 import { initVolumeScroll } from './modules/video/volume-scroll';
 import { handlePromoAds } from './modules/distractions/promo-skipper';
@@ -77,6 +82,11 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     syncTimelineSlideActions();
     syncBridgeQualityState();
     ensureAudioPipelineIfNeeded(getActiveVideo());
+    if (currentState.extensionEnabled) {
+      startDomObserver();
+    } else {
+      stopDomObserver();
+    }
     previousSkipSilenceEnabled = currentState.skipSilenceEnabled;
   };
 
@@ -96,9 +106,12 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
         cancelPendingSlideLoad();
         closeSlideViewer({ closeSidebar: true });
         hideVolumeHudImmediately();
+        stopDomObserver();
       } else {
+        startDomObserver();
         ensureAudioPipelineIfNeeded();
       }
+      handleRecordedPolls();
       applySpeedToActiveVideo();
       injectSpeedControl();
       injectFinishTimeBadge();
@@ -113,6 +126,10 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncBridgeQualityState();
       syncThinProgressBar();
       focusChanged = true;
+    }
+
+    if (changedKeys.includes('holdSpaceSpeedUp') || changedKeys.includes('holdSpeedKey')) {
+      cancelSpaceHold();
     }
 
     const hideKeys = Object.keys(classMap) as (keyof HideSettings)[];

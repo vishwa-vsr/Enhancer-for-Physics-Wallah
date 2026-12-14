@@ -39,7 +39,7 @@
   display: flex;
   flex-direction: column;
   background: var(--card-sub-bg, var(--bg-control));
-  animation: subBoxFadeIn 180ms ease-out forwards;
+  animation: pwcSubBoxFadeIn 180ms ease-out forwards;
   overflow: hidden;
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
@@ -51,17 +51,4 @@
 
 .shortcutsExpandBox > div:not(.focusHotkeyNotice):hover {
   background: var(--card-sub-bg-hover, var(--bg-control-hover));
-}
-
-.shortcutsExpandBox > :first-child {
-  border-top: 1px solid var(--divider-color);
-}
-
-@keyframes subBoxFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }

@@ -664,7 +664,9 @@ import {
         if (player) {
           hookPlayerABR(player);
         }
-        startQualityEnforcementLoop();
+        if (document.querySelector('video') || getPlayer()) {
+          startQualityEnforcementLoop();
+        }
         applyQuality(targetQuality);
       } else {
         if (activePollTimer !== undefined) {
@@ -691,8 +693,10 @@ import {
     }
   });
 
-  // Start initial enforcement loop if enabled
-  startQualityEnforcementLoop();
+  // Start initial enforcement loop only if a video or player already exists (loadstart handles dynamic mounts)
+  if (document.querySelector('video') || getPlayer()) {
+    startQualityEnforcementLoop();
+  }
 
   // Monitor video lifecycle events: loadstart and loadedmetadata only
   document.addEventListener(

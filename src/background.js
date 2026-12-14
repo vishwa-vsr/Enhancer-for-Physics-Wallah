@@ -13,15 +13,18 @@ async function setupExtensionOnInstall() {
       }
     }
 
-    // Initialize install date if not already recorded
+    // Initialize install date if not already recorded and clean up retired v1.1.1.2 keys
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       try {
         const result = await chrome.storage.local.get('installDate');
         if (!result || !result.installDate) {
           await chrome.storage.local.set({ installDate: Date.now() });
         }
+        if (typeof chrome.storage.local.remove === 'function') {
+          await chrome.storage.local.remove('hideSpeed');
+        }
       } catch (err) {
-        console.warn('[PW Control] Warning setting install date:', err);
+        console.warn('[PW Control] Warning updating storage on install/update:', err);
       }
     }
   } catch (e) {

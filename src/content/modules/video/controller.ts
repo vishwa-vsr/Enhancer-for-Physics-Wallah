@@ -3,6 +3,7 @@ import { getActiveVideo } from './detector';
 import { resetDistractionCaches } from '../distractions/elements';
 import { updateFinishTime } from '../ui/finish-time';
 import { syncThinProgressBar } from '../ui/thin-progress-bar';
+import { manageSSVisualizerInterval } from '../ui/silence-hud';
 import { updateUI } from '../ui/speed-hud';
 import {
   isSSEngineRunning,
@@ -298,6 +299,12 @@ export function onRateChange(): void {
 
   // If Skip Silence is running, never let automated or native player events overwrite user's preferred speed
   if (state.skipSilenceEnabled && state.skipSilenceActive && isSSEngineRunning()) {
+    // When custom Video Speed is OFF, PW's own speed menu controls the normal session speed during speech
+    if (!state.videoSpeedEnabled && getSSCurrentState() !== 'silence') {
+      nativeSessionSpeed = activeVideo.playbackRate;
+      updateUI();
+      return;
+    }
     const expectedSpeed =
       getSSCurrentState() === 'silence' ? getEffectiveSilenceSpeed() : getEffectiveNormalSpeed();
     if (Math.abs(activeVideo.playbackRate - expectedSpeed) > 0.05) {
@@ -336,10 +343,12 @@ export function onRateChange(): void {
 // Apply speed and wake up audio immediately on play to preserve user gesture
 export function onVideoPlay(): void {
   ensureAudioPipelineIfNeeded();
+  manageSSVisualizerInterval();
   setTimeout(() => {
     applySpeedToActiveVideo();
     autoApplyPreferredQuality();
     ensureAudioPipelineIfNeeded();
+    manageSSVisualizerInterval();
   }, 200);
 }
 

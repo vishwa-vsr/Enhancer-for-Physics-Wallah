@@ -12,7 +12,7 @@ console.log('--- Running Pre-Build Video Player Safety Tests ---');
 // ============================================================================
 // Layer 1: Source Code Static Guardrails
 // ============================================================================
-console.log('[Test 1/2] Checking observer.ts for dangerous watcher patterns...');
+console.log('[Test 1/11] Checking observer.ts for dangerous watcher patterns...');
 
 const observerPath = path.join(rootDir, 'src/content/modules/dom/observer.ts');
 const observerCode = fs.readFileSync(observerPath, 'utf8');
@@ -94,7 +94,7 @@ console.log('PASS: Static watcher and settings guardrails passed.');
 // ============================================================================
 // Layer 2: Live Video Player Simulation in JSDOM
 // ============================================================================
-console.log('[Test 2/2] Simulating lecture video playback in JSDOM...');
+console.log('[Test 2/11] Simulating lecture video playback in JSDOM...');
 
 // Build content.js in-memory
 let contentBundle;
@@ -206,11 +206,12 @@ if (throttledCallCount > 5) {
 console.log(
   `PASS: Video player simulation completed with healthy activity (${throttledCallCount} cycles).`,
 );
+dom.window.close();
 
 // ============================================================================
 // Layer 3: Regression Checks for Timeline/Time Hiding & Speed Wheel Guards
 // ============================================================================
-console.log('[Test 3/3] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
+console.log('[Test 3/11] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
 
 const featureHtml = `<!DOCTYPE html>
 <html>
@@ -429,11 +430,12 @@ if (fSlider.value !== '533') {
   process.exit(1);
 }
 console.log('PASS: Extension-off quality guard and slider pointercancel recovery tests passed.');
+featureDom.window.close();
 
 // ============================================================================
 // Layer 4: Regression Checks for Native PDF Viewer Safety & Scoping
 // ============================================================================
-console.log('[Test 4/4] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
+console.log('[Test 4/11] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
 
 const pdfBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/pdf.ts')],
@@ -563,11 +565,13 @@ if (
 }
 
 console.log('PASS: Native PDF viewer safety and notes-only isolation tests passed.');
+notesBridgeDom.window.close();
+notesContentDom.window.close();
 
 // ============================================================================
 // Layer 5: Popup SpeedTab Snap-Point Escape/Enter Regression Checks
 // ============================================================================
-console.log('[Test 5/5] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
+console.log('[Test 5/11] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
 
 const cssModuleStubPlugin = {
   name: 'css-module-stub',
@@ -727,6 +731,7 @@ try {
     process.exit(1);
   }
 } finally {
+  popupDom.window.close();
   globalThis.window = prevWindow;
   globalThis.document = prevDocument;
   globalThis.HTMLElement = prevHTMLElement;
@@ -739,7 +744,7 @@ console.log('PASS: SpeedTab snap-point Escape cancellation and single Enter save
 // ============================================================================
 // Layer 6: Audio Booster Bypass, Skip-Silence Delay & Warning Persistence Tests
 // ============================================================================
-console.log('[Test 6/6] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
+console.log('[Test 6/11] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
 
 const audioGraphBuild = await esbuild.build({
   stdin: {
@@ -875,6 +880,7 @@ try {
     process.exit(1);
   }
 } finally {
+  audioDom.window.close();
   globalThis.window = prevAWin;
   globalThis.document = prevADoc;
   globalThis.chrome = prevAChrome;
@@ -955,6 +961,7 @@ try {
     process.exit(1);
   }
 } finally {
+  silenceDom.window.close();
   globalThis.window = prevWindow;
   globalThis.document = prevDocument;
   globalThis.HTMLElement = prevHTMLElement;
@@ -967,7 +974,7 @@ console.log('PASS: Volume Booster bypass, delay, and persistent warning tests pa
 // ============================================================================
 // Layer 7: Persistent Thin Progress Bar (Issue #57) Tests
 // ============================================================================
-console.log('[Test 7/7] Verifying persistent thin progress bar behavior across hidden modes...');
+console.log('[Test 7/11] Verifying persistent thin progress bar behavior across hidden modes...');
 
 const thinBarHtml = `<!DOCTYPE html>
 <html>
@@ -1193,11 +1200,12 @@ if (tbDoc.getElementById('pwc-thin-progress-bar')) {
 }
 
 console.log('PASS: Persistent thin progress bar tests passed.');
+thinBarDom.window.close();
 
 // ============================================================================
 // Layer 8: Video Speed Toggle Switch & Independent Shortcuts Checks
 // ============================================================================
-console.log('[Test 8/9] Verifying videoSpeedEnabled toggle, reset to 1.0x, native badge restore, and independent shortcuts...');
+console.log('[Test 8/11] Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
 
 const vsHtml = `<!DOCTYPE html>
 <html>
@@ -1211,7 +1219,6 @@ const vsHtml = `<!DOCTYPE html>
           <div class="player-footer">
             <div id="footer-left-section"></div>
             <div id="footer-right-section">
-              <button class="native-speed-pill" type="button">1x</button>
               <button aria-label="Full screen">Fullscreen</button>
             </div>
           </div>
@@ -1265,7 +1272,6 @@ vsWin.eval(contentBundle);
 await new Promise((resolve) => setTimeout(resolve, 100));
 
 const vsVideo = vsDoc.querySelector('video');
-const vsNativePill = vsDoc.querySelector('.native-speed-pill');
 if (Math.abs(vsVideo.playbackRate - 1.8) > 0.01 || !vsDoc.getElementById('pwc-speed-control')) {
   console.error('FAIL: Initial videoSpeedEnabled=true did not apply 1.8x or inject #pwc-speed-control!', {
     rate: vsVideo.playbackRate,
@@ -1282,19 +1288,17 @@ if (!vsDoc.getElementById('pwc-speed-control')) {
   process.exit(1);
 }
 
-// Turning Video Speed OFF resets to 1.0x, removes widget, and keeps PW native speed pill visible
+// Turning Video Speed OFF resets to 1.0x and removes custom speed widget
 vsOnChangedListener({ videoSpeedEnabled: { newValue: false } }, 'local');
 await new Promise((resolve) => setTimeout(resolve, 40));
 
 if (
   Math.abs(vsVideo.playbackRate - 1.0) > 0.01 ||
-  vsDoc.getElementById('pwc-speed-control') ||
-  vsNativePill.style.display === 'none'
+  vsDoc.getElementById('pwc-speed-control')
 ) {
-  console.error('FAIL: Turning videoSpeedEnabled=false did not reset to 1.0x, remove widget, or show native pill!', {
+  console.error('FAIL: Turning videoSpeedEnabled=false did not reset to 1.0x or remove #pwc-speed-control!', {
     rate: vsVideo.playbackRate,
     hasCtrl: !!vsDoc.getElementById('pwc-speed-control'),
-    pillDisplay: vsNativePill.style.display,
   });
   process.exit(1);
 }
@@ -1367,12 +1371,13 @@ if (Math.abs(vsVideo.playbackRate - 1.8) > 0.01 || !vsDoc.getElementById('pwc-sp
   process.exit(1);
 }
 
-console.log('PASS: videoSpeedEnabled toggle, native restore, and independent shortcut tests passed.');
+console.log('PASS: videoSpeedEnabled toggle and independent shortcut tests passed.');
+vsDom.window.close();
 
 // ============================================================================
 // Layer 9: Custom Hold-to-Speed-Up Key (Issue #81) Tests
 // ============================================================================
-console.log('[Test 9/9] Verifying custom hold-to-speed-up key (default Space)...');
+console.log('[Test 9/11] Verifying custom hold-to-speed-up key (default Space)...');
 
 const shortcutsBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/shortcuts.ts')],
@@ -1434,6 +1439,14 @@ const holdKeyHtml = `<!DOCTYPE html>
 <html><head><title>Physics Wallah - Watch</title></head><body>
 <div id="video-player-container"><div class="video-js">
 <video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+<div id="interactive-layer-wrapper">
+  <div id="player-footer-controls">
+    <div class="player-footer">
+      <div id="footer-left-section"></div>
+      <div id="footer-right-section"></div>
+    </div>
+  </div>
+</div>
 </div></div></body></html>`;
 const holdDom = new JSDOM(holdKeyHtml, {
   url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
@@ -1539,6 +1552,7 @@ if (Math.abs(hVideo.playbackRate - 1.0) > 0.01) {
   process.exit(1);
 }
 console.log('PASS: Custom hold key content behavior tests passed.');
+holdDom.window.close();
 
 // Popup check: SpeedTab picker saves the custom key, Space, and rejects conflicts
 const holdPopupBuild = await esbuild.build({
@@ -1628,7 +1642,7 @@ try {
   );
   await new Promise((resolve) => setTimeout(resolve, 20));
   if (!hpSets.some((s) => s.holdSpeedKey === ' ') || holdInput.value !== 'SPACE') {
-    console.error('FAIL: Picking Space did not save holdSpeedKey=SPACE!', {
+    console.error("FAIL: Picking Space did not save holdSpeedKey=' '!", {
       hpSets,
       value: holdInput.value,
     });
@@ -1648,6 +1662,7 @@ try {
     process.exit(1);
   }
 } finally {
+  holdPopupDom.window.close();
   globalThis.window = prevHpWindow;
   globalThis.document = prevHpDocument;
   globalThis.HTMLElement = prevHpHTMLElement;
@@ -1655,4 +1670,230 @@ try {
   globalThis.chrome = prevHpChrome;
 }
 console.log('PASS: SpeedTab hold-key picker tests passed.');
+
+// ============================================================================
+// Layer 10: Strict Backup Validation, v1.1.1.2 Upgrade & Sanitization Tests
+// ============================================================================
+console.log('[Test 10/11] Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
+
+const storageBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      export * from './src/shared/storage';
+      export { sanitizeThinBarHeight } from './src/shared/colors';
+    `,
+    resolveDir: rootDir,
+    loader: 'ts',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+});
+
+const prevStChrome = globalThis.chrome;
+globalThis.chrome = {
+  runtime: {
+    id: 'storage-test-id',
+    getManifest: () => ({ version: '1.1.1.3' }),
+  },
+  storage: {
+    local: {
+      get: (_keys, cb) => cb({ preferredSpeed: 1.5 }),
+      set: (_obj, cb) => cb && cb(),
+      remove: (_key, cb) => cb && cb(),
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+try {
+  const stMod = { exports: {} };
+  new Function('exports', 'module', storageBuild.outputFiles[0].text)(stMod.exports, stMod);
+  const { validateSettingsString, exportSettings, sanitizeThinBarHeight } = stMod.exports;
+
+  // Dynamic manifest version in exportSettings
+  const exported = await exportSettings();
+  if (exported.version !== '1.1.1.3') {
+    console.error(`FAIL: exportSettings() did not read manifest version dynamically (got ${exported.version})!`);
+    process.exit(1);
+  }
+
+  // Reject string numbers, string booleans, invalid snapPoints, and conflicting shortcuts
+  const badInputs = [
+    JSON.stringify({ preferredSpeed: '1.5' }),
+    JSON.stringify({ holdSpaceSpeedUp: 'false' }),
+    JSON.stringify({ holdSpaceSpeed: 0 }),
+    JSON.stringify({ snapPoints: [2.0, 1.5, 2.5, 3.0] }),
+    JSON.stringify({ holdSpeedKey: 'c' }), // conflicts with default keyChat: 'c'
+  ];
+  for (const raw of badInputs) {
+    const res = validateSettingsString(raw);
+    if (res.valid) {
+      console.error(`FAIL: validateSettingsString unexpectedly accepted invalid backup: ${raw}`);
+      process.exit(1);
+    }
+  }
+
+  // Legacy v1.1.1.2 backup containing hideSpeed: true restores cleanly without turning videoSpeedEnabled off
+  const legacyRes = validateSettingsString(
+    JSON.stringify({ version: '1.1.1.2', settings: { hideSpeed: true, preferredSpeed: 1.7 } }),
+  );
+  if (
+    !legacyRes.valid ||
+    legacyRes.settings?.preferredSpeed !== 1.7 ||
+    'hideSpeed' in (legacyRes.settings || {}) ||
+    'videoSpeedEnabled' in (legacyRes.settings || {})
+  ) {
+    console.error('FAIL: Legacy v1.1.1.2 backup with hideSpeed did not validate/strip cleanly!', legacyRes);
+    process.exit(1);
+  }
+
+  // Only hideSpeed alone gives a clear retired-key error
+  const onlyLegacyRes = validateSettingsString(JSON.stringify({ hideSpeed: true }));
+  if (onlyLegacyRes.valid || !(onlyLegacyRes.error || '').includes('hideSpeed')) {
+    console.error('FAIL: Backup with only hideSpeed should explain it was retired!', onlyLegacyRes);
+    process.exit(1);
+  }
+
+  // sanitizeThinBarHeight rejects null / false / "" back to 3px instead of clamping to 1px
+  if (
+    sanitizeThinBarHeight(null) !== 3 ||
+    sanitizeThinBarHeight(false) !== 3 ||
+    sanitizeThinBarHeight('') !== 3 ||
+    sanitizeThinBarHeight(6) !== 6
+  ) {
+    console.error('FAIL: sanitizeThinBarHeight turned blank/false/null into 1px instead of 3px!');
+    process.exit(1);
+  }
+} finally {
+  globalThis.chrome = prevStChrome;
+}
+console.log('PASS: Strict backup validation, legacy hideSpeed, and sanitization tests passed.');
+
+// ============================================================================
+// Layer 11: Content Fixes & Idle-When-Disabled Tests
+// ============================================================================
+console.log('[Test 11/11] Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
+
+const fixHtml = `<!DOCTYPE html>
+<html>
+<head><title>Physics Wallah - Watch</title></head>
+<body>
+  <div id="video-player-container">
+    <div class="video-js">
+      <video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+      <div id="interactive-layer-wrapper">
+        <div id="player-footer-controls">
+          <div class="player-footer">
+            <div id="footer-left-section"></div>
+            <div id="footer-right-section"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+const fixDom = new JSDOM(fixHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
+  runScripts: 'dangerously',
+});
+const fxWin = fixDom.window;
+const fxDoc = fxWin.document;
+fxWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+fxWin.HTMLMediaElement.prototype.pause = () => {};
+
+let audioCtxCreated = 0;
+fxWin.AudioContext = function CountingMockAudioContext() {
+  audioCtxCreated++;
+  return makeMockAudioContext();
+};
+
+let fxOnChanged = null;
+fxWin.chrome = {
+  runtime: { id: 'fix-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          videoSpeedEnabled: false,
+          preferredSpeed: 2.0,
+          lectureTimeEnabled: true,
+          showFinishTime: true,
+          finishTimeFormat: 'full',
+          holdSpaceSpeedUp: true,
+          holdSpaceSpeed: 2.5,
+          holdSpeedKey: ' ',
+          skipSilenceEnabled: false,
+          skipSilenceActive: false,
+          volumeBalancerEnabled: false,
+          volumeBoosterEnabled: false,
+        }),
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: {
+      addListener: (fn) => {
+        fxOnChanged = fn;
+      },
+    },
+  },
+};
+
+const fxVideo = fxDoc.getElementById('my-video');
+Object.defineProperty(fxVideo, 'duration', { value: 3600, configurable: true });
+Object.defineProperty(fxVideo, 'currentTime', { value: 0, configurable: true, writable: true });
+
+fxWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 100));
+
+// 1. Clicking when all audio features are OFF must NOT spin up an AudioContext
+fxDoc.dispatchEvent(new fxWin.MouseEvent('pointerdown', { bubbles: true }));
+if (audioCtxCreated !== 0) {
+  console.error(`FAIL: AudioContext created (${audioCtxCreated}) while all audio features were OFF!`);
+  process.exit(1);
+}
+
+// 2. Finish Time with Video Speed OFF must predict 60m (1.0x), NOT 30m (saved 2.0x)
+const finishLeft = fxDoc.querySelector('#pwc-finish-time-badge .pwc-finish-left')?.textContent || '';
+if (!finishLeft.includes('1h left')) {
+  console.error(`FAIL: Finish Time used disabled 2.0x speed instead of actual 1.0x (got "${finishLeft}")!`);
+  process.exit(1);
+}
+
+// 3. Toggling holdSpaceSpeedUp OFF during Spacebar's 300ms hold window must NOT lock fast-forward
+fxDoc.dispatchEvent(
+  new fxWin.KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }),
+);
+fxOnChanged({ holdSpaceSpeedUp: { newValue: false } }, 'local');
+fxDoc.dispatchEvent(
+  new fxWin.KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }),
+);
+await new Promise((resolve) => setTimeout(resolve, 350));
+if (Math.abs(fxVideo.playbackRate - 1.0) > 0.01) {
+  console.error(`FAIL: Hold Space locked fast-forward at ${fxVideo.playbackRate}x after toggling off mid-tap!`);
+  process.exit(1);
+}
+
+// 4. Native PW speed change works when Video Speed is OFF and Skip Silence is ON
+fxOnChanged({ skipSilenceEnabled: { newValue: true } }, 'local');
+fxOnChanged({ skipSilenceActive: { newValue: true } }, 'local');
+await new Promise((resolve) => setTimeout(resolve, 50));
+fxVideo.playbackRate = 1.5;
+fxVideo.dispatchEvent(new fxWin.Event('ratechange'));
+await new Promise((resolve) => setTimeout(resolve, 40));
+const finishLeftNative = fxDoc.querySelector('#pwc-finish-time-badge .pwc-finish-left')?.textContent || '';
+if (Math.abs(fxVideo.playbackRate - 1.5) > 0.01 || !finishLeftNative.includes('40m left')) {
+  console.error('FAIL: PW native 1.5x snapped back or Finish Time failed while Skip Silence was ON!', {
+    rate: fxVideo.playbackRate,
+    finishLeftNative,
+  });
+  process.exit(1);
+}
+
+fixDom.window.close();
+console.log('PASS: Finish Time, Hold Space cancel, Skip Silence native speed, and idle guards passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

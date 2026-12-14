@@ -14,7 +14,7 @@ export function CollapsibleSubOption({
   className = '',
   variant = 'default',
 }: CollapsibleSubOptionProps) {
-  const variantClass = variant === 'hud' ? styles.hudVariant : styles.defaultVariant;
+  const variantClass = variant === 'hud' ? styles.hudVariant : '';
 
   return (
     <div

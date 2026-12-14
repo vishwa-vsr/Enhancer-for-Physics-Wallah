@@ -4,6 +4,7 @@ import { FeatureRow } from '@shared/components/FeatureRow';
 import { Stepper } from '@shared/components/Stepper';
 import { ShortcutInput } from '@shared/components/ShortcutInput';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
+import { ResetIcon } from '@shared/components/ResetIcon';
 import { saveSetting } from '@shared/storage';
 import { clamp, sanitizeSnapPoints } from '@shared/utils';
 import {
@@ -27,7 +28,6 @@ import {
   keySlowDown,
   keyReset,
   autoPauseOnHide,
-  getReservedShortcutWarning,
   findConflictingShortcut,
 } from '@shared/settingsStore';
 import shared from './settingsShared.module.css';
@@ -260,8 +260,6 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
   };
 
   const validateSpeedKey = (keyType: SpeedKeyType) => (candidateKey: string) => {
-    const reservedWarning = getReservedShortcutWarning(candidateKey);
-    if (reservedWarning) return reservedWarning;
     const conflict = findConflictingShortcut(keyType, candidateKey);
     if (conflict) return `"${candidateKey.toUpperCase()}" is already used by ${conflict}.`;
     return null;
@@ -269,8 +267,6 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
 
   const validateHoldKey = (candidateKey: string) => {
     if (candidateKey === ' ') return null;
-    const reservedWarning = getReservedShortcutWarning(candidateKey);
-    if (reservedWarning) return reservedWarning;
     const conflict = findConflictingShortcut('holdSpeedKey', candidateKey);
     if (conflict) return `"${candidateKey.toUpperCase()}" is already used by ${conflict}.`;
     return null;
@@ -312,18 +308,7 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
                   title="Reset speed to 1.0x"
                   aria-label="Reset speed"
                 >
-                  <svg
-                    class={shared.resetIcon}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                    <path d="M3 3v5h5" />
-                  </svg>
+                  <ResetIcon size={14} strokeWidth={2.2} className={shared.resetIcon} />
                 </button>
                 <button
                   type="button"
@@ -427,19 +412,7 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
                     onClick={resetSnapDefaults}
                     title="Reset Snap Points to 1.0x, 1.5x, 2.0x, 2.5x"
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="11"
-                      height="11"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                      <path d="M3 3v5h5" />
-                    </svg>
+                    <ResetIcon size={11} strokeWidth={2.2} />
                     Reset
                   </button>
                 </div>

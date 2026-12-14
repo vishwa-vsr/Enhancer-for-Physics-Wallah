@@ -51,7 +51,6 @@ import {
   autoHideControls,
   autoHideDelay,
   autoHideWhenPaused,
-  getReservedShortcutWarning,
   findConflictingShortcut,
 } from '@shared/settingsStore';
 import type { SettingsTabProps } from './SpeedTab';
@@ -428,8 +427,6 @@ function ShortcutsSection() {
   };
 
   const validateKey = (keyType: FocusKeyType) => (candidateKey: string) => {
-    const reservedWarning = getReservedShortcutWarning(candidateKey);
-    if (reservedWarning) return reservedWarning;
     const conflict = findConflictingShortcut(keyType, candidateKey);
     if (conflict) return `"${candidateKey.toUpperCase()}" is already used by ${conflict}.`;
     return null;

@@ -142,9 +142,7 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
   return (
     <div
       data-task-card="true"
-      class={`${styles.taskCard} ${task.completed ? styles.taskCompleted : ''} ${
-        isNoteExpanded ? styles.taskCardExpanded : ''
-      }`}
+      class={`${styles.taskCard} ${isNoteExpanded ? styles.taskCardExpanded : ''}`}
     >
       {/* Checkbox */}
       <button

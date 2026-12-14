@@ -119,6 +119,8 @@ export function resumeAudioContextOnInteraction(audioCtx: AudioContext): void {
 
 // Unified wake-up helper that unlocks AudioContext and starts active audio features if stalled
 export function wakeUpAudioEngine(): void {
+  if (!isAudioPipelineNeeded()) return;
+
   try {
     const ctx = getSharedAudioContext();
     if (ctx && ctx.state === 'suspended') {
@@ -352,8 +354,11 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
       try {
         const blob = new Blob([VOLUME_PROCESSOR_CODE], { type: 'application/javascript' });
         const workletUrl = URL.createObjectURL(blob);
-        await audioCtx.audioWorklet.addModule(workletUrl);
-        URL.revokeObjectURL(workletUrl);
+        try {
+          await audioCtx.audioWorklet.addModule(workletUrl);
+        } finally {
+          URL.revokeObjectURL(workletUrl);
+        }
 
         workletNode = new AudioWorkletNode(audioCtx, 'pwc-volume-processor');
         sourceNode.connect(workletNode);

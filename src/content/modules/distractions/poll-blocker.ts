@@ -158,12 +158,57 @@ function attachVideoCueListeners(video: HTMLVideoElement | null): void {
  * Used when a student triggers Chat, Doubts, or Timeline.
  */
 export function clearPollSuppressionNow(): void {
+  if (typeof document === 'undefined') return;
   document.querySelectorAll('[data-pwc-poll-suppressed]').forEach((el) => {
     el.removeAttribute('data-pwc-poll-suppressed');
   });
   const footerControls = document.getElementById('player-footer-controls');
   if (footerControls) {
     footerControls.classList.remove('!hidden');
+  }
+}
+
+function syncPollObserverState(): void {
+  if (typeof MutationObserver === 'undefined') return;
+
+  if (!state.extensionEnabled || !state.blockRecordedPolls) {
+    if (pollObserver) {
+      pollObserver.disconnect();
+      pollObserver = null;
+    }
+    return;
+  }
+
+  if (pollObserver) return;
+
+  pollObserver = new MutationObserver((mutations) => {
+    if (!state.extensionEnabled || !state.blockRecordedPolls || userOpenedPoll) {
+      return;
+    }
+    if (!hasElementMutation(mutations)) {
+      return;
+    }
+    if (findGenuinePollCloseButton()) {
+      pendingPollCheck = true;
+      handleRecordedPolls();
+    }
+  });
+
+  const startObserving = () => {
+    if (!state.extensionEnabled || !state.blockRecordedPolls || !pollObserver) return;
+    const targetNode = document.body || document.documentElement;
+    if (targetNode) {
+      pollObserver.observe(targetNode, {
+        childList: true,
+        subtree: true,
+      });
+    }
+  };
+
+  if (document.body) {
+    startObserving();
+  } else {
+    document.addEventListener('DOMContentLoaded', startObserving, { once: true });
   }
 }
 
@@ -185,6 +230,7 @@ export function initPollBlocker(): void {
   window.addEventListener(
     'click',
     (e: MouseEvent) => {
+      if (!state.extensionEnabled || !state.blockRecordedPolls) return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
@@ -207,42 +253,13 @@ export function initPollBlocker(): void {
     { capture: true, passive: true },
   );
 
-  // Dedicated zero-latency MutationObserver for poll drawer appearances
-  if (!pollObserver && typeof MutationObserver !== 'undefined') {
-    pollObserver = new MutationObserver((mutations) => {
-      if (!state.extensionEnabled || !state.blockRecordedPolls || userOpenedPoll) {
-        return;
-      }
-      if (!hasElementMutation(mutations)) {
-        return;
-      }
-      if (findGenuinePollCloseButton()) {
-        pendingPollCheck = true;
-        handleRecordedPolls();
-      }
-    });
-
-    const startObserving = () => {
-      const targetNode = document.body || document.documentElement;
-      if (targetNode && pollObserver) {
-        pollObserver.observe(targetNode, {
-          childList: true,
-          subtree: true,
-        });
-      }
-    };
-
-    if (document.body) {
-      startObserving();
-    } else {
-      document.addEventListener('DOMContentLoaded', startObserving, { once: true });
-    }
-  }
+  syncPollObserverState();
 
   // Track student manual pause interactions to distinguish from automated PW pauses
   window.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
+      if (!state.extensionEnabled || !state.blockRecordedPolls) return;
       if (e.isTrusted && (e.key === ' ' || e.key === 'k' || e.key === 'K')) {
         lastUserPauseTime = Date.now();
       }
@@ -253,6 +270,7 @@ export function initPollBlocker(): void {
   window.addEventListener(
     'pointerdown',
     (e: PointerEvent) => {
+      if (!state.extensionEnabled || !state.blockRecordedPolls) return;
       if (e.isTrusted) {
         const target = e.target as HTMLElement | null;
         if (
@@ -271,6 +289,7 @@ export function initPollBlocker(): void {
   window.addEventListener(
     'play',
     (e: Event) => {
+      if (!state.extensionEnabled || !state.blockRecordedPolls) return;
       wasPlayingBeforePoll = true;
       const vid = e.target as HTMLVideoElement | null;
       if (vid && vid.tagName === 'VIDEO') {
@@ -283,12 +302,12 @@ export function initPollBlocker(): void {
   window.addEventListener(
     'timeupdate',
     (e: Event) => {
+      if (!state.extensionEnabled || !state.blockRecordedPolls) {
+        return;
+      }
       const vid = e.target as HTMLVideoElement | null;
       if (vid && !vid.paused && !vid.ended) {
         wasPlayingBeforePoll = true;
-      }
-      if (!state.extensionEnabled || !state.blockRecordedPolls) {
-        return;
       }
       if (vid && vid.tagName === 'VIDEO') {
         attachVideoCueListeners(vid);
@@ -340,6 +359,7 @@ export function initPollBlocker(): void {
   window.addEventListener(
     'focusin',
     (e: FocusEvent) => {
+      if (!state.extensionEnabled || !state.blockRecordedPolls) return;
       // Only intervene if a poll was automatically dismissed within the last 800ms
       if (Date.now() - lastAutoDismissTime > 800) return;
       if (userOpenedPoll) return;
@@ -364,11 +384,12 @@ export function initPollBlocker(): void {
  * clicks the close button once, and resumes video playback if interrupted.
  */
 export function handleRecordedPolls(): void {
-  if (isHandlingPoll) return;
+  if (isHandlingPoll || typeof document === 'undefined') return;
   isHandlingPoll = true;
   try {
     lastTimeupdateScan = Date.now();
     // If extension or blocker feature is disabled, ensure clean state and exit
+    syncPollObserverState();
     if (!state.extensionEnabled || !state.blockRecordedPolls) {
       if (userOpenedPoll) userOpenedPoll = false;
       clearPollSuppressionNow();

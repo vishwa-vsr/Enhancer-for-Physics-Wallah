@@ -84,7 +84,7 @@ export const ShortcutInput = ({
         return;
       }
       if (onNotice) {
-        onNotice('Spacebar is reserved for video playback and speed hold.');
+        onNotice('Spacebar is reserved for video playback.');
       }
       setIsEditing(false);
       input.blur();

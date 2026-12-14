@@ -121,16 +121,6 @@
   box-sizing: border-box;
 }
 
-.popoverLeft {
-  left: 0;
-  right: auto;
-}
-
-.popoverRight {
-  right: 0;
-  left: auto;
-}
-
 @keyframes popIn {
   from {
     opacity: 0;

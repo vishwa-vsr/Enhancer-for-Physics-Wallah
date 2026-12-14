@@ -1,0 +1,82 @@
+/* Shared footer action bar & button styles for dashboard Add/Edit modals */
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 4px;
+}
+
+.modalFooterSpaceBetween {
+  justify-content: space-between;
+}
+
+.footerRightActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.cancelBtn {
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: var(--radius-md, 8px);
+  border: none;
+  outline: none;
+  background-color: var(--bg-control);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+
+.cancelBtn:hover {
+  background-color: var(--bg-control-hover);
+  color: var(--text-primary);
+}
+
+.submitBtn {
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: var(--radius-md, 8px);
+  border: none;
+  background: var(--accent-primary, #6366f1);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow: none;
+  white-space: nowrap;
+  transition:
+    opacity var(--transition-fast, 0.15s ease),
+    filter var(--transition-fast, 0.15s ease);
+}
+
+.submitBtn:hover {
+  opacity: 0.94;
+  filter: brightness(1.06);
+  box-shadow: none;
+}
+
+.submitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}

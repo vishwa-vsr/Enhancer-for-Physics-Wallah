@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { Modal } from '@shared/components/Modal';
 import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
+import { ResetIcon } from '@shared/components/ResetIcon';
 import {
   exportSettings,
   validateSettingsString,
@@ -78,23 +79,6 @@ const UploadFileIcon = () => (
   </svg>
 );
 
-const ResetActionIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="14"
-    height="14"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-    <path d="M3 3v5h5" />
-  </svg>
-);
-
 // ----------------- Export Modal -----------------
 
 export interface ExportModalProps {
@@ -104,14 +88,21 @@ export interface ExportModalProps {
 
 export const ExportModal = ({ open, onClose }: ExportModalProps) => {
   const [jsonString, setJsonString] = useState('');
+  const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (open) {
-      exportSettings().then((payload) => {
-        setJsonString(JSON.stringify(payload, null, 2));
-      });
+      setExportError(null);
+      exportSettings()
+        .then((payload) => {
+          setJsonString(JSON.stringify(payload, null, 2));
+        })
+        .catch(() => {
+          setJsonString('');
+          setExportError('Could not load your current settings from browser storage.');
+        });
       setCopied(false);
     }
     return () => {
@@ -120,6 +111,7 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
   }, [open]);
 
   const handleCopy = async () => {
+    if (!jsonString) return;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(jsonString);
@@ -135,11 +127,12 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Ignore clipboard write failure
+      setExportError('Could not copy to clipboard. Please select and copy the code manually.');
     }
   };
 
   const handleDownload = () => {
+    if (!jsonString) return;
     try {
       const blob = new Blob([jsonString], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -152,7 +145,7 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch {
-      // Ignore download failure
+      setExportError('Could not download the backup file. Please copy the code instead.');
     }
   };
 
@@ -165,6 +158,12 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
           value={jsonString}
           onClick={(e) => (e.target as HTMLTextAreaElement).select()}
         />
+
+        {exportError && (
+          <div class={`${styles.infoBanner} ${styles.infoError}`} role="alert">
+            <span>{exportError}</span>
+          </div>
+        )}
 
         <div class={styles.actionsRow}>
           <div class={styles.leftActions}>
@@ -216,24 +215,28 @@ export interface ImportModalProps {
 export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
   const [inputText, setInputText] = useState('');
   const [step, setStep] = useState<'input' | 'confirm'>('input');
+  const [isApplying, setIsApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
   const [validationResult, setValidationResult] = useState<{
     valid: boolean;
     settings?: Partial<PopupSettings>;
     error?: string;
     count?: number;
   } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
       setInputText('');
       setStep('input');
+      setIsApplying(false);
+      setApplyError(null);
       setValidationResult(null);
     }
   }, [open]);
 
   const handleTextChange = (text: string) => {
     setInputText(text);
+    setApplyError(null);
     if (!text.trim()) {
       setValidationResult(null);
       return;
@@ -247,6 +250,17 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
     const file = input.files?.[0];
     if (!file) return;
 
+    if (file.size === 0) {
+      setInputText('');
+      setApplyError(null);
+      setValidationResult({
+        valid: false,
+        error: 'The selected backup file is empty.',
+      });
+      input.value = '';
+      return;
+    }
+
     if (file.size > 1024 * 1024) {
       setValidationResult({
         valid: false,
@@ -258,10 +272,24 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        handleTextChange(content);
+      const content = typeof event.target?.result === 'string' ? event.target.result : '';
+      if (!content.trim()) {
+        setInputText('');
+        setApplyError(null);
+        setValidationResult({
+          valid: false,
+          error: 'The selected backup file is empty.',
+        });
+        return;
       }
+      handleTextChange(content);
+    };
+    reader.onerror = () => {
+      setApplyError(null);
+      setValidationResult({
+        valid: false,
+        error: 'Could not read the selected file. Please check file permissions or paste the code directly.',
+      });
     };
     reader.readAsText(file);
     input.value = '';
@@ -269,17 +297,28 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
 
   const handleProceedToConfirm = () => {
     if (validationResult?.valid && validationResult.settings) {
+      setApplyError(null);
       setStep('confirm');
     }
   };
 
   const handleApplyImport = async () => {
-    if (!validationResult?.valid || !validationResult.settings) return;
+    if (!validationResult?.valid || !validationResult.settings || isApplying) return;
 
-    const count = validationResult.count ?? Object.keys(validationResult.settings).length;
-    await importSettings(validationResult.settings);
-    onClose();
-    if (onSuccess) onSuccess(count);
+    setIsApplying(true);
+    setApplyError(null);
+    try {
+      const count = validationResult.count ?? Object.keys(validationResult.settings).length;
+      await importSettings(validationResult.settings);
+      onClose();
+      if (onSuccess) onSuccess(count);
+    } catch (err) {
+      setApplyError(
+        err instanceof Error ? err.message : 'Failed to save imported settings to browser storage.',
+      );
+    } finally {
+      setIsApplying(false);
+    }
   };
 
   return (
@@ -296,7 +335,6 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
               <UploadFileIcon />
               <span class={styles.uploadText}>Click to choose a backup file (.json)</span>
               <input
-                ref={fileInputRef}
                 type="file"
                 accept=".json,text/plain"
                 class={styles.fileInputHidden}
@@ -356,16 +394,28 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
               Study Planner tasks and subjects?
             </p>
 
+            {applyError && (
+              <div class={`${styles.infoBanner} ${styles.infoError}`} role="alert">
+                <span>{applyError}</span>
+              </div>
+            )}
+
             <div class={styles.actionsRow}>
-              <button type="button" class={styles.btnSecondary} onClick={() => setStep('input')}>
+              <button
+                type="button"
+                class={styles.btnSecondary}
+                disabled={isApplying}
+                onClick={() => setStep('input')}
+              >
                 Back
               </button>
               <ConfirmDeleteButton
                 onConfirm={handleApplyImport}
-                label="Yes, Replace Settings"
+                label={isApplying ? 'Replacing...' : 'Yes, Replace Settings'}
                 requireConfirm={false}
+                disabled={isApplying}
                 className={styles.modalDangerBtn}
-                icon={<ResetActionIcon />}
+                icon={<ResetIcon size={14} strokeWidth={2} />}
               />
             </div>
           </>
@@ -384,10 +434,31 @@ export interface ResetModalProps {
 }
 
 export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setIsResetting(false);
+      setResetError(null);
+    }
+  }, [open]);
+
   const handleResetConfirm = async () => {
-    await resetSettingsToDefault();
-    onClose();
-    if (onSuccess) onSuccess();
+    if (isResetting) return;
+    setIsResetting(true);
+    setResetError(null);
+    try {
+      await resetSettingsToDefault();
+      onClose();
+      if (onSuccess) onSuccess();
+    } catch (err) {
+      setResetError(
+        err instanceof Error ? err.message : 'Failed to reset settings in browser storage.',
+      );
+    } finally {
+      setIsResetting(false);
+    }
   };
 
   return (
@@ -398,16 +469,24 @@ export const ResetModal = ({ open, onClose, onSuccess }: ResetModalProps) => {
           defaults, while your Study Planner tasks, subjects, and study labels will{' '}
           <strong>not</strong> be touched.
         </p>
+
+        {resetError && (
+          <div class={`${styles.infoBanner} ${styles.infoError}`} role="alert">
+            <span>{resetError}</span>
+          </div>
+        )}
+
         <div class={styles.actionsRow}>
-          <button type="button" class={styles.btnSecondary} onClick={onClose}>
+          <button type="button" class={styles.btnSecondary} disabled={isResetting} onClick={onClose}>
             Cancel
           </button>
           <ConfirmDeleteButton
             onConfirm={handleResetConfirm}
-            label="Reset to Defaults"
+            label={isResetting ? 'Resetting...' : 'Reset to Defaults'}
             confirmLabel="Confirm?"
+            disabled={isResetting}
             className={styles.modalDangerBtn}
-            icon={<ResetActionIcon />}
+            icon={<ResetIcon size={14} strokeWidth={2} />}
           />
         </div>
       </div>

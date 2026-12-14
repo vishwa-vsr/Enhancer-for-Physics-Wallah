@@ -1,5 +1,6 @@
 import { state } from '../../state';
 import { getActiveVideo, getCachedVideo } from '../video/detector';
+import { getBaseNormalSpeed } from '../video/controller';
 import { getOuterPlayerContainer } from '../distractions/elements';
 import {
   findControlsToolbar,
@@ -140,7 +141,6 @@ export function updateFinishTime(): void {
     badges.forEach((badge) => {
       badge.style.display = 'inline-flex';
       badge.classList.add('pwc-finish-live');
-      badge.classList.toggle('pwc-finish-behind-live', isBehind);
       badge.title = '';
 
       const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
@@ -177,10 +177,8 @@ export function updateFinishTime(): void {
     return;
   }
 
-  const speed =
-    state.extensionEnabled && state.currentSpeed > 0
-      ? state.currentSpeed
-      : video.playbackRate || 1.0;
+  const baseSpeed = state.extensionEnabled ? getBaseNormalSpeed() : video.playbackRate || 1.0;
+  const speed = baseSpeed > 0 ? baseSpeed : video.playbackRate || 1.0;
   const adjustedSec = remainingSec / speed;
   const finishDate = new Date(Date.now() + adjustedSec * 1000);
 
@@ -209,7 +207,6 @@ export function updateFinishTime(): void {
     badge.style.display = 'inline-flex';
     badge.title = '';
     badge.classList.remove('pwc-finish-live');
-    badge.classList.remove('pwc-finish-behind-live');
     const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
     const clockEl = badge.querySelector<HTMLElement>('.pwc-finish-clock');
     const leftEl = badge.querySelector<HTMLElement>('.pwc-finish-left');

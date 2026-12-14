@@ -521,7 +521,6 @@ export function buildSpeedControl(container: HTMLElement): void {
   badge.type = 'button';
   badge.className = 'pwc-speed-badge';
   badge.tabIndex = -1;
-  badge.dataset.editHint = 'Click to edit';
   badge.setAttribute('aria-label', 'Click to edit playback speed');
   badge.setAttribute('aria-expanded', 'false');
   badge.textContent = `${formatSpeed(state.currentSpeed)}x`;

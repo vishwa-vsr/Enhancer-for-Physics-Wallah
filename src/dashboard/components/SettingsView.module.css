@@ -114,26 +114,6 @@
   }
 }
 
-.columnsGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  align-items: start;
-}
-
-@media (max-width: 880px) {
-  .columnsGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
 /* Base Card (Flat surface: No border, no drop shadow per dashboard design) */
 .card {
   background-color: var(--bg-card);

@@ -279,8 +279,16 @@ export function initAutoHide(): void {
 
   if (!isStateSubscribed) {
     isStateSubscribed = true;
-    subscribeState(() => {
-      syncAutoHide();
+    subscribeState((_currentState, changedKeys) => {
+      if (
+        changedKeys.includes('*') ||
+        changedKeys.includes('extensionEnabled') ||
+        changedKeys.includes('autoHideControls') ||
+        changedKeys.includes('autoHideDelay') ||
+        changedKeys.includes('autoHideWhenPaused')
+      ) {
+        syncAutoHide();
+      }
     });
   }
 
@@ -309,6 +317,7 @@ export function initAutoHide(): void {
   window.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
+      if (!state.extensionEnabled || !state.autoHideControls) return;
       if (isUserTypingInInput()) return;
 
       if (e.key === 'Escape') {
@@ -344,6 +353,7 @@ export function initAutoHide(): void {
   window.addEventListener(
     'pointerdown',
     (e: PointerEvent) => {
+      if (!state.extensionEnabled || !state.autoHideControls) return;
       if (!e.isTrusted) return;
       const target = e.target as HTMLElement | null;
       if (
@@ -382,6 +392,7 @@ export function initAutoHide(): void {
   window.addEventListener(
     'mouseover',
     (e: MouseEvent) => {
+      if (!state.extensionEnabled || !state.autoHideControls) return;
       const target = e.target as Element | null;
       if (target && isEventInsidePlayer(e)) {
         hoveredControlElement = target.closest(CONTROLS_HOVER_SELECTOR);
@@ -394,6 +405,10 @@ export function initAutoHide(): void {
     'mouseout',
     (e: MouseEvent) => {
       if (!hoveredControlElement) return;
+      if (!state.extensionEnabled || !state.autoHideControls) {
+        hoveredControlElement = null;
+        return;
+      }
       const related = e.relatedTarget as Element | null;
       if (!related || !related.closest(CONTROLS_HOVER_SELECTOR)) {
         hoveredControlElement = null;

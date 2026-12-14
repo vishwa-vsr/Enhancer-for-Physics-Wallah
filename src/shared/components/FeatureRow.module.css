@@ -36,7 +36,7 @@
   font-size: var(--font-size-base);
   font-weight: 500;
   color: var(--text-primary);
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   line-height: 1.35;
 }
@@ -46,12 +46,4 @@
   color: var(--text-muted);
   line-height: 1.35;
   margin-top: 1px;
-}
-
-.featureRow.disabled {
-  opacity: 0.55;
-}
-
-.featureRow.disabled .featureTitle {
-  cursor: default;
 }
