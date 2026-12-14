@@ -1,4 +1,5 @@
 import { PopupSettings, DEFAULT_SETTINGS } from './types';
+import type { Subject, Chapter, Task, TagItem, StudyPlannerData } from '../dashboard/types';
 import { VOLUME_BOOSTER_MIN, VOLUME_BOOSTER_MAX } from './audio';
 import {
   THIN_BAR_MIN_HEIGHT,
@@ -24,11 +25,43 @@ export const EXCLUDED_BACKUP_KEYS = new Set([
   'hasSeenRefreshPrompt',
 ]);
 
+const STUDY_PLANNER_STORAGE_KEY = 'pw_study_planner_data';
+
+export interface ExportOptions {
+  includePopupSettings?: boolean;
+  includeChapters?: boolean;
+  includeTasks?: boolean;
+  includeLabels?: boolean;
+}
+
 export interface ExportedSettingsPayload {
   app: string;
   version: string;
   exportedAt: string;
-  settings: Partial<PopupSettings>;
+  settings?: Partial<PopupSettings>;
+  subjects?: Subject[];
+  chapters?: Chapter[];
+  tasks?: Task[];
+  tags?: TagItem[];
+}
+
+export interface BackupValidationResult {
+  valid: boolean;
+  settings?: Partial<PopupSettings>;
+  subjects?: Subject[];
+  chapters?: Chapter[];
+  tasks?: Task[];
+  tags?: TagItem[];
+  error?: string;
+  count?: number;
+  summary?: {
+    hasSettings: boolean;
+    settingsCount: number;
+    subjectsCount: number;
+    chaptersCount: number;
+    tasksCount: number;
+    labelsCount: number;
+  };
 }
 
 export function loadSettings(): Promise<PopupSettings> {
@@ -98,31 +131,88 @@ export function onSettingsChanged(callback: (changes: Partial<PopupSettings>) =>
   }
 }
 
+async function loadStudyPlannerDataRaw(): Promise<StudyPlannerData> {
+  const empty: StudyPlannerData = { subjects: [], chapters: [], tasks: [], tags: [] };
+  if (isChromeStorageAvailable) {
+    return new Promise((resolve) => {
+      chrome.storage.local.get(STUDY_PLANNER_STORAGE_KEY, (res) => {
+        const data = res[STUDY_PLANNER_STORAGE_KEY] as StudyPlannerData | undefined;
+        resolve(data ? { ...empty, ...data } : empty);
+      });
+    });
+  }
+  try {
+    const raw = localStorage.getItem(STUDY_PLANNER_STORAGE_KEY);
+    if (raw) {
+      return { ...empty, ...(JSON.parse(raw) as StudyPlannerData) };
+    }
+  } catch {
+    // ignore
+  }
+  return empty;
+}
+
+async function saveStudyPlannerDataRaw(data: StudyPlannerData): Promise<void> {
+  if (isChromeStorageAvailable) {
+    await new Promise<void>((resolve, reject) => {
+      chrome.storage.local.set({ [STUDY_PLANNER_STORAGE_KEY]: data }, () => {
+        const err = chrome.runtime?.lastError;
+        if (err) {
+          reject(new Error(err.message || 'Failed to save study planner data.'));
+          return;
+        }
+        resolve();
+      });
+    });
+  } else {
+    localStorage.setItem(STUDY_PLANNER_STORAGE_KEY, JSON.stringify(data));
+  }
+}
+
 /**
- * Creates a clean export payload of all extension settings.
+ * Creates a clean export payload of selected extension settings and/or study planner data.
  * Excludes local runtime metadata like install dates and review prompts.
  */
-export async function exportSettings(): Promise<ExportedSettingsPayload> {
-  const current = await loadSettings();
-  const filtered: Partial<PopupSettings> = {};
-
-  for (const [key, val] of Object.entries(current)) {
-    if (!EXCLUDED_BACKUP_KEYS.has(key) && key in DEFAULT_SETTINGS) {
-      (filtered as Record<string, unknown>)[key] = val;
-    }
-  }
+export async function exportSettings(options?: ExportOptions): Promise<ExportedSettingsPayload> {
+  const opts: ExportOptions = options ?? { includePopupSettings: true };
 
   const manifestVersion =
     typeof chrome !== 'undefined' && typeof chrome.runtime?.getManifest === 'function'
       ? chrome.runtime.getManifest().version
       : undefined;
 
-  return {
+  const payload: ExportedSettingsPayload = {
     app: 'Enhancer for Physics Wallah',
     version: manifestVersion || '1.1.1.2',
     exportedAt: new Date().toISOString(),
-    settings: filtered,
   };
+
+  if (opts.includePopupSettings) {
+    const current = await loadSettings();
+    const filtered: Partial<PopupSettings> = {};
+    for (const [key, val] of Object.entries(current)) {
+      if (!EXCLUDED_BACKUP_KEYS.has(key) && key in DEFAULT_SETTINGS) {
+        (filtered as Record<string, unknown>)[key] = val;
+      }
+    }
+    payload.settings = filtered;
+  }
+
+  if (opts.includeChapters || opts.includeTasks || opts.includeLabels) {
+    const planner = await loadStudyPlannerDataRaw();
+    if (opts.includeChapters) {
+      payload.subjects = planner.subjects || [];
+      payload.chapters = planner.chapters || [];
+    }
+    if (opts.includeTasks) {
+      payload.tasks = planner.tasks || [];
+    }
+    if (opts.includeLabels) {
+      payload.tags = planner.tags || [];
+    }
+  }
+
+  return payload;
 }
 
 const VALID_QUALITIES = new Set(['auto', '720p', '480p', '360p', '240p']);
@@ -460,6 +550,195 @@ export async function importSettings(sanitizedSettings: Partial<PopupSettings>):
     memoryStorage = { ...merged };
     notifyMemoryListeners(merged);
   }
+}
+
+/**
+ * Validates a full backup string that may contain Pop-up Settings, Subjects/Chapters, Tasks, and/or Study Labels.
+ */
+export function validateBackupString(raw: string): BackupValidationResult {
+  if (!raw || !raw.trim()) {
+    return { valid: false, error: 'Please paste your backup code or upload a file.' };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {
+      valid: false,
+      error: 'Invalid format. Please paste the exact backup code you exported.',
+    };
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { valid: false, error: 'Backup data must be a valid JSON object.' };
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  if (obj.app && obj.app !== 'Enhancer for Physics Wallah') {
+    return {
+      valid: false,
+      error: 'This backup belongs to a different application and cannot be imported.',
+    };
+  }
+
+  let sanitizedSettings: Partial<PopupSettings> | undefined;
+  let settingsCount = 0;
+
+  if (obj.settings !== undefined) {
+    const settingsRes = validateSettingsString(JSON.stringify({ app: obj.app, settings: obj.settings }));
+    if (!settingsRes.valid) {
+      return { valid: false, error: settingsRes.error };
+    }
+    sanitizedSettings = settingsRes.settings;
+    settingsCount = settingsRes.count ?? 0;
+  }
+
+  const subjects = Array.isArray(obj.subjects)
+    ? (obj.subjects as Subject[]).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && typeof s.name === 'string')
+    : undefined;
+  const chapters = Array.isArray(obj.chapters)
+    ? (obj.chapters as Chapter[]).filter((c) => c && typeof c === 'object' && typeof c.id === 'string' && typeof c.name === 'string')
+    : undefined;
+  const tasks = Array.isArray(obj.tasks)
+    ? (obj.tasks as Task[]).filter((t) => t && typeof t === 'object' && typeof t.id === 'string' && typeof t.title === 'string')
+    : undefined;
+  const tags = Array.isArray(obj.tags)
+    ? (obj.tags as TagItem[]).filter((tag) => tag && typeof tag === 'object' && typeof tag.name === 'string')
+    : undefined;
+
+  const hasPlannerData =
+    subjects !== undefined || chapters !== undefined || tasks !== undefined || tags !== undefined;
+
+  if (!sanitizedSettings && !hasPlannerData) {
+    return {
+      valid: false,
+      error: 'No recognized settings, chapters, tasks, or study labels found in this backup.',
+    };
+  }
+
+  const totalCount =
+    settingsCount +
+    (subjects?.length ?? 0) +
+    (chapters?.length ?? 0) +
+    (tasks?.length ?? 0) +
+    (tags?.length ?? 0);
+
+  return {
+    valid: true,
+    settings: sanitizedSettings,
+    subjects,
+    chapters,
+    tasks,
+    tags,
+    count: totalCount,
+    summary: {
+      hasSettings: Boolean(sanitizedSettings),
+      settingsCount,
+      subjectsCount: subjects?.length ?? 0,
+      chaptersCount: chapters?.length ?? 0,
+      tasksCount: tasks?.length ?? 0,
+      labelsCount: tags?.length ?? 0,
+    },
+  };
+}
+
+/**
+ * Applies a validated backup, supporting either 'replace' or 'merge' (skipping duplicates) for study planner data.
+ */
+export async function importBackup(
+  data: BackupValidationResult,
+  mode: 'replace' | 'merge',
+): Promise<void> {
+  if (data.settings) {
+    await importSettings(data.settings);
+  }
+
+  const hasPlannerData =
+    data.subjects !== undefined ||
+    data.chapters !== undefined ||
+    data.tasks !== undefined ||
+    data.tags !== undefined;
+
+  if (!hasPlannerData) return;
+
+  const current = await loadStudyPlannerDataRaw();
+  const next: StudyPlannerData = { ...current };
+
+  if (mode === 'replace') {
+    if (data.subjects !== undefined) next.subjects = data.subjects;
+    if (data.chapters !== undefined) next.chapters = data.chapters;
+    if (data.tasks !== undefined) next.tasks = data.tasks;
+    if (data.tags !== undefined) next.tags = data.tags;
+  } else {
+    const subjectIdMap = new Map<string, string>();
+    const chapterIdMap = new Map<string, string>();
+
+    if (data.subjects) {
+      const existingById = new Map(current.subjects.map((s) => [s.id, s]));
+      const existingByName = new Map(current.subjects.map((s) => [s.name.trim().toLowerCase(), s]));
+      const added: Subject[] = [];
+      for (const s of data.subjects) {
+        const match = existingById.get(s.id) ?? existingByName.get(s.name.trim().toLowerCase());
+        if (match) {
+          subjectIdMap.set(s.id, match.id);
+        } else {
+          added.push(s);
+        }
+      }
+      next.subjects = [...current.subjects, ...added];
+    }
+
+    if (data.chapters) {
+      const existingById = new Map(current.chapters.map((c) => [c.id, c]));
+      const existingByKey = new Map(
+        current.chapters.map((c) => [`${c.subjectId}::${c.name.trim().toLowerCase()}`, c]),
+      );
+      const added: Chapter[] = [];
+      for (const c of data.chapters) {
+        const mappedSubjectId = subjectIdMap.get(c.subjectId) ?? c.subjectId;
+        const match =
+          existingById.get(c.id) ??
+          existingByKey.get(`${mappedSubjectId}::${c.name.trim().toLowerCase()}`);
+        if (match) {
+          chapterIdMap.set(c.id, match.id);
+        } else {
+          added.push(
+            mappedSubjectId === c.subjectId ? c : { ...c, subjectId: mappedSubjectId },
+          );
+        }
+      }
+      next.chapters = [...current.chapters, ...added];
+    }
+
+    if (data.tasks) {
+      const existingIds = new Set(current.tasks.map((t) => t.id));
+      const existingKeys = new Set(
+        current.tasks.map((t) => `${t.chapterId}::${t.title.trim().toLowerCase()}`),
+      );
+      const added: Task[] = [];
+      for (const t of data.tasks) {
+        const mappedSubjectId = subjectIdMap.get(t.subjectId) ?? t.subjectId;
+        const mappedChapterId = chapterIdMap.get(t.chapterId) ?? t.chapterId;
+        const key = `${mappedChapterId}::${t.title.trim().toLowerCase()}`;
+        if (!existingIds.has(t.id) && !existingKeys.has(key)) {
+          added.push({ ...t, subjectId: mappedSubjectId, chapterId: mappedChapterId });
+        }
+      }
+      next.tasks = [...current.tasks, ...added];
+    }
+
+    if (data.tags) {
+      const existingTags = current.tags || [];
+      const existingNames = new Set(existingTags.map((tag) => tag.name.trim().toLowerCase()));
+      const added = data.tags.filter(
+        (tag) => !existingNames.has(tag.name.trim().toLowerCase()),
+      );
+      next.tags = [...existingTags, ...added];
+    }
+  }
+
+  await saveStudyPlannerDataRaw(next);
 }
 
 /**

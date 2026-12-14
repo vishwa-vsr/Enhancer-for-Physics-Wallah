@@ -13,10 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Snap Point Dots**: Added dots on the popup speed line for each snap point (`1x`, `1.5x`, `2x`, `2.5x`) that light up when active.
 - **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap).
 - **Quick Task Label Picker**: Click any task label (or the tag icon on hover) to change or remove it right from the card.
+- **Selective Backup Export & Import**: Choose what to export (**Pop-up Settings**, **Chapters & Subjects**, **All Tasks**, **Study Labels**), and auto-detect them on import with **Merge** (skip duplicates) or **Replace** options.
 
 ### Changed
 
 - **Backup Labels**: Renamed "Popup Settings" to "Extension Settings" in Dashboard Settings.
+- **Shortened Reset Modal**: Shortened the **Reset to Defaults?** title and description text.
 - **Speed Widget Card & Slider**: Added the **Speed Widget** heading, locked the speed number next to `Video Speed` so icons stay still, made the slider line plain gray with a solid blue dot, and smoothed out dragging.
 - **Dashboard Sidebar**: Narrowed the sidebar by 10%, balanced tab spacing, and made the three-dot menu buttons bigger.
 - **Main Extension Switch**: Switched the main **Enhancer for PW** toggle to black and white to match light and dark mode.
