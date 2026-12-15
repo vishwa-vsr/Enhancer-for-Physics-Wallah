@@ -10,6 +10,8 @@ import {
   customTags,
 } from '../store';
 import { SelectDropdown } from '@shared/components/SelectDropdown';
+import { getAlphaColor } from '@shared/theme';
+import { sanitizeHexColor } from '@shared/colors';
 import { DatePicker } from './DatePicker';
 import styles from './TaskItem.module.css';
 
@@ -98,6 +100,10 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
   const chapter = task.chapterId ? chapters.value.find((c) => c.id === task.chapterId) : null;
   const isInboxTask = !task.subjectId || !task.chapterId;
   const showOrigin = currentView.type !== 'chapter' && currentView.type !== 'inbox';
+  const originText = isInboxTask
+    ? 'Inbox'
+    : [subject?.name, chapter?.name].filter(Boolean).join(' • ');
+  const originColor = !isInboxTask && subject ? sanitizeHexColor(subject.color, '#6366f1') : null;
   const todayStr = getLocalDateStr();
   const isOverdue = !task.completed && !!task.dueDate && task.dueDate < todayStr;
 
@@ -119,17 +125,19 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
     })),
   ];
 
-  // Format date like "Dec 14, 2024" as in Figma
+  // Format date like "Dec 14" (or "Dec 14, 2027" if not the current year)
   const formattedDate = task.dueDate
     ? (() => {
         try {
           const parts = task.dueDate.split('-');
           if (parts.length === 3) {
-            const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            const year = parseInt(parts[0], 10);
+            const d = new Date(year, parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            const currentYear = new Date().getFullYear();
             return d.toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
-              year: 'numeric',
+              ...(year !== currentYear ? { year: 'numeric' } : {}),
             });
           }
           return task.dueDate;
@@ -138,6 +146,15 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
         }
       })()
     : null;
+
+  const isNoteExpandable = isNoteOverflowing || isNoteExpanded;
+
+  const handleToggleNoteExpanded = (e: Event) => {
+    if (!isNoteExpandable) return;
+    if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
+    e.stopPropagation();
+    setIsNoteExpanded((prev) => !prev);
+  };
 
   return (
     <div
@@ -174,22 +191,33 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
               ref={descRef}
               class={`${styles.taskDescription} ${
                 isNoteExpanded ? styles.taskDescriptionExpanded : styles.taskDescriptionClamped
-              } ${task.completed ? styles.titleCompleted : ''}`}
+              } ${isNoteExpandable ? styles.taskDescriptionInteractive : ''} ${
+                task.completed ? styles.titleCompleted : ''
+              }`}
+              onClick={handleToggleNoteExpanded}
+              onKeyDown={
+                isNoteExpandable
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleToggleNoteExpanded(e);
+                      }
+                    }
+                  : undefined
+              }
+              role={isNoteExpandable ? 'button' : undefined}
+              tabIndex={isNoteExpandable ? 0 : undefined}
+              aria-expanded={isNoteExpandable ? isNoteExpanded : undefined}
+              title={
+                isNoteExpandable
+                  ? isNoteExpanded
+                    ? 'Click to collapse note'
+                    : 'Click to expand note'
+                  : undefined
+              }
             >
               {renderTextWithLinks(task.description)}
             </p>
-            {(isNoteOverflowing || isNoteExpanded) && (
-              <button
-                type="button"
-                class={styles.showMoreBtn}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsNoteExpanded((prev) => !prev);
-                }}
-              >
-                {isNoteExpanded ? 'Show less' : 'Show more'}
-              </button>
-            )}
           </div>
         )}
 
@@ -197,16 +225,25 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
           {/* Origin Badge if in Today or Upcoming view */}
           {showOrigin &&
             (isInboxTask ? (
-              <span class={styles.originBadge}>Inbox</span>
-            ) : subject || chapter ? (
-              <span class={styles.originBadge}>
-                {subject ? subject.name : ''}
-                {chapter ? ` • ${chapter.name}` : ''}
+              <span class={styles.originBadge} title="Inbox">
+                <span class={styles.originBadgeText}>Inbox</span>
+              </span>
+            ) : originText ? (
+              <span
+                class={styles.originBadge}
+                style={
+                  originColor
+                    ? {
+                        color: originColor,
+                        backgroundColor: getAlphaColor(originColor, 0.14),
+                      }
+                    : undefined
+                }
+                title={originText}
+              >
+                <span class={styles.originBadgeText}>{originText}</span>
               </span>
             ) : null)}
-
-          {/* Overdue Badge */}
-          {isOverdue && <span class={styles.overdueBadge}>Overdue</span>}
 
           {/* Inline Label Selector (plain colored text or hover-only add icon) */}
           <SelectDropdown

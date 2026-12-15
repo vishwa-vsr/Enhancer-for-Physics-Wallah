@@ -27,7 +27,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 6px 36px 0 36px;
+  padding: 6px 0 0 0;
   height: 100%;
   min-height: 0;
 }
@@ -189,10 +189,15 @@
   gap: 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 14px;
+  padding: 0 0 14px 36px;
   flex: 1;
   min-height: 0;
   cursor: grab;
+}
+
+.boardContainer::after {
+  content: '';
+  flex: 0 0 24px;
 }
 
 .boardContainer:active {
@@ -212,7 +217,7 @@
 .boardContainer::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.04);
   border-radius: 999px;
-  margin: 0 16px;
+  margin: 0 36px;
 }
 
 .boardContainer::-webkit-scrollbar-thumb {

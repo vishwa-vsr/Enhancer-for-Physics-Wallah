@@ -25,16 +25,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Delete & Reset Buttons**: Made all delete and reset popup buttons use the same red text and icon style.
 - **Consistent Card Spacing**: Made the spacing between cards the same across Dashboard Settings, Tasks, Board columns, and the Popup.
 - **Plain Task Labels**: Removed the box around task card labels so they show as colored text with a tag icon.
+- **Task Card Colors, Dates & Notes**: Matched chapter pills to each subject's bold color, hid the current year from task dates, and let you click long notes to expand or collapse them.
 
 ### Fixed
 
 - **Clipped Tab Headings**: Fixed the top edge of section titles getting cut off slightly across all popup tabs.
 - **Centered Label & Pill Text**: Centered text evenly inside task pills, labels, dates, and Settings label chips.
+- **Board Scrolling & Long Chapter Pills**: Fixed board columns getting cut off on the left and right edges while scrolling, and kept long chapter pills on one clean line with `...`.
 
 ### Removed
 
 - **Strict Study Session Notice**: Removed the retired **Focus Lock** box from the Focus tab.
 - **Show Speed Widget Toggle**: Removed the separate **Show Speed Widget** option and merged it into the main **Video Speed** switch.
+- **Overdue Tag & Show More Button**: Removed the red **Overdue** tag from missed task cards (keeping the red date) and removed the **Show more** button from task notes.
 
 ## [1.1.1.2] - 2026-12-08
 
