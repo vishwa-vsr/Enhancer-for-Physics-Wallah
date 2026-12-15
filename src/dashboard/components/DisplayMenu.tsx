@@ -26,23 +26,29 @@ export const DisplayMenu = () => {
     if (!isOpen) return;
 
     const handlePointerDown = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+      const target = e.target as Node | null;
+      const targetEl = target instanceof Element ? target : target?.parentElement;
+      // SelectDropdown renders its menu in a document.body portal, so keep Display open until an option is clicked
+      if (targetEl?.closest('[data-pwc-dropdown-menu="true"]')) {
+        return;
+      }
+      if (wrapperRef.current && target && !wrapperRef.current.contains(target)) {
         setIsOpen(false);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         setIsOpen(false);
       }
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -52,6 +58,7 @@ export const DisplayMenu = () => {
 
   const handleGroupSelect = (nextGroup: string) => {
     setViewGroupBy(nextGroup as GroupByMode);
+    setIsOpen(false);
   };
 
   return (

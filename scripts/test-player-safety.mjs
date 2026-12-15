@@ -12,7 +12,7 @@ console.log('--- Running Pre-Build Video Player Safety Tests ---');
 // ============================================================================
 // Layer 1: Source Code Static Guardrails
 // ============================================================================
-console.log('[Test 1/12] Checking observer.ts for dangerous watcher patterns...');
+console.log('[Test 1/13] Checking observer.ts for dangerous watcher patterns...');
 
 const observerPath = path.join(rootDir, 'src/content/modules/dom/observer.ts');
 const observerCode = fs.readFileSync(observerPath, 'utf8');
@@ -94,7 +94,7 @@ console.log('PASS: Static watcher and settings guardrails passed.');
 // ============================================================================
 // Layer 2: Live Video Player Simulation in JSDOM
 // ============================================================================
-console.log('[Test 2/12] Simulating lecture video playback in JSDOM...');
+console.log('[Test 2/13] Simulating lecture video playback in JSDOM...');
 
 // Build content.js in-memory
 let contentBundle;
@@ -211,7 +211,7 @@ dom.window.close();
 // ============================================================================
 // Layer 3: Regression Checks for Timeline/Time Hiding & Speed Wheel Guards
 // ============================================================================
-console.log('[Test 3/12] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
+console.log('[Test 3/13] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
 
 const featureHtml = `<!DOCTYPE html>
 <html>
@@ -435,7 +435,7 @@ featureDom.window.close();
 // ============================================================================
 // Layer 4: Regression Checks for Native PDF Viewer Safety & Scoping
 // ============================================================================
-console.log('[Test 4/12] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
+console.log('[Test 4/13] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
 
 const pdfBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/pdf.ts')],
@@ -571,7 +571,7 @@ notesContentDom.window.close();
 // ============================================================================
 // Layer 5: Popup SpeedTab Snap-Point Escape/Enter Regression Checks
 // ============================================================================
-console.log('[Test 5/12] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
+console.log('[Test 5/13] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
 
 const cssModuleStubPlugin = {
   name: 'css-module-stub',
@@ -744,7 +744,7 @@ console.log('PASS: SpeedTab snap-point Escape cancellation and single Enter save
 // ============================================================================
 // Layer 6: Audio Booster Bypass, Skip-Silence Delay & Warning Persistence Tests
 // ============================================================================
-console.log('[Test 6/12] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
+console.log('[Test 6/13] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
 
 const audioGraphBuild = await esbuild.build({
   stdin: {
@@ -974,7 +974,7 @@ console.log('PASS: Volume Booster bypass, delay, and persistent warning tests pa
 // ============================================================================
 // Layer 7: Persistent Thin Progress Bar (Issue #57) Tests
 // ============================================================================
-console.log('[Test 7/12] Verifying persistent thin progress bar behavior across hidden modes...');
+console.log('[Test 7/13] Verifying persistent thin progress bar behavior across hidden modes...');
 
 const thinBarHtml = `<!DOCTYPE html>
 <html>
@@ -1205,7 +1205,7 @@ thinBarDom.window.close();
 // ============================================================================
 // Layer 8: Video Speed Toggle Switch & Independent Shortcuts Checks
 // ============================================================================
-console.log('[Test 8/12] Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
+console.log('[Test 8/13] Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
 
 const vsHtml = `<!DOCTYPE html>
 <html>
@@ -1377,7 +1377,7 @@ vsDom.window.close();
 // ============================================================================
 // Layer 9: Custom Hold-to-Speed-Up Key (Issue #81) Tests
 // ============================================================================
-console.log('[Test 9/12] Verifying custom hold-to-speed-up key (default Space)...');
+console.log('[Test 9/13] Verifying custom hold-to-speed-up key (default Space)...');
 
 const shortcutsBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/shortcuts.ts')],
@@ -1674,7 +1674,7 @@ console.log('PASS: SpeedTab hold-key picker tests passed.');
 // ============================================================================
 // Layer 10: Strict Backup Validation, v1.1.1.2 Upgrade & Sanitization Tests
 // ============================================================================
-console.log('[Test 10/12] Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
+console.log('[Test 10/13] Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
 
 const storageBuild = await esbuild.build({
   stdin: {
@@ -1775,7 +1775,7 @@ console.log('PASS: Strict backup validation, legacy hideSpeed, and sanitization 
 // ============================================================================
 // Layer 11: Content Fixes & Idle-When-Disabled Tests
 // ============================================================================
-console.log('[Test 11/12] Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
+console.log('[Test 11/13] Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
 
 const fixHtml = `<!DOCTYPE html>
 <html>
@@ -1900,7 +1900,7 @@ console.log('PASS: Finish Time, Hold Space cancel, Skip Silence native speed, an
 // ============================================================================
 // Layer 12: Volume Scroll Mouse vs Trackpad Detection & Direction Tests
 // ============================================================================
-console.log('[Test 12/12] Verifying Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation...');
+console.log('[Test 12/13] Verifying Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation...');
 
 const volDom = new JSDOM(fixHtml, {
   url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
@@ -1984,4 +1984,166 @@ if (Math.abs(volVideo.volume - 0.6) > 0.001) {
 
 volDom.window.close();
 console.log('PASS: Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation passed.');
+
+// ============================================================================
+// Layer 13: Dashboard DisplayMenu Grouping Dropdown Regression Tests
+// ============================================================================
+console.log('[Test 13/13] Verifying Dashboard DisplayMenu grouping selection, auto-close, and Escape order...');
+
+const displayMenuBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { h, render } from 'preact';
+      import { DisplayMenu } from './src/dashboard/components/DisplayMenu';
+      import { currentDisplaySettings, activeView } from './src/dashboard/store';
+      export { h, render, DisplayMenu, currentDisplaySettings, activeView };
+    `,
+    resolveDir: rootDir,
+    loader: 'tsx',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  plugins: [cssModuleStubPlugin],
+});
+
+const dashDom = new JSDOM('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+  url: 'https://example.invalid/dashboard.html',
+  runScripts: 'dangerously',
+});
+const dWin = dashDom.window;
+const dDoc = dWin.document;
+
+const prevDashWindow = globalThis.window;
+const prevDashDocument = globalThis.document;
+const prevDashElement = globalThis.Element;
+const prevDashNode = globalThis.Node;
+const prevDashHTMLElement = globalThis.HTMLElement;
+const prevDashChrome = globalThis.chrome;
+
+globalThis.window = dWin;
+globalThis.document = dDoc;
+globalThis.Element = dWin.Element;
+globalThis.Node = dWin.Node;
+globalThis.HTMLElement = dWin.HTMLElement;
+globalThis.chrome = {
+  runtime: { id: 'dash-test-id' },
+  storage: {
+    local: {
+      get: async () => ({}),
+      set: async () => {},
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+try {
+  const dashMod = { exports: {} };
+  new Function('exports', 'module', displayMenuBuild.outputFiles[0].text)(dashMod.exports, dashMod);
+  const { h, render, DisplayMenu, currentDisplaySettings } = dashMod.exports;
+
+  const mount = dDoc.getElementById('app');
+  render(h(DisplayMenu, null), mount);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  const openDisplay = async () => {
+    const trigger = mount.querySelector('button[aria-label="Display options"]');
+    if (!trigger) {
+      console.error('FAIL: Display options trigger button not rendered!');
+      process.exit(1);
+    }
+    trigger.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  };
+
+  const openGrouping = async () => {
+    const groupingBtn = mount.querySelector('button[aria-label="Grouping"]');
+    if (!groupingBtn) {
+      console.error('FAIL: Grouping dropdown trigger not rendered inside DisplayMenu!');
+      process.exit(1);
+    }
+    groupingBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const menu = dDoc.querySelector('[data-pwc-dropdown-menu="true"]');
+    if (!menu) {
+      console.error('FAIL: Grouping SelectDropdown portal menu did not open!');
+      process.exit(1);
+    }
+    return menu;
+  };
+
+  // 1. Escape while Grouping dropdown is open closes ONLY the dropdown, keeping Display open
+  await openDisplay();
+  await openGrouping();
+  dDoc.dispatchEvent(new dWin.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  if (dDoc.querySelector('[data-pwc-dropdown-menu="true"]') || !mount.querySelector('button[aria-label="Grouping"]')) {
+    console.error('FAIL: Escape closed DisplayMenu instead of closing only the Grouping dropdown!');
+    process.exit(1);
+  }
+
+  // 2. Pointerdown + click on "Label" inside portal menu must NOT close DisplayMenu prematurely, must save, and then auto-close DisplayMenu
+  let menu = await openGrouping();
+  const labelOpt = Array.from(menu.querySelectorAll('[role="option"]')).find((el) =>
+    el.textContent?.includes('Label'),
+  );
+  if (!labelOpt) {
+    console.error('FAIL: Label option not found in Grouping menu!');
+    process.exit(1);
+  }
+  labelOpt.dispatchEvent(new dWin.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if (!dDoc.querySelector('[data-pwc-dropdown-menu="true"]')) {
+    console.error('FAIL: pointerdown on Grouping portal option closed DisplayMenu before click!');
+    process.exit(1);
+  }
+  labelOpt.click();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  if (currentDisplaySettings.value.groupBy !== 'label' || mount.querySelector('button[aria-label="Grouping"]')) {
+    console.error('FAIL: Selecting Label did not save groupBy="label" and auto-close DisplayMenu!', {
+      groupBy: currentDisplaySettings.value.groupBy,
+      stillOpen: !!mount.querySelector('button[aria-label="Grouping"]'),
+    });
+    process.exit(1);
+  }
+
+  // 3. Re-open and select "Date": pointerdown + click must save groupBy="date" and auto-close DisplayMenu
+  await openDisplay();
+  menu = await openGrouping();
+  const dateOpt = Array.from(menu.querySelectorAll('[role="option"]')).find((el) =>
+    el.textContent?.includes('Date'),
+  );
+  if (!dateOpt) {
+    console.error('FAIL: Date option not found in Grouping menu!');
+    process.exit(1);
+  }
+  dateOpt.dispatchEvent(new dWin.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  dateOpt.click();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  if (currentDisplaySettings.value.groupBy !== 'date' || mount.querySelector('button[aria-label="Grouping"]')) {
+    console.error('FAIL: Selecting Date did not save groupBy="date" and auto-close DisplayMenu!', {
+      groupBy: currentDisplaySettings.value.groupBy,
+      stillOpen: !!mount.querySelector('button[aria-label="Grouping"]'),
+    });
+    process.exit(1);
+  }
+
+  console.log('PASS: Dashboard DisplayMenu grouping selection, auto-close, and Escape order passed.');
+  render(null, mount);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+} finally {
+  globalThis.window = prevDashWindow;
+  globalThis.document = prevDashDocument;
+  globalThis.Element = prevDashElement;
+  globalThis.Node = prevDashNode;
+  globalThis.HTMLElement = prevDashHTMLElement;
+  globalThis.chrome = prevDashChrome;
+  dashDom.window.close();
+}
+
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

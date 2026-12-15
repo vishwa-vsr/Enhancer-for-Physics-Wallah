@@ -245,6 +245,7 @@ export const SelectDropdown = ({
         createPortal(
           <div
             ref={menuRef}
+            data-pwc-dropdown-menu="true"
             class={`${styles.menuContainer} ${isSm ? styles.menuContainerSm : ''} ${currentPlacement === 'top' ? styles.menuTop : ''}`}
             style={{
               top: coords.top !== undefined ? `${coords.top}px` : 'auto',

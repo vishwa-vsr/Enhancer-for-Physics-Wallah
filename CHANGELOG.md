@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Date/Color Picker Escape & Backup Errors**: Stopped Escape inside date or color pickers from closing the whole popup, and added clear backup error messages.
 - **Popup Divider Lines**: Restored missing divider lines in the Speed and Focus tabs.
 - **Volume Scroll with Mouse**: Fixed Mouse Sensy being ignored and mouse wheel scrolling working backwards.
+- **Dashboard Grouping Menu**: Fixed picking Date or Label under Display closing the popup before saving your choice.
 
 ### Removed
 
