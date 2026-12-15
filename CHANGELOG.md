@@ -6,12 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.1.2.0] - 2026-12-15
+
 ### Added
 
 - **Dashboard Settings Tabs**: Added **Playback**, **Focus**, and **Media** tabs plus the **Enhancer for PW** on/off switch inside Dashboard Settings, synced live with the popup.
 - **Video Speed Switch**: Added a toggle on the **Speed Widget** card to turn custom speed and the player speed bar on or off in one click (turning it off resets to `1.0x` and keeps PW's own speed button visible, while speed shortcuts, Hold Space, and Skip Silence still work on their own).
 - **Snap Point Dots**: Added dots on the popup speed line for each snap point (`1x`, `1.5x`, `2x`, `2.5x`) that light up when active.
-- **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap).
+- **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap) (contributed by [@flaviomartil](https://github.com/flaviomartil) in [#83](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/pull/83)).
 - **Quick Task Label Picker**: Click any task label (or the tag icon on hover) to change or remove it right from the card.
 - **Selective Backup Export & Import**: Choose what to export (**Pop-up Settings**, **Chapters & Subjects**, **All Tasks**, **Study Labels**), and auto-detect them on import with **Merge** (skip duplicates) or **Replace** options.
 - **Task Three-Dot Menu**: Click the three dots on any task card to **Edit**, **Duplicate** (creates a fresh copy), or **Delete** (with a quick confirmation).
@@ -27,12 +29,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Consistent Card Spacing**: Made the spacing between cards the same across Dashboard Settings, Tasks, Board columns, and the Popup.
 - **Plain Task Labels**: Removed the box around task card labels so they show as colored text with a tag icon.
 - **Task Card Colors, Dates & Notes**: Matched chapter pills to each subject's bold color, hid the current year from task dates, and let you click long notes to expand or collapse them.
+- **Lower Idle CPU Use**: Paused background audio, page watchers, auto-hide, poll blocker, and quality checks when turned off.
 
 ### Fixed
 
 - **Clipped Tab Headings**: Fixed the top edge of section titles getting cut off slightly across all popup tabs.
 - **Centered Label & Pill Text**: Centered text evenly inside task pills, labels, dates, and Settings label chips.
 - **Board Scrolling & Long Chapter Pills**: Fixed board columns getting cut off on the left and right edges while scrolling, and kept long chapter pills on one clean line with `...`.
+- **Finish Time, Native Speed & Hold Key**: Fixed Finish Time speed when Video Speed is off, stopped PW's speed menu from snapping back during Skip Silence, and stopped Hold-to-Speed from getting stuck.
+- **Date/Color Picker Escape & Backup Errors**: Stopped Escape inside date or color pickers from closing the whole popup, and added clear backup error messages.
+- **Popup Divider Lines**: Restored missing divider lines in the Speed and Focus tabs.
+- **Volume Scroll with Mouse**: Fixed Mouse Sensy being ignored and mouse wheel scrolling working backwards.
 
 ### Removed
 

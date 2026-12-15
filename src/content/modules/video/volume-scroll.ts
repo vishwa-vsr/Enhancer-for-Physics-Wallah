@@ -3,8 +3,13 @@ import { getActiveVideo } from './detector';
 import { getOuterPlayerContainer } from '../distractions/elements';
 import { showVolumeHud } from '../ui/volume-hud';
 
+const TOUCHPAD_STEP_THRESHOLD = 14;
+const TOUCHPAD_RESET_MS = 150;
+const MOUSE_WHEEL_MIN_DELTA = 40;
+
 let touchpadAccumulator = 0;
 let touchpadTimer: ReturnType<typeof setTimeout> | null = null;
+let isTrackpadGestureActive = false;
 let isListenerActive = false;
 
 // Excluded selectors: bottom controls, buttons, sliders, speed/quality widgets, input elements
@@ -85,26 +90,39 @@ function handleWheel(event: WheelEvent): void {
     return;
   }
 
+  if (event.deltaY === 0) {
+    return;
+  }
+
   // 6. Intercept wheel event on the main video screen area
   event.preventDefault();
   event.stopPropagation();
 
-  // 7. Differentiate between mouse wheel notches and continuous touchpad swipes
+  // 7. Differentiate between mouse wheel notches and continuous touchpad swipes.
+  // OS DPI scaling and browser zoom turn standard 100/120 wheel notches into values
+  // like 80, 66.67, 125, or 150, so we avoid strict modulo checks on 100/120.
   const absDelta = Math.abs(event.deltaY);
+  const hasHorizontalComponent = event.deltaX !== 0;
   const isMouseWheel =
     event.deltaMode !== 0 ||
-    (Number.isInteger(event.deltaY) &&
-      absDelta >= 100 &&
-      (absDelta % 100 === 0 || absDelta % 120 === 0));
+    (!isTrackpadGestureActive && !hasHorizontalComponent && absDelta >= MOUSE_WHEEL_MIN_DELTA);
 
   if (isMouseWheel) {
+    touchpadAccumulator = 0;
+    if (touchpadTimer) {
+      clearTimeout(touchpadTimer);
+      touchpadTimer = null;
+    }
     // Physical mouse wheel: rolling forward/up is negative deltaY, which increases volume
     const direction = event.deltaY < 0 ? 1 : -1;
     const mouseStep = (state.volumeScrollMouseStep ?? 5) / 100;
     applyVolumeAdjustment(video, direction * mouseStep);
   } else {
     // Touchpad swipe: two-finger upward gesture sends positive deltaY on Windows natural scroll
-    const STEP_THRESHOLD = 14;
+    isTrackpadGestureActive = true;
+    if (touchpadAccumulator !== 0 && Math.sign(event.deltaY) !== Math.sign(touchpadAccumulator)) {
+      touchpadAccumulator = 0;
+    }
     touchpadAccumulator += event.deltaY;
 
     if (touchpadTimer) {
@@ -112,11 +130,13 @@ function handleWheel(event: WheelEvent): void {
     }
     touchpadTimer = setTimeout(() => {
       touchpadAccumulator = 0;
-    }, 150);
+      isTrackpadGestureActive = false;
+      touchpadTimer = null;
+    }, TOUCHPAD_RESET_MS);
 
-    if (Math.abs(touchpadAccumulator) >= STEP_THRESHOLD) {
-      const steps = Math.trunc(touchpadAccumulator / STEP_THRESHOLD);
-      touchpadAccumulator -= steps * STEP_THRESHOLD;
+    if (Math.abs(touchpadAccumulator) >= TOUCHPAD_STEP_THRESHOLD) {
+      const steps = Math.trunc(touchpadAccumulator / TOUCHPAD_STEP_THRESHOLD);
+      touchpadAccumulator -= steps * TOUCHPAD_STEP_THRESHOLD;
       // Positive steps (swiping up) increases volume
       const trackpadStep = (state.volumeScrollTrackpadStep ?? 2) / 100;
       const deltaPercent = steps * trackpadStep;

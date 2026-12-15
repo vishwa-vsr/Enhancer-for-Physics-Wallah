@@ -12,7 +12,7 @@ console.log('--- Running Pre-Build Video Player Safety Tests ---');
 // ============================================================================
 // Layer 1: Source Code Static Guardrails
 // ============================================================================
-console.log('[Test 1/11] Checking observer.ts for dangerous watcher patterns...');
+console.log('[Test 1/12] Checking observer.ts for dangerous watcher patterns...');
 
 const observerPath = path.join(rootDir, 'src/content/modules/dom/observer.ts');
 const observerCode = fs.readFileSync(observerPath, 'utf8');
@@ -94,7 +94,7 @@ console.log('PASS: Static watcher and settings guardrails passed.');
 // ============================================================================
 // Layer 2: Live Video Player Simulation in JSDOM
 // ============================================================================
-console.log('[Test 2/11] Simulating lecture video playback in JSDOM...');
+console.log('[Test 2/12] Simulating lecture video playback in JSDOM...');
 
 // Build content.js in-memory
 let contentBundle;
@@ -211,7 +211,7 @@ dom.window.close();
 // ============================================================================
 // Layer 3: Regression Checks for Timeline/Time Hiding & Speed Wheel Guards
 // ============================================================================
-console.log('[Test 3/11] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
+console.log('[Test 3/12] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
 
 const featureHtml = `<!DOCTYPE html>
 <html>
@@ -435,7 +435,7 @@ featureDom.window.close();
 // ============================================================================
 // Layer 4: Regression Checks for Native PDF Viewer Safety & Scoping
 // ============================================================================
-console.log('[Test 4/11] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
+console.log('[Test 4/12] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
 
 const pdfBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/pdf.ts')],
@@ -571,7 +571,7 @@ notesContentDom.window.close();
 // ============================================================================
 // Layer 5: Popup SpeedTab Snap-Point Escape/Enter Regression Checks
 // ============================================================================
-console.log('[Test 5/11] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
+console.log('[Test 5/12] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
 
 const cssModuleStubPlugin = {
   name: 'css-module-stub',
@@ -744,7 +744,7 @@ console.log('PASS: SpeedTab snap-point Escape cancellation and single Enter save
 // ============================================================================
 // Layer 6: Audio Booster Bypass, Skip-Silence Delay & Warning Persistence Tests
 // ============================================================================
-console.log('[Test 6/11] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
+console.log('[Test 6/12] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
 
 const audioGraphBuild = await esbuild.build({
   stdin: {
@@ -974,7 +974,7 @@ console.log('PASS: Volume Booster bypass, delay, and persistent warning tests pa
 // ============================================================================
 // Layer 7: Persistent Thin Progress Bar (Issue #57) Tests
 // ============================================================================
-console.log('[Test 7/11] Verifying persistent thin progress bar behavior across hidden modes...');
+console.log('[Test 7/12] Verifying persistent thin progress bar behavior across hidden modes...');
 
 const thinBarHtml = `<!DOCTYPE html>
 <html>
@@ -1205,7 +1205,7 @@ thinBarDom.window.close();
 // ============================================================================
 // Layer 8: Video Speed Toggle Switch & Independent Shortcuts Checks
 // ============================================================================
-console.log('[Test 8/11] Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
+console.log('[Test 8/12] Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
 
 const vsHtml = `<!DOCTYPE html>
 <html>
@@ -1377,7 +1377,7 @@ vsDom.window.close();
 // ============================================================================
 // Layer 9: Custom Hold-to-Speed-Up Key (Issue #81) Tests
 // ============================================================================
-console.log('[Test 9/11] Verifying custom hold-to-speed-up key (default Space)...');
+console.log('[Test 9/12] Verifying custom hold-to-speed-up key (default Space)...');
 
 const shortcutsBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/shortcuts.ts')],
@@ -1674,7 +1674,7 @@ console.log('PASS: SpeedTab hold-key picker tests passed.');
 // ============================================================================
 // Layer 10: Strict Backup Validation, v1.1.1.2 Upgrade & Sanitization Tests
 // ============================================================================
-console.log('[Test 10/11] Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
+console.log('[Test 10/12] Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
 
 const storageBuild = await esbuild.build({
   stdin: {
@@ -1775,7 +1775,7 @@ console.log('PASS: Strict backup validation, legacy hideSpeed, and sanitization 
 // ============================================================================
 // Layer 11: Content Fixes & Idle-When-Disabled Tests
 // ============================================================================
-console.log('[Test 11/11] Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
+console.log('[Test 11/12] Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
 
 const fixHtml = `<!DOCTYPE html>
 <html>
@@ -1896,4 +1896,92 @@ if (Math.abs(fxVideo.playbackRate - 1.5) > 0.01 || !finishLeftNative.includes('4
 
 fixDom.window.close();
 console.log('PASS: Finish Time, Hold Space cancel, Skip Silence native speed, and idle guards passed.');
+
+// ============================================================================
+// Layer 12: Volume Scroll Mouse vs Trackpad Detection & Direction Tests
+// ============================================================================
+console.log('[Test 12/12] Verifying Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation...');
+
+const volDom = new JSDOM(fixHtml, {
+  url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
+  runScripts: 'dangerously',
+});
+const volWin = volDom.window;
+const volDoc = volWin.document;
+volWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+volWin.HTMLMediaElement.prototype.pause = () => {};
+
+let volOnChanged = null;
+volWin.chrome = {
+  runtime: { id: 'vol-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          volumeScrollEnabled: true,
+          volumeScrollMouseStep: 12,
+          volumeScrollTrackpadStep: 2,
+          showVolumeBubble: false,
+        }),
+      set: (_obj, cb) => cb && cb(),
+    },
+    onChanged: {
+      addListener: (fn) => {
+        volOnChanged = fn;
+      },
+    },
+  },
+};
+
+const volVideo = volDoc.getElementById('my-video');
+volVideo.volume = 0.5;
+volVideo.muted = false;
+
+volWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 100));
+
+// 1. Mouse scroll UP at 125% Windows scaling (deltaY = -80) must INCREASE by Mouse Sensy (12%)
+volVideo.dispatchEvent(new volWin.WheelEvent('wheel', { deltaY: -80, deltaX: 0, bubbles: true, cancelable: true }));
+if (Math.abs(volVideo.volume - 0.62) > 0.001) {
+  console.error(`FAIL: Mouse scroll up at 125% scaling gave volume ${volVideo.volume} (expected 0.62)`);
+  process.exit(1);
+}
+
+// 2. Mouse scroll DOWN at 150% Windows scaling (deltaY = 66.666664) must DECREASE by Mouse Sensy (12%)
+volVideo.dispatchEvent(
+  new volWin.WheelEvent('wheel', { deltaY: 66.666664, deltaX: 0, bubbles: true, cancelable: true }),
+);
+if (Math.abs(volVideo.volume - 0.5) > 0.001) {
+  console.error(`FAIL: Mouse scroll down at 150% scaling gave volume ${volVideo.volume} (expected 0.50)`);
+  process.exit(1);
+}
+
+// 3. Changing Mouse Sensy to 18 must apply immediately to scaled mouse wheels (deltaY = -125)
+volOnChanged({ volumeScrollMouseStep: { newValue: 18 } }, 'local');
+volVideo.dispatchEvent(new volWin.WheelEvent('wheel', { deltaY: -125, deltaX: 0, bubbles: true, cancelable: true }));
+if (Math.abs(volVideo.volume - 0.68) > 0.001) {
+  console.error(`FAIL: Mouse Sensy update to 18 gave volume ${volVideo.volume} (expected 0.68)`);
+  process.exit(1);
+}
+
+// 4. Trackpad two-finger swipe UP must stay in trackpad mode even if mid-swipe spike reaches 50
+volVideo.dispatchEvent(new volWin.WheelEvent('wheel', { deltaY: 10, deltaX: 0.5, bubbles: true, cancelable: true }));
+volVideo.dispatchEvent(new volWin.WheelEvent('wheel', { deltaY: 18, deltaX: 0, bubbles: true, cancelable: true }));
+volVideo.dispatchEvent(new volWin.WheelEvent('wheel', { deltaY: 50, deltaX: 0, bubbles: true, cancelable: true }));
+if (Math.abs(volVideo.volume - 0.78) > 0.001) {
+  console.error(`FAIL: Trackpad swipe up gave volume ${volVideo.volume} (expected 0.78)`);
+  process.exit(1);
+}
+
+// 5. After idle timeout, mouse scroll DOWN (deltaY = 80) uses Mouse Sensy (18%) again
+await new Promise((resolve) => setTimeout(resolve, 180));
+volVideo.dispatchEvent(new volWin.WheelEvent('wheel', { deltaY: 80, deltaX: 0, bubbles: true, cancelable: true }));
+if (Math.abs(volVideo.volume - 0.6) > 0.001) {
+  console.error(`FAIL: Mouse scroll down after trackpad idle gave volume ${volVideo.volume} (expected 0.60)`);
+  process.exit(1);
+}
+
+volDom.window.close();
+console.log('PASS: Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation passed.');
 console.log('--- All Safety Tests Passed Cleanly! ---\n');
