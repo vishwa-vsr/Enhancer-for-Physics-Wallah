@@ -1,10 +1,13 @@
-import { useState, useRef, useEffect } from 'preact/hooks';
+import { useState, useRef, useEffect, useCallback } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import { Task } from '../types';
 import {
   subjects,
   chapters,
   toggleTask,
   updateTask,
+  deleteTask,
+  duplicateTask,
   activeView,
   getLocalDateStr,
   customTags,
@@ -39,6 +42,58 @@ const TagIcon = () => (
   </svg>
 );
 
+const EditIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    width="15"
+    height="15"
+    aria-hidden="true"
+  >
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
+const DuplicateIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    width="15"
+    height="15"
+    aria-hidden="true"
+  >
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    width="15"
+    height="15"
+    aria-hidden="true"
+  >
+    <path d="M3 6h18" />
+    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+  </svg>
+);
+
 function renderTextWithLinks(text: string) {
   const parts = text.split(URL_SPLIT_REGEX);
   return parts.map((part, idx) => {
@@ -68,11 +123,131 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
   const currentView = activeView.value;
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
   const [isNoteOverflowing, setIsNoteOverflowing] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [menuPlacement, setMenuPlacement] = useState<'top' | 'bottom'>('bottom');
+  const [menuCoords, setMenuCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    right?: number;
+    left?: number;
+  }>({});
   const descRef = useRef<HTMLParagraphElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const pendingFocusTargetRef = useRef<'first' | 'last' | null>(null);
 
   useEffect(() => {
     setIsNoteExpanded(false);
   }, [task.id, task.description]);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setIsConfirmingDelete(false);
+    pendingFocusTargetRef.current = null;
+  }, [task.id]);
+
+  const updateMenuCoords = useCallback(() => {
+    if (!menuTriggerRef.current) return;
+    const rect = menuTriggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const useTop = spaceBelow < 150 && spaceAbove > spaceBelow;
+    setMenuPlacement(useTop ? 'top' : 'bottom');
+
+    const nextCoords: { top?: number; bottom?: number; right?: number; left?: number } = {};
+    if (useTop) {
+      nextCoords.bottom = Math.max(8, window.innerHeight - rect.top + 5);
+    } else {
+      nextCoords.top = rect.bottom + 5;
+    }
+
+    const menuMinWidth = 160;
+    if (rect.right >= menuMinWidth + 8) {
+      nextCoords.right = Math.max(8, window.innerWidth - rect.right);
+    } else {
+      nextCoords.left = Math.max(8, Math.min(rect.left, window.innerWidth - menuMinWidth - 8));
+    }
+
+    setMenuCoords(nextCoords);
+  }, []);
+
+  const getMenuItems = useCallback((): HTMLButtonElement[] => {
+    return Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') || [],
+    );
+  }, []);
+
+  const focusMenuEdgeItem = useCallback(
+    (edge: 'first' | 'last') => {
+      const items = getMenuItems();
+      if (items.length === 0) return;
+      const target = edge === 'last' ? items[items.length - 1] : items[0];
+      target?.focus();
+    },
+    [getMenuItems],
+  );
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      setIsConfirmingDelete(false);
+      pendingFocusTargetRef.current = null;
+      return;
+    }
+
+    updateMenuCoords();
+
+    if (pendingFocusTargetRef.current) {
+      const targetEdge = pendingFocusTargetRef.current;
+      pendingFocusTargetRef.current = null;
+      requestAnimationFrame(() => focusMenuEdgeItem(targetEdge));
+    }
+
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (menuTriggerRef.current && menuTriggerRef.current.contains(target)) return;
+      if (menuRef.current && menuRef.current.contains(target)) return;
+      setIsMenuOpen(false);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsMenuOpen(false);
+        menuTriggerRef.current?.focus();
+      }
+    };
+
+    const handleScroll = (e: Event) => {
+      if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
+      setIsMenuOpen(false);
+    };
+
+    const handleResize = () => {
+      updateMenuCoords();
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isMenuOpen, updateMenuCoords, focusMenuEdgeItem]);
+
+  useEffect(() => {
+    if (!isConfirmingDelete) return;
+    const timer = setTimeout(() => {
+      setIsConfirmingDelete(false);
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [isConfirmingDelete]);
 
   useEffect(() => {
     const el = descRef.current;
@@ -365,25 +540,142 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
         </div>
       </div>
 
-      {/* Task Actions (Options on hover) */}
-      <div class={styles.taskActions}>
-        {onEditRequest && (
-          <button
-            class={styles.editBtn}
-            onClick={(e) => {
-              e.stopPropagation();
-              onEditRequest(task);
-            }}
-            aria-label="Edit task"
-            title="Edit task"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-              <circle cx="5" cy="12" r="2.2" />
-              <circle cx="12" cy="12" r="2.2" />
-              <circle cx="19" cy="12" r="2.2" />
-            </svg>
-          </button>
-        )}
+      {/* Task Actions (Three-dot menu) */}
+      <div class={`${styles.taskActions} ${isMenuOpen ? styles.taskActionsOpen : ''}`}>
+        <button
+          ref={menuTriggerRef}
+          type="button"
+          class={`${styles.menuTriggerBtn} ${isMenuOpen ? styles.menuTriggerBtnOpen : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isMenuOpen) {
+              updateMenuCoords();
+            }
+            setIsMenuOpen((prev) => !prev);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            e.stopPropagation();
+            const edge = e.key === 'ArrowUp' ? 'last' : 'first';
+            if (isMenuOpen) {
+              focusMenuEdgeItem(edge);
+            } else {
+              pendingFocusTargetRef.current = edge;
+              updateMenuCoords();
+              setIsMenuOpen(true);
+            }
+          }}
+          aria-label="Task options"
+          title="Task options"
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <circle cx="5" cy="12" r="2.2" />
+            <circle cx="12" cy="12" r="2.2" />
+            <circle cx="19" cy="12" r="2.2" />
+          </svg>
+        </button>
+
+        {isMenuOpen &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={menuRef}
+              role="menu"
+              aria-label="Task options"
+              class={`${styles.actionMenu} ${menuPlacement === 'top' ? styles.actionMenuTop : ''}`}
+              style={{
+                top: menuCoords.top !== undefined ? `${menuCoords.top}px` : 'auto',
+                bottom: menuCoords.bottom !== undefined ? `${menuCoords.bottom}px` : 'auto',
+                right: menuCoords.right !== undefined ? `${menuCoords.right}px` : 'auto',
+                left: menuCoords.left !== undefined ? `${menuCoords.left}px` : 'auto',
+                visibility:
+                  menuCoords.top !== undefined || menuCoords.bottom !== undefined
+                    ? 'visible'
+                    : 'hidden',
+              }}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (
+                  e.key !== 'ArrowDown' &&
+                  e.key !== 'ArrowUp' &&
+                  e.key !== 'Home' &&
+                  e.key !== 'End'
+                ) {
+                  return;
+                }
+                const items = getMenuItems();
+                if (items.length === 0) return;
+                e.preventDefault();
+                const currentIdx = items.indexOf(document.activeElement as HTMLButtonElement);
+                let nextIdx = 0;
+                if (e.key === 'ArrowDown') {
+                  nextIdx = currentIdx < items.length - 1 ? currentIdx + 1 : 0;
+                } else if (e.key === 'ArrowUp') {
+                  nextIdx = currentIdx > 0 ? currentIdx - 1 : items.length - 1;
+                } else if (e.key === 'End') {
+                  nextIdx = items.length - 1;
+                }
+                items[nextIdx]?.focus();
+              }}
+            >
+              {onEditRequest && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  class={styles.actionMenuItem}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsMenuOpen(false);
+                    onEditRequest(task);
+                  }}
+                >
+                  <EditIcon />
+                  <span>Edit</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                role="menuitem"
+                class={styles.actionMenuItem}
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  setIsMenuOpen(false);
+                  await duplicateTask(task.id);
+                }}
+              >
+                <DuplicateIcon />
+                <span>Duplicate</span>
+              </button>
+
+              <div class={styles.actionMenuDivider} role="separator" />
+
+              <button
+                type="button"
+                role="menuitem"
+                class={`${styles.actionMenuItem} ${styles.actionMenuDelete} ${
+                  isConfirmingDelete ? styles.actionMenuDeleteConfirm : ''
+                }`}
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  if (!isConfirmingDelete) {
+                    setIsConfirmingDelete(true);
+                    return;
+                  }
+                  setIsConfirmingDelete(false);
+                  setIsMenuOpen(false);
+                  await deleteTask(task.id);
+                }}
+              >
+                <TrashIcon />
+                <span>{isConfirmingDelete ? 'Confirm?' : 'Delete'}</span>
+              </button>
+            </div>,
+            document.body,
+          )}
       </div>
     </div>
   );

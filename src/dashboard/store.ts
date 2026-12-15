@@ -334,6 +334,60 @@ export async function deleteTask(id: string): Promise<void> {
   await persistData();
 }
 
+function getDuplicatedTaskTitle(originalTitle: string, siblingTitles: Set<string>): string {
+  const trimmed = originalTitle.trim() || 'Untitled Task';
+  const match = trimmed.match(/^(.*?)\s+\(Copy(?:\s+(\d+))?\)$/i);
+
+  if (!match) {
+    const firstCandidate = `${trimmed} (Copy)`;
+    if (!siblingTitles.has(firstCandidate.toLowerCase())) {
+      return firstCandidate;
+    }
+    let count = 2;
+    while (siblingTitles.has(`${trimmed} (Copy ${count})`.toLowerCase())) {
+      count += 1;
+    }
+    return `${trimmed} (Copy ${count})`;
+  }
+
+  const baseTitle = match[1].trim() || trimmed;
+  let count = match[2] ? parseInt(match[2], 10) + 1 : 2;
+  while (siblingTitles.has(`${baseTitle} (Copy ${count})`.toLowerCase())) {
+    count += 1;
+  }
+  return `${baseTitle} (Copy ${count})`;
+}
+
+export async function duplicateTask(id: string): Promise<Task | null> {
+  const originalIndex = tasks.value.findIndex((t) => t.id === id);
+  if (originalIndex === -1) return null;
+
+  const original = tasks.value[originalIndex];
+  const siblingTitles = new Set(
+    tasks.value
+      .filter((t) => t.subjectId === original.subjectId && t.chapterId === original.chapterId)
+      .map((t) => t.title.trim().toLowerCase()),
+  );
+
+  const duplicatedTask: Task = {
+    id: 'task_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+    title: getDuplicatedTaskTitle(original.title, siblingTitles),
+    description: original.description,
+    completed: false,
+    dueDate: original.dueDate,
+    tags: [...(original.tags || [])],
+    subjectId: original.subjectId,
+    chapterId: original.chapterId,
+    createdAt: Date.now(),
+  };
+
+  const nextTasks = [...tasks.value];
+  nextTasks.splice(originalIndex + 1, 0, duplicatedTask);
+  tasks.value = nextTasks;
+  await persistData();
+  return duplicatedTask;
+}
+
 export async function updateTask(id: string, updates: Partial<Task>): Promise<void> {
   tasks.value = tasks.value.map((t) => (t.id === id ? { ...t, ...updates } : t));
   await persistData();

@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Custom Hold-to-Speed-Up Key ([#81](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/81))**: The hold-to-speed-up key can now be remapped under Speed → Extra Controls (defaults to Spacebar, so tapping Spacebar still plays/pauses; a custom key boosts while held and does nothing on a tap).
 - **Quick Task Label Picker**: Click any task label (or the tag icon on hover) to change or remove it right from the card.
 - **Selective Backup Export & Import**: Choose what to export (**Pop-up Settings**, **Chapters & Subjects**, **All Tasks**, **Study Labels**), and auto-detect them on import with **Merge** (skip duplicates) or **Replace** options.
+- **Task Three-Dot Menu**: Click the three dots on any task card to **Edit**, **Duplicate** (creates a fresh copy), or **Delete** (with a quick confirmation).
 
 ### Changed
 

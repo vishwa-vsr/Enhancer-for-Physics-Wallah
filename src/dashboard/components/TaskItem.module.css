@@ -294,17 +294,20 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  opacity: 0;
+  opacity: 0.45;
   transition: opacity var(--transition-fast);
 }
 
-.taskCard:hover .taskActions {
+.taskCard:hover .taskActions,
+.taskCard:focus-within .taskActions,
+.taskActionsOpen {
   opacity: 1;
 }
 
-.editBtn {
+.menuTriggerBtn {
   background: transparent;
   border: none;
+  outline: none;
   color: var(--text-muted);
   cursor: pointer;
   padding: 6px;
@@ -315,7 +318,177 @@
   transition: all var(--transition-fast);
 }
 
-.editBtn:hover {
+.menuTriggerBtn:hover,
+.menuTriggerBtnOpen {
   color: var(--accent-primary, #6366f1);
   background-color: var(--accent-dim, rgba(99, 102, 241, 0.12));
+}
+
+.menuTriggerBtn:focus-visible {
+  outline: 2px solid var(--accent-primary, #6c63ff);
+  outline-offset: 1px;
+}
+
+.actionMenu {
+  position: fixed;
+  min-width: 160px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  padding: 5px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  animation: actionMenuEnter 0.15s ease-out;
+  transform-origin: top center;
+}
+
+:global(body.light-theme) .actionMenu {
+  background-color: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.actionMenuTop {
+  transform-origin: bottom center;
+  animation: actionMenuEnterTop 0.15s ease-out;
+}
+
+@keyframes actionMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes actionMenuEnterTop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.actionMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 400;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.actionMenuItem svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: color 0.16s ease;
+}
+
+.actionMenuItem:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.actionMenuItem:hover svg {
+  color: var(--text-primary);
+}
+
+:global(body.light-theme) .actionMenuItem:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.actionMenuItem:active {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+:global(body.light-theme) .actionMenuItem:active {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.actionMenuItem:focus-visible {
+  outline: 2px solid var(--accent-primary, #6c63ff);
+  outline-offset: -2px;
+}
+
+.actionMenuDivider {
+  height: 1px;
+  margin: 2px 4px;
+  background-color: var(--border-subtle);
+}
+
+.actionMenuDelete {
+  color: #ef4444;
+}
+
+.actionMenuDelete svg {
+  color: #ef4444;
+}
+
+.actionMenuDelete:hover {
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+
+.actionMenuDelete:hover svg {
+  color: #f87171;
+}
+
+:global(body.light-theme) .actionMenuDelete:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+:global(body.light-theme) .actionMenuDelete:hover svg {
+  color: #dc2626;
+}
+
+.actionMenuDeleteConfirm {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  color: #f87171 !important;
+  font-weight: 600;
+}
+
+.actionMenuDeleteConfirm svg {
+  color: #f87171 !important;
+}
+
+:global(body.light-theme) .actionMenuDeleteConfirm {
+  color: #dc2626 !important;
+}
+
+:global(body.light-theme) .actionMenuDeleteConfirm svg {
+  color: #dc2626 !important;
+}
+
+.actionMenuDeleteConfirm:hover {
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+.actionMenuDeleteConfirm:hover svg {
+  color: #ffffff !important;
 }
