@@ -11,6 +11,7 @@ import {
 import { Subject, Chapter } from '../types';
 import { StudyIcon } from '@shared/components/StudyIcons';
 import { getLightShade } from '@shared/theme';
+import pwLogoImg from '../../icons/icon48.png';
 import styles from './Sidebar.module.css';
 
 interface SidebarProps {
@@ -36,6 +37,10 @@ export const Sidebar = ({
 }: SidebarProps) => {
   const currentView = activeView.value;
   const isCollapsed = isSidebarCollapsed.value;
+  const enhancerLogoUrl =
+    typeof chrome !== 'undefined' && chrome.runtime?.getURL
+      ? chrome.runtime.getURL('icons/icon48.png')
+      : pwLogoImg;
 
   // Accurate counts for Tasks (all pending dated tasks) and Inbox views
   const tasksCount = tasks.value.filter((t) => !t.completed && !!t.dueDate).length;
@@ -45,6 +50,32 @@ export const Sidebar = ({
 
   return (
     <aside class={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
+      {/* Enhancer Quick View */}
+      <div class={styles.enhancerSection}>
+        <button
+          type="button"
+          class={`${styles.navItem} ${currentView.type === 'enhancer' ? styles.navItemActive : ''}`}
+          onClick={() => {
+            activeView.value = { type: 'enhancer' };
+          }}
+          title={isCollapsed ? 'Enhancer' : undefined}
+          aria-label={isCollapsed ? 'Enhancer' : undefined}
+        >
+          <div class={styles.navLeft}>
+            <img
+              src={enhancerLogoUrl}
+              alt=""
+              width={16}
+              height={16}
+              class={styles.enhancerLogo}
+            />
+            {!isCollapsed && <span>Enhancer</span>}
+          </div>
+        </button>
+      </div>
+
+      <div class={styles.divider} />
+
       {/* Navigation Quick Views */}
       <nav class={styles.navSection}>
         <button
@@ -161,7 +192,7 @@ export const Sidebar = ({
                       } else {
                         toggleSubjectExpanded(sub.id);
                         if (
-                          activeView.value.type === 'settings' ||
+                          activeView.value.type !== 'chapter' ||
                           activeView.value.subjectId !== sub.id
                         ) {
                           activeView.value = {

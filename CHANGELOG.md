@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Enhancer Sidebar Tab**: Moved **Playback**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar.
+- **Simpler Settings**: Removed the tabs from **Settings** so it opens as one clean page again.
+
 ### Fixed
 
 - **Video-Only Shortcuts & Hiding**: Kept shortcuts, Hold Spacebar, and hiding rules only on video pages so they do not affect Home, Batches, Tests, or Notes (Promo Ad Skipper and Native PDF Viewer still work everywhere on PW).

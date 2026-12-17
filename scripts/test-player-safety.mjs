@@ -2314,4 +2314,193 @@ if (remainingClasses.length > 0 || nvDoc.getElementById('pwc-controls-tray')) {
 console.log('PASS: Non-video page isolation, promo skip retention, and exit cleanup passed.');
 nvDom.window.close();
 
+// ============================================================================
+// Layer 15: Dashboard Enhancer Sidebar & Simplified Settings Navigation Tests
+// ============================================================================
+console.log('[Test 15/15] Verifying Dashboard Enhancer tab, session sub-tab memory, and simplified Settings...');
+
+const dashAppBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { h, render } from 'preact';
+      import { App } from './src/dashboard/App';
+      import {
+        activeView,
+        activeEnhancerTab,
+        isSidebarCollapsed,
+        subjects,
+        chapters,
+      } from './src/dashboard/store';
+      export { h, render, App, activeView, activeEnhancerTab, isSidebarCollapsed, subjects, chapters };
+    `,
+    resolveDir: rootDir,
+    loader: 'tsx',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  loader: { '.png': 'dataurl' },
+  plugins: [cssModuleStubPlugin],
+});
+
+const dAppDom = new JSDOM('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+  url: 'https://example.invalid/dashboard.html',
+  runScripts: 'dangerously',
+});
+const daWin = dAppDom.window;
+const daDoc = daWin.document;
+
+const prevDaWin = globalThis.window;
+const prevDaDoc = globalThis.document;
+const prevDaEl = globalThis.Element;
+const prevDaNode = globalThis.Node;
+const prevDaHtmlEl = globalThis.HTMLElement;
+const prevDaChrome = globalThis.chrome;
+const prevDaLocalStorage = globalThis.localStorage;
+
+globalThis.window = daWin;
+globalThis.document = daDoc;
+globalThis.Element = daWin.Element;
+globalThis.Node = daWin.Node;
+globalThis.HTMLElement = daWin.HTMLElement;
+globalThis.localStorage = daWin.localStorage;
+globalThis.chrome = {
+  runtime: { id: 'dash-enhancer-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) => {
+        const res = { extensionEnabled: true };
+        if (typeof cb === 'function') cb(res);
+        return Promise.resolve(res);
+      },
+      set: (_obj, cb) => {
+        if (typeof cb === 'function') cb();
+        return Promise.resolve();
+      },
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+try {
+  const dAppMod = { exports: {} };
+  new Function('exports', 'module', dashAppBuild.outputFiles[0].text)(dAppMod.exports, dAppMod);
+  const { h, render, App, activeView, activeEnhancerTab, isSidebarCollapsed, subjects, chapters } =
+    dAppMod.exports;
+
+  const mount = daDoc.getElementById('app');
+  render(h(App, null), mount);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  // 1. Default view is Tasks, and Enhancer sits above Tasks in the sidebar
+  if (activeView.value.type !== 'today' || activeEnhancerTab.value !== 'playback') {
+    console.error('FAIL: Expected Dashboard to open on Tasks with Enhancer defaulting to Playback!', {
+      view: activeView.value,
+      tab: activeEnhancerTab.value,
+    });
+    process.exit(1);
+  }
+  const sidebarButtons = [...mount.querySelectorAll('aside button')].map((b) =>
+    (b.textContent || '').trim(),
+  );
+  if (sidebarButtons[0] !== 'Enhancer' || !sidebarButtons[1]?.startsWith('Tasks')) {
+    console.error('FAIL: Expected Enhancer as first sidebar item above Tasks!', sidebarButtons);
+    process.exit(1);
+  }
+
+  // 2. Click Enhancer -> opens Playback/Focus/Media + master switch, hides Add Task
+  mount.querySelectorAll('aside button')[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const enhancerTabs = [...mount.querySelectorAll('[role="tab"]')].map((t) =>
+    (t.textContent || '').trim(),
+  );
+  if (
+    enhancerTabs.join(',') !== 'Playback,Focus,Media' ||
+    !mount.querySelector('[aria-label="Toggle Enhancer for PW"]') ||
+    mount.textContent.includes('Add Task')
+  ) {
+    console.error('FAIL: Enhancer view did not render expected tabs/switch or leaked Add Task!', {
+      enhancerTabs,
+    });
+    process.exit(1);
+  }
+
+  // 3. Switch to Focus, navigate away to Tasks, return to Enhancer -> Focus stays active
+  mount.querySelectorAll('[role="tab"]')[1].click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  mount.querySelectorAll('aside button')[1].click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  mount.querySelectorAll('aside button')[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  if (activeEnhancerTab.value !== 'focus') {
+    console.error('FAIL: Enhancer did not remember Focus tab within Dashboard session!', {
+      tab: activeEnhancerTab.value,
+    });
+    process.exit(1);
+  }
+
+  // 4. Collapse sidebar -> Enhancer keeps aria-label="Enhancer" and clicking a Subject from Enhancer opens its chapter
+  mount.querySelector('button[aria-label="Collapse sidebar"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  const collapsedEnhancerBtn = mount.querySelectorAll('aside button')[0];
+  if (
+    !isSidebarCollapsed.value ||
+    collapsedEnhancerBtn?.getAttribute('aria-label') !== 'Enhancer'
+  ) {
+    console.error('FAIL: Folded sidebar Enhancer button is missing aria-label="Enhancer"!');
+    process.exit(1);
+  }
+  mount.querySelector('button[aria-label="Expand sidebar"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  subjects.value = [{ id: 'sub_1', name: 'Physics', createdAt: 1 }];
+  chapters.value = [{ id: 'chap_1', name: 'Kinematics', subjectId: 'sub_1', createdAt: 1 }];
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const physicsRow = [...mount.querySelectorAll('aside span')].find(
+    (el) => el.textContent === 'Physics',
+  );
+  physicsRow.click();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  if (
+    activeView.value.type !== 'chapter' ||
+    activeView.value.subjectId !== 'sub_1' ||
+    activeView.value.chapterId !== 'chap_1'
+  ) {
+    console.error('FAIL: Clicking a Subject from Enhancer did not switch to its chapter view!', {
+      view: activeView.value,
+    });
+    process.exit(1);
+  }
+
+  // 5. Click Settings -> renders simplified single-page Settings with no tabs or master switch
+  const settingsBtn = [...mount.querySelectorAll('aside button')].find((b) =>
+    (b.textContent || '').includes('Settings'),
+  );
+  settingsBtn.click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  if (
+    mount.querySelectorAll('[role="tab"]').length !== 0 ||
+    mount.querySelector('[aria-label="Toggle Enhancer for PW"]') ||
+    !mount.textContent.includes('Appearance') ||
+    !mount.textContent.includes('Storage & Data')
+  ) {
+    console.error('FAIL: Settings view still shows tabs/master switch or lost General cards!');
+    process.exit(1);
+  }
+} finally {
+  dAppDom.window.close();
+  globalThis.window = prevDaWin;
+  globalThis.document = prevDaDoc;
+  globalThis.Element = prevDaEl;
+  globalThis.Node = prevDaNode;
+  globalThis.HTMLElement = prevDaHtmlEl;
+  globalThis.chrome = prevDaChrome;
+  globalThis.localStorage = prevDaLocalStorage;
+}
+
+console.log('PASS: Dashboard Enhancer tab, session sub-tab memory, and simplified Settings passed.');
+
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

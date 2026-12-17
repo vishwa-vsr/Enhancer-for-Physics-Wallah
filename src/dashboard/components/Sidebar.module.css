@@ -14,8 +14,21 @@
     min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.navSection {
+.enhancerSection {
   padding: 4px 4px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.enhancerLogo {
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.navSection {
+  padding: 0 4px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -441,8 +454,15 @@
   min-width: 68px;
 }
 
-.sidebarCollapsed .navSection {
+.sidebarCollapsed .enhancerSection {
   padding: 12px 8px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sidebarCollapsed .navSection {
+  padding: 0 8px;
   align-items: center;
 }
 

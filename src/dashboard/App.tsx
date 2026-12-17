@@ -23,6 +23,7 @@ import { DisplayMenu } from './components/DisplayMenu';
 import { AddTaskDialog } from './components/AddTaskDialog';
 import { AddSubjectModal } from './components/AddSubjectModal';
 import { AddChapterModal } from './components/AddChapterModal';
+import { EnhancerView } from './components/EnhancerView';
 import { SettingsView } from './components/SettingsView';
 import styles from './App.module.css';
 
@@ -49,7 +50,8 @@ export const App = () => {
   const taskList = filteredTasks.value;
   const groups = groupedTasks.value;
   const { layout } = currentDisplaySettings.value;
-  const isBoardView = currentView.type !== 'settings' && layout === 'board';
+  const isNonPlannerView = currentView.type === 'settings' || currentView.type === 'enhancer';
+  const isBoardView = !isNonPlannerView && layout === 'board';
 
   // Smooth left-click drag-to-scroll for board view
   useEffect(() => {
@@ -137,6 +139,8 @@ export const App = () => {
     title = 'Inbox Tasks';
   } else if (currentView.type === 'chapter') {
     title = activeChapter ? `${activeChapter.name} Tasks` : 'Chapter Tasks';
+  } else if (currentView.type === 'enhancer') {
+    title = 'Enhancer';
   } else if (currentView.type === 'settings') {
     title = 'Settings';
   }
@@ -200,7 +204,7 @@ export const App = () => {
   };
 
   const showDisplayMenu =
-    currentView.type !== 'settings' && !(currentView.type === 'chapter' && !currentView.chapterId);
+    !isNonPlannerView && !(currentView.type === 'chapter' && !currentView.chapterId);
 
   const renderHeaderActions = () => (
     <div class={styles.headerActions}>
@@ -272,7 +276,7 @@ export const App = () => {
 
       {showDisplayMenu && <DisplayMenu />}
 
-      {currentView.type !== 'settings' && (
+      {!isNonPlannerView && (
         <button type="button" class={styles.addTaskBtn} onClick={handleAddTaskClick}>
           <svg
             viewBox="0 0 24 24"
@@ -348,12 +352,14 @@ export const App = () => {
             class={`${
               isBoardView
                 ? styles.contentBoardWidth
-                : currentView.type === 'settings'
+                : isNonPlannerView
                   ? styles.contentSettingsWidth
                   : styles.contentMaxWidth
             }`}
           >
-            {currentView.type === 'settings' ? (
+            {currentView.type === 'enhancer' ? (
+              <EnhancerView />
+            ) : currentView.type === 'settings' ? (
               <SettingsView />
             ) : (
               <>
