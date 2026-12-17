@@ -409,11 +409,19 @@ html.pwc-hide-notetimeline.pwc-slide-viewer-fetching:not(.pwc-allow-hidden-short
 
 /* --- Hide Settings Icon: VideoJS setting icon or any gear/quality controls --- */
 html.pwc-hide-setting #setting-icon,
-html.pwc-hide-setting [id*='setting-icon'],
 html.pwc-hide-setting .vjs-setting-button,
 html.pwc-hide-setting .vjs-setting-menu,
-html.pwc-hide-setting [class*='setting-icon'],
-html.pwc-hide-setting [class*='gear-icon'] {
+html.pwc-hide-setting
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer,
+    #footer-right-section
+  )
+  :is([id*='setting-icon'], [class*='setting-icon'], [class*='gear-icon']) {
   display: none !important;
 }
 
@@ -422,10 +430,21 @@ html.pwc-hide-timeline #progress-control,
 html.pwc-hide-timeline .vjs-progress-control,
 html.pwc-hide-timeline .vjs-progress-holder,
 html.pwc-hide-timeline .vjs-play-progress,
-html.pwc-hide-timeline [class*='progress-control'],
-html.pwc-hide-timeline [class*='progress-bar']:not(.pwc-thin-progress-bar),
-html.pwc-hide-timeline [class*='seekbar'],
-html.pwc-hide-timeline [class*='seek-bar'] {
+html.pwc-hide-timeline
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer
+  )
+  :is(
+    [class*='progress-control'],
+    [class*='progress-bar']:not(.pwc-thin-progress-bar),
+    [class*='seekbar'],
+    [class*='seek-bar']
+  ) {
   display: none !important;
 }
 
@@ -500,8 +519,17 @@ html.pwc-hide-ask-ai
   > div:has(#askAiIcon, .ask-ai-button, [aria-label*='ask ai' i], [title*='ask ai' i]),
 html.pwc-hide-ask-ai #footer-right-section > button[aria-label*='ask ai' i],
 html.pwc-hide-ask-ai #footer-right-section > [title*='ask ai' i],
-html.pwc-hide-ask-ai #askAiIcon,
-html.pwc-hide-ask-ai .ask-ai-button,
+html.pwc-hide-ask-ai
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer,
+    #footer-right-section
+  )
+  :is(#askAiIcon, .ask-ai-button),
 html.pwc-hide-ask-ai [data-pwc-slot='askai'] {
   display: none !important;
 }

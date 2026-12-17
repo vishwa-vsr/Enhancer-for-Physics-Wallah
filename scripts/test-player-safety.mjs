@@ -2146,4 +2146,172 @@ try {
   dashDom.window.close();
 }
 
+// ============================================================================
+// Layer 14: Non-Video Page Isolation & Video-Exit Cleanup Regression Checks
+// ============================================================================
+console.log('[Test 14/14] Verifying non-video page isolation, promo skip retention, and exit cleanup...');
+
+const nonVideoHtml = `<!DOCTYPE html>
+<html>
+<head><title>Physics Wallah - Batches</title></head>
+<body>
+  <div id="batch-page">
+    <div class="progress-bar">60%</div>
+    <button id="askAiIcon">Ask AI</button>
+    <button class="setting-icon">Account Settings</button>
+    <video id="promo-vid" src="https://static.pw.live/admin/offer.mp4"></video>
+    <button id="promo-close" aria-label="Close advertisement">X</button>
+  </div>
+</body>
+</html>`;
+
+const nvDom = new JSDOM(nonVideoHtml, {
+  url: 'https://www.pw.live/study/batches',
+  runScripts: 'dangerously',
+});
+const nvWin = nvDom.window;
+const nvDoc = nvWin.document;
+nvWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+nvWin.HTMLMediaElement.prototype.pause = () => {};
+
+let nvQuickExitCount = 0;
+nvWin.addEventListener('PWC_QUICK_EXIT', () => {
+  nvQuickExitCount++;
+});
+
+let nvPromoClosed = false;
+nvDoc.getElementById('promo-close').addEventListener('click', () => {
+  nvPromoClosed = true;
+});
+
+const nvStorageSets = [];
+nvWin.chrome = {
+  runtime: { id: 'nv-test-id', getURL: (p) => p },
+  storage: {
+    local: {
+      get: (_keys, cb) =>
+        cb({
+          extensionEnabled: true,
+          autoSkipPromoAds: true,
+          blockRecordedPolls: true,
+          hideTimeLine: true,
+          hideSetting: true,
+          hideAskAI: true,
+          hideChat: true,
+          allowShortcutsWhenHidden: true,
+          enableHotkeys: true,
+          enableFocusShortcuts: true,
+          enableKeyExit: true,
+          enableKeyChat: true,
+          holdSpaceSpeedUp: true,
+          preferredSpeed: 1.5,
+        }),
+      set: (obj, cb) => {
+        nvStorageSets.push(obj);
+        if (cb) cb();
+      },
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+nvWin.eval(contentBundle);
+await new Promise((resolve) => setTimeout(resolve, 100));
+
+if (!nvPromoClosed) {
+  console.error('FAIL: Promo Ad Skipper stopped working on non-video batch page!');
+  process.exit(1);
+}
+
+const leakedClasses = [
+  'pwc-hide-timeline',
+  'pwc-hide-setting',
+  'pwc-hide-ask-ai',
+  'pwc-hide-chat',
+  'pwc-allow-hidden-shortcuts',
+  'pwc-block-recorded-polls',
+].filter((c) => nvDoc.documentElement.classList.contains(c));
+
+if (leakedClasses.length > 0) {
+  console.error('FAIL: Hiding or poll classes leaked onto non-video batch page:', leakedClasses);
+  process.exit(1);
+}
+
+for (const keyInit of [
+  { key: '>', shiftKey: true },
+  { key: 'e' },
+  { key: 'c' },
+  { key: ' ', code: 'Space' },
+]) {
+  const evt = new nvWin.KeyboardEvent('keydown', { ...keyInit, bubbles: true, cancelable: true });
+  const notPrevented = nvDoc.dispatchEvent(evt);
+  if (!notPrevented || evt.defaultPrevented) {
+    console.error(`FAIL: Key "${keyInit.key}" was swallowed on non-video batch page!`);
+    process.exit(1);
+  }
+}
+
+if (nvQuickExitCount !== 0 || nvStorageSets.some((s) => 'preferredSpeed' in s)) {
+  console.error('FAIL: Shortcut actions fired on non-video batch page!', {
+    nvQuickExitCount,
+    nvStorageSets,
+  });
+  process.exit(1);
+}
+
+// Now mount a real Video.js player (e.g. test/DPP video solution modal) on the same page
+const modal = nvDoc.createElement('div');
+modal.id = 'solution-modal';
+modal.innerHTML = `
+  <div class="video-js">
+    <video id="sol-video" class="vjs-tech" src="blob:http://example.com/sol"></video>
+    <div class="vjs-control-bar"></div>
+  </div>
+`;
+nvDoc.body.appendChild(modal);
+await new Promise((resolve) => setTimeout(resolve, 260));
+
+if (
+  !nvDoc.documentElement.classList.contains('pwc-hide-timeline') ||
+  !nvDoc.documentElement.classList.contains('pwc-block-recorded-polls') ||
+  !nvDoc.getElementById('pwc-controls-tray')
+) {
+  console.error('FAIL: Video tools did not wake up when a real video player mounted!');
+  process.exit(1);
+}
+
+// Non-video elements outside the video player box must never be hidden while a video modal is open
+if (
+  nvDoc.querySelector('#batch-page .progress-bar')?.hasAttribute('data-pwc-hidden') ||
+  nvDoc.getElementById('askAiIcon')?.hasAttribute('data-pwc-hidden') ||
+  nvDoc.querySelector('#batch-page .setting-icon')?.hasAttribute('data-pwc-hidden')
+) {
+  console.error('FAIL: Non-video page elements outside the player were hidden while modal was open!');
+  process.exit(1);
+}
+
+// Remove the video player (closing the modal) and verify instant cleanup
+modal.remove();
+await new Promise((resolve) => setTimeout(resolve, 260));
+
+const remainingClasses = [
+  'pwc-hide-timeline',
+  'pwc-hide-setting',
+  'pwc-hide-ask-ai',
+  'pwc-hide-chat',
+  'pwc-allow-hidden-shortcuts',
+  'pwc-block-recorded-polls',
+].filter((c) => nvDoc.documentElement.classList.contains(c));
+
+if (remainingClasses.length > 0 || nvDoc.getElementById('pwc-controls-tray')) {
+  console.error('FAIL: Video classes or tray were not cleaned up after leaving video player!', {
+    remainingClasses,
+    hasTray: !!nvDoc.getElementById('pwc-controls-tray'),
+  });
+  process.exit(1);
+}
+
+console.log('PASS: Non-video page isolation, promo skip retention, and exit cleanup passed.');
+nvDom.window.close();
+
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

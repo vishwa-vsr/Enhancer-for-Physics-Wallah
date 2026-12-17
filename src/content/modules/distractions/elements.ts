@@ -828,53 +828,55 @@ export function resolvePlayerToolbarSlots(): ToolbarSlotMap {
 
 export function findNotesButton(): Element | null {
   const slots = resolvePlayerToolbarSlots();
-  return (
-    slots.notes[0] ||
-    document.querySelector(
-      '[title*="note" i]:not([class*="pwc-"]), [aria-label*="note" i]:not([class*="pwc-"])',
-    )
+  if (slots.notes[0]) return slots.notes[0];
+  const scope = getOuterPlayerContainer();
+  if (!scope) return null;
+  return scope.querySelector(
+    '[title*="note" i]:not([class*="pwc-"]), [aria-label*="note" i]:not([class*="pwc-"])',
   );
 }
 
 export function findTimelineButton(): Element | null {
   const slots = resolvePlayerToolbarSlots();
-  return (
-    slots.notetimeline[0] ||
-    document.querySelector(
-      '[title*="timeline" i]:not([class*="pwc-"]), [aria-label*="timeline" i]:not([class*="pwc-"])',
-    )
+  if (slots.notetimeline[0]) return slots.notetimeline[0];
+  const scope = getOuterPlayerContainer();
+  if (!scope) return null;
+  return scope.querySelector(
+    '[title*="timeline" i]:not([class*="pwc-"]), [aria-label*="timeline" i]:not([class*="pwc-"])',
   );
 }
 
 export function findDoubtButton(): Element | null {
   const slots = resolvePlayerToolbarSlots();
-  return (
-    slots.doubt[0] ||
-    document.querySelector(
-      '[title*="doubt" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
-        '[aria-label*="doubt" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
-        '[title*="qna" i]:not([class*="pwc-"]):not([data-drawer-close])',
-    )
+  if (slots.doubt[0]) return slots.doubt[0];
+  const scope = getOuterPlayerContainer();
+  if (!scope) return null;
+  return scope.querySelector(
+    '[title*="doubt" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
+      '[aria-label*="doubt" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
+      '[title*="qna" i]:not([class*="pwc-"]):not([data-drawer-close])',
   );
 }
 
 export function findChatButton(): Element | null {
   const slots = resolvePlayerToolbarSlots();
-  return (
-    slots.chat[0] ||
-    document.querySelector(
-      '[title*="chat" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
-        '[aria-label*="chat" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
-        '[title*="comment" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
-        '[aria-label*="comment" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i])',
-    )
+  if (slots.chat[0]) return slots.chat[0];
+  const scope = getOuterPlayerContainer();
+  if (!scope) return null;
+  return scope.querySelector(
+    '[title*="chat" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
+      '[aria-label*="chat" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
+      '[title*="comment" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), ' +
+      '[aria-label*="comment" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i])',
   );
 }
 
 export function findAskAIButton(): Element | null {
   const slots = resolvePlayerToolbarSlots();
   if (slots.askai[0]) return slots.askai[0];
-  const btn = document.querySelector(
+  const scope = getOuterPlayerContainer();
+  if (!scope) return null;
+  const btn = scope.querySelector(
     '#askAiIcon, .ask-ai-button, [aria-label*="ask ai" i]:not([class*="pwc-"]):not([data-drawer-close]):not([aria-label^="close " i]), [title*="ask ai" i]:not([class*="pwc-"]):not([data-drawer-close])',
   );
   if (!btn) return null;

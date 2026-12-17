@@ -91,3 +91,30 @@ export function getActiveVideo(): HTMLVideoElement | null {
   cachedVideo = mainVideo;
   return mainVideo;
 }
+
+/** True when a real non-promo video or player container is currently mounted. */
+export function hasActiveVideoPlayer(): boolean {
+  if (getActiveVideo()) return true;
+  if (typeof document === 'undefined') return false;
+  return Boolean(
+    document.getElementById('video-player-container') ||
+      document.getElementById('interactive-layer-wrapper') ||
+      document.querySelector('.video-js'),
+  );
+}
+
+/** True when on a PW watch route or when a real video player is active on the page. */
+export function isVideoPageContext(): boolean {
+  if (hasActiveVideoPlayer()) return true;
+  if (typeof location !== 'undefined') {
+    const path = (location.pathname || '').toLowerCase();
+    const hash = (location.hash || '').toLowerCase();
+    if (path.includes('/watch') || hash.includes('/watch')) {
+      return true;
+    }
+  }
+  if (typeof document !== 'undefined' && document.getElementById('pw_auth-flow')) {
+    return true;
+  }
+  return false;
+}

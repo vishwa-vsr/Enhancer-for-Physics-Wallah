@@ -65,7 +65,7 @@ function unbindWakeListeners(): void {
   document.removeEventListener('keydown', onCaptureEscape, true);
 }
 
-function exitCollapsedState(): void {
+export function exitCollapsedState(): void {
   unbindWakeListeners();
   collapsedContainer = null;
   hasPointerAnchor = false;

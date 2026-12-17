@@ -1,6 +1,6 @@
 import { HideSettings } from '../../types';
 import { state } from '../../state';
-import { getActiveVideo } from '../video/detector';
+import { getActiveVideo, isVideoPageContext } from '../video/detector';
 import {
   findSettingsButton,
   setHidden,
@@ -14,8 +14,12 @@ import {
   findAskAIButton,
 } from './elements';
 
-function shouldHideDistraction(key: keyof HideSettings, currentSettings: HideSettings): boolean {
-  return state.extensionEnabled && currentSettings[key] === true;
+function shouldHideDistraction(
+  key: keyof HideSettings,
+  currentSettings: HideSettings,
+  onVideoPage = isVideoPageContext(),
+): boolean {
+  return state.extensionEnabled && onVideoPage && currentSettings[key] === true;
 }
 
 // Toggle mapping keys to documentElement class names
@@ -34,10 +38,11 @@ export const classMap: Record<keyof HideSettings, string> = {
 export function applySettingsHTML(settings?: HideSettings): void {
   const root = document.documentElement;
   const currentSettings = settings || state.hideSettings;
+  const onVideoPage = isVideoPageContext();
 
   (Object.keys(classMap) as (keyof HideSettings)[]).forEach((key) => {
     const className = classMap[key];
-    const shouldHide = shouldHideDistraction(key, currentSettings);
+    const shouldHide = shouldHideDistraction(key, currentSettings, onVideoPage);
     if (shouldHide) {
       root.classList.add(className);
     } else {
@@ -45,7 +50,7 @@ export function applySettingsHTML(settings?: HideSettings): void {
     }
   });
 
-  if (state.extensionEnabled && state.allowShortcutsWhenHidden) {
+  if (state.extensionEnabled && onVideoPage && state.allowShortcutsWhenHidden) {
     root.classList.add('pwc-allow-hidden-shortcuts');
   } else {
     root.classList.remove('pwc-allow-hidden-shortcuts');
@@ -55,9 +60,10 @@ export function applySettingsHTML(settings?: HideSettings): void {
 // Hide or restore distracting elements depending on settings using the unified toolbar slot map.
 export function applyDistractorsState(): void {
   const activeSettings: Record<string, boolean> = {};
+  const onVideoPage = isVideoPageContext();
   const hideKeys = Object.keys(classMap) as (keyof HideSettings)[];
   for (const key of hideKeys) {
-    activeSettings[key] = shouldHideDistraction(key, state.hideSettings);
+    activeSettings[key] = shouldHideDistraction(key, state.hideSettings, onVideoPage);
   }
 
   const video = getActiveVideo();

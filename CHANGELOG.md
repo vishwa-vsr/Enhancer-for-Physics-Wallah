@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Video-Only Shortcuts & Hiding**: Kept shortcuts, Hold Spacebar, and hiding rules only on video pages so they do not affect Home, Batches, Tests, or Notes (Promo Ad Skipper and Native PDF Viewer still work everywhere on PW).
+- **Cleanup on Leaving Videos**: Cleared hiding rules and player tools right away when you leave a lecture or close a test video solution.
+- **Hide Chat & Doubts Watcher**: Fixed a bug where hiding Live Chat or Doubts stopped the extension from noticing page changes.
+
 ## [1.1.2.0] - 2026-12-15
 
 ### Added

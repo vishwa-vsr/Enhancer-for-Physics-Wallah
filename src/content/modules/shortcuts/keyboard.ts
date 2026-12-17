@@ -2,7 +2,7 @@ import { state } from '../../state';
 import { stepSpeed, applyShortcutSpeed, isSpeedAdjustmentBlocked } from '../video/controller';
 import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elements';
 import { applyDistractorsState } from '../distractions/focus-css';
-import { getActiveVideo } from '../video/detector';
+import { getActiveVideo, hasActiveVideoPlayer } from '../video/detector';
 import { isReservedPlayerKey } from '../../../shared/shortcuts';
 import { showShortcutBanner } from '../ui/player-banner';
 import {
@@ -158,7 +158,7 @@ export function initKeyboardShortcuts(): void {
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled || e.isComposing) return;
+      if (!state.extensionEnabled || e.isComposing || !hasActiveVideoPlayer()) return;
 
       // Safety check: Ignore if typing in text fields
       if (isUserTyping(e.target)) return;

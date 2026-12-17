@@ -1,5 +1,5 @@
 import { state } from '../../state';
-import { getActiveVideo, getCachedVideo } from '../video/detector';
+import { getActiveVideo, getCachedVideo, hasActiveVideoPlayer } from '../video/detector';
 import {
   applyTemporarySpeed,
   togglePlayPause,
@@ -147,7 +147,7 @@ export function initSpaceHold(): void {
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled || e.isComposing) return;
+      if (!state.extensionEnabled || e.isComposing || !hasActiveVideoPlayer()) return;
       if (!matchesHoldKey(e)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Shift+<key> stays reserved for Shift-based shortcuts (e.g. Slide Viewer)

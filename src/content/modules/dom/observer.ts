@@ -1,5 +1,5 @@
 import { state } from '../../state';
-import { getActiveVideo, clearVideoCache } from '../video/detector';
+import { getActiveVideo, clearVideoCache, isVideoPageContext } from '../video/detector';
 import {
   getActiveVideoElement,
   setupVideoListeners,
@@ -8,10 +8,14 @@ import {
 import { resetDistractionCaches } from '../distractions/elements';
 import { handlePromoAds } from '../distractions/promo-skipper';
 import { handleRecordedPolls } from '../distractions/poll-blocker';
-import { applyDistractorsState } from '../distractions/focus-css';
+import { applyDistractorsState, applySettingsHTML, classMap } from '../distractions/focus-css';
 import { injectSpeedControl } from '../ui/speed-hud';
 import { injectSkipSilenceButton } from '../ui/silence-hud';
-import { injectInstantHideButton, isInstantHideButtonHealthy } from '../ui/focus-mode';
+import {
+  exitCollapsedState,
+  injectInstantHideButton,
+  isInstantHideButtonHealthy,
+} from '../ui/focus-mode';
 import { injectFinishTimeBadge } from '../ui/finish-time';
 import {
   THIN_PROGRESS_BAR_ID,
@@ -20,7 +24,15 @@ import {
   syncThinProgressBar,
 } from '../ui/thin-progress-bar';
 import { syncAutoHideBossClass } from '../ui/autohide';
-import { syncTimelineSlideActions, removeAllSlideActions } from '../ui/slide-viewer';
+import {
+  syncTimelineSlideActions,
+  removeAllSlideActions,
+  cancelPendingSlideLoad,
+  closeSlideViewer,
+} from '../ui/slide-viewer';
+import { hideVolumeHudImmediately } from '../ui/volume-hud';
+import { ssDestroy } from '../audio/skip-silence';
+import { cancelPointerHold, cancelSpaceHold } from '../shortcuts/space-hold';
 import {
   CONTROLS_TRAY_ID,
   areTrayControlsOrdered,
@@ -34,9 +46,51 @@ import { redirectIfPwNotesPage } from '../pdf/native-pdf-viewer';
 import { isUserTyping } from '../shortcuts/keyboard';
 
 let isModifyingDOM = false;
+let hasActiveVideoSession = false;
 let monitorTimeout: ReturnType<typeof setTimeout> | null = null;
 let monitorIntervalId: ReturnType<typeof setInterval> | null = null;
 let observer: MutationObserver | null = null;
+
+function hasLeakedRootClasses(): boolean {
+  if (typeof document === 'undefined' || !document.documentElement) return false;
+  const cls = document.documentElement.classList;
+  if (
+    cls.contains('pwc-allow-hidden-shortcuts') ||
+    cls.contains('pwc-block-recorded-polls') ||
+    cls.contains('pwc-collapsed-state')
+  ) {
+    return true;
+  }
+  return Object.values(classMap).some((name) => cls.contains(name));
+}
+
+function cleanupLeftVideoPage(): void {
+  const wasActive = hasActiveVideoSession;
+  if (wasActive) {
+    hasActiveVideoSession = false;
+    cancelPointerHold();
+    cancelSpaceHold();
+    ssDestroy();
+    cancelPendingSlideLoad();
+    closeSlideViewer({ closeSidebar: true });
+    hideVolumeHudImmediately();
+    exitCollapsedState();
+    clearControlsTray();
+    removeAllSlideActions();
+    removeThinProgressBar();
+    syncAutoHideBossClass();
+    setActiveVideoElement(null);
+    clearVideoCache();
+    resetDistractionCaches();
+  }
+
+  if (!isVideoPageContext() && (wasActive || hasLeakedRootClasses())) {
+    applySettingsHTML();
+    applyDistractorsState();
+    handleRecordedPolls();
+    document.documentElement?.classList.remove('pwc-collapsed-state');
+  }
+}
 
 // Helper to check if all necessary extension controls are already placed, grouped, and ordered in #pwc-controls-tray
 export function areControlsHealthy(): boolean {
@@ -98,6 +152,7 @@ export function throttledMonitor(): void {
     stopDomObserver();
     return;
   }
+  checkUrlChange();
   handlePromoAds();
   handleRecordedPolls();
   if (monitorTimeout) return;
@@ -107,6 +162,7 @@ export function throttledMonitor(): void {
       stopDomObserver();
       return;
     }
+    checkUrlChange();
     handlePromoAds();
     handleRecordedPolls();
     monitor();
@@ -115,12 +171,7 @@ export function throttledMonitor(): void {
 }
 
 export function isLecturePage(): boolean {
-  return (
-    (typeof location !== 'undefined' && location.href.includes('/watch')) ||
-    !!document.getElementById('video-player-container') ||
-    !!document.getElementById('pw_auth-flow') ||
-    !!document.querySelector('video')
-  );
+  return isVideoPageContext();
 }
 
 let lastUrl = typeof location !== 'undefined' ? location.href : '';
@@ -138,6 +189,12 @@ export function onLectureChanged(): void {
   clearVideoCache();
   setActiveVideoElement(null);
   resetDistractionCaches();
+  if (!isVideoPageContext()) {
+    cleanupLeftVideoPage();
+  } else {
+    applySettingsHTML();
+    handleRecordedPolls();
+  }
   throttledMonitor();
   manageMonitorInterval();
 }
@@ -183,6 +240,10 @@ export function initWakeupTriggers(): void {
   const onInteractionOrPlay = (e?: Event) => {
     if (!state.extensionEnabled) return;
     checkUrlChange();
+    handlePromoAds();
+    if (!isVideoPageContext() && !hasActiveVideoSession) {
+      return;
+    }
     if (state.enableSlideViewer && e) {
       const target = e.target instanceof Element ? e.target : null;
       if (
@@ -226,6 +287,7 @@ export function monitor(): void {
   if (isModifyingDOM) return;
 
   if (!state.extensionEnabled) {
+    hasActiveVideoSession = false;
     isModifyingDOM = true;
     try {
       clearControlsTray();
@@ -244,6 +306,7 @@ export function monitor(): void {
   const hasToolbar = !video && Boolean(findControlsToolbar());
 
   if (video || hasToolbar) {
+    hasActiveVideoSession = true;
     if (video && video !== getActiveVideoElement()) {
       setupVideoListeners(video);
     }
@@ -251,6 +314,7 @@ export function monitor(): void {
     if (areControlsHealthy()) {
       isModifyingDOM = true;
       try {
+        applySettingsHTML();
         applyDistractorsState();
         syncAutoHideBossClass();
         syncThinProgressBar();
@@ -275,6 +339,7 @@ export function monitor(): void {
       } else {
         removeControlsTrayIfEmpty();
       }
+      applySettingsHTML();
       applyDistractorsState();
       syncAutoHideBossClass();
       syncThinProgressBar();
@@ -282,6 +347,13 @@ export function monitor(): void {
       isModifyingDOM = false;
     }
     ensureAudioPipelineIfNeeded(video);
+  } else if (hasActiveVideoSession || (!isVideoPageContext() && hasLeakedRootClasses())) {
+    isModifyingDOM = true;
+    try {
+      cleanupLeftVideoPage();
+    } finally {
+      isModifyingDOM = false;
+    }
   }
 }
 
@@ -359,19 +431,25 @@ export function startDomObserver(): void {
       }
 
       // Skip mutations strictly inside chat, doubt, comment, emote, or live interactive containers
-      if (
-        target &&
-        typeof target.closest === 'function' &&
-        (target.closest('[class*="chat" i]') ||
-          target.closest('[id*="chat" i]') ||
-          target.closest('[class*="doubt" i]') ||
-          target.closest('[class*="comment" i]') ||
-          (!state.blockRecordedPolls && target.closest('[class*="poll" i]')) ||
-          target.closest('[class*="emote" i]') ||
-          target.closest('[id*="emote" i]') ||
-          target.closest('#player-animation'))
-      ) {
-        continue;
+      if (target && typeof target.closest === 'function') {
+        const closestContainer = (selector: string): Element | null => {
+          const match = target.closest(selector);
+          return match && match !== document.documentElement && match !== document.body
+            ? match
+            : null;
+        };
+        if (
+          closestContainer('[class*="chat" i]') ||
+          closestContainer('[id*="chat" i]') ||
+          closestContainer('[class*="doubt" i]') ||
+          closestContainer('[class*="comment" i]') ||
+          (!state.blockRecordedPolls && closestContainer('[class*="poll" i]')) ||
+          closestContainer('[class*="emote" i]') ||
+          closestContainer('[id*="emote" i]') ||
+          closestContainer('#player-animation')
+        ) {
+          continue;
+        }
       }
 
       hasRelevantMutation = true;

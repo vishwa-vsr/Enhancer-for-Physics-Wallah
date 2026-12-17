@@ -1,5 +1,5 @@
 import { state } from '../../state';
-import { getActiveVideo } from '../video/detector';
+import { getActiveVideo, isVideoPageContext } from '../video/detector';
 import { isLiveVideo } from '../ui/finish-time';
 import { isUserTyping } from '../shortcuts/keyboard';
 import { dispatchToBridge, PWC_REQUEST_BRIDGE_STATE_EVENT } from '../bridge-messenger';
@@ -80,7 +80,11 @@ export function syncPollSuppressionClass(): void {
   const isLive = video ? isLiveVideo(video) : false;
 
   const shouldSuppress =
-    state.extensionEnabled && state.blockRecordedPolls && !userOpenedPoll && !isLive;
+    state.extensionEnabled &&
+    state.blockRecordedPolls &&
+    isVideoPageContext() &&
+    !userOpenedPoll &&
+    !isLive;
 
   if (
     lastSyncedPollSuppression === shouldSuppress &&
@@ -171,7 +175,7 @@ export function clearPollSuppressionNow(): void {
 function syncPollObserverState(): void {
   if (typeof MutationObserver === 'undefined') return;
 
-  if (!state.extensionEnabled || !state.blockRecordedPolls) {
+  if (!state.extensionEnabled || !state.blockRecordedPolls || !isVideoPageContext()) {
     if (pollObserver) {
       pollObserver.disconnect();
       pollObserver = null;
@@ -390,7 +394,7 @@ export function handleRecordedPolls(): void {
     lastTimeupdateScan = Date.now();
     // If extension or blocker feature is disabled, ensure clean state and exit
     syncPollObserverState();
-    if (!state.extensionEnabled || !state.blockRecordedPolls) {
+    if (!state.extensionEnabled || !state.blockRecordedPolls || !isVideoPageContext()) {
       if (userOpenedPoll) userOpenedPoll = false;
       clearPollSuppressionNow();
       syncPollSuppressionClass();
