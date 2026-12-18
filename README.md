@@ -13,7 +13,7 @@
   </p>
 
   <p align="center">
-    <img src="assets/promo-posters/Comp%202.png" alt="Enhancer for Physics Wallah On-Player Controls" width="100%" />
+    <img src="assets/Comp%202.png" alt="Enhancer for Physics Wallah On-Player Controls" width="100%" />
   </p>
 
   [Website](https://enhancerforpw.vercel.app/) | [Install](#installation) | [Features](#features) | [Shortcuts](#keyboard-shortcuts) | [FAQ](#frequently-asked-questions) | [Privacy](#privacy) | [Contributing](CONTRIBUTING.md)
@@ -38,7 +38,7 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 ## Features
 
 <p align="center">
-  <img src="assets/promo-posters/Comp%203.png" alt="Enhancer for Physics Wallah Popup Controls" width="100%" />
+  <img src="assets/Comp%203.png" alt="Enhancer for Physics Wallah Popup Controls" width="100%" />
 </p>
 
 ### Video playback and speed
@@ -73,7 +73,7 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 ### Study planner
 
 <p align="center">
-  <img src="assets/promo-posters/Comp%204.png" alt="Enhancer for Physics Wallah Study Planner Dashboard" width="100%" />
+  <img src="assets/Comp%204.png" alt="Enhancer for Physics Wallah Study Planner Dashboard" width="100%" />
 </p>
 
 - Organize lectures, revision, and DPPs by subjects and chapters in a List or Board view.

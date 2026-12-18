@@ -4,15 +4,14 @@ node_modules/
 /backup/
 /docs/
 /pages/
-assets/promo-posters/*
-!assets/promo-posters/Comp 2.png
-!assets/promo-posters/Comp 3.png
-!assets/promo-posters/Comp 4.png
 assets/skip silence/
 assets/ae assets/
 assets/440-280.png
 assets/ChatGPT Image*
 assets/Comp*
+!assets/Comp 2.png
+!assets/Comp 3.png
+!assets/Comp 4.png
 assets/girl*
 assets/imgi_*
 assets/pw.live-*
