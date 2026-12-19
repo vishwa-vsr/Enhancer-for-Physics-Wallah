@@ -4,7 +4,7 @@ import { extensionEnabled, isLoading as isSettingsLoading } from '@shared/settin
 import { SpeedTab } from '@shared/features/settings/SpeedTab';
 import { FocusTab } from '@shared/features/settings/FocusTab';
 import { SilenceTab } from '@shared/features/settings/SilenceTab';
-import { FocusIcon, MediaIcon, PlaybackIcon } from '@shared/features/settings/tabs';
+import { FocusIcon, MediaIcon, PlayerIcon } from '@shared/features/settings/tabs';
 import { activeEnhancerTab, EnhancerTabId } from '../store';
 import styles from './EnhancerView.module.css';
 
@@ -13,7 +13,7 @@ const ENHANCER_TABS: Array<{
   label: string;
   icon: () => preact.JSX.Element;
 }> = [
-  { id: 'playback', label: 'Playback', icon: PlaybackIcon },
+  { id: 'player', label: 'Player', icon: PlayerIcon },
   { id: 'focus', label: 'Focus', icon: FocusIcon },
   { id: 'media', label: 'Media', icon: MediaIcon },
 ];
@@ -82,7 +82,7 @@ export const EnhancerView = () => {
             !extensionEnabled.value ? styles.featureTabPaused : ''
           }`}
         >
-          {currentTab === 'playback' && <SpeedTab layout="dashboard" />}
+          {currentTab === 'player' && <SpeedTab layout="dashboard" />}
           {currentTab === 'focus' && <FocusTab layout="dashboard" />}
           {currentTab === 'media' && <SilenceTab layout="dashboard" />}
         </div>

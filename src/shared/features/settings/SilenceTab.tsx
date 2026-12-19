@@ -13,7 +13,7 @@ import {
   sanitizeVolumeBoosterLevel,
 } from '@shared/audio';
 import type { PopupSettings, VideoQuality } from '@shared/types';
-import { clamp, formatTimeSaved } from '@shared/utils';
+import { formatTimeSaved } from '@shared/utils';
 import {
   skipSilenceEnabled,
   skipSilenceSilenceSpeed,
@@ -241,25 +241,27 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
                 </span>
               </div>
               <div class={styles.ssSensitivityRow}>
-                <span class={styles.ssRangeLabel}>Strict</span>
-                <input
-                  type="range"
-                  class={styles.ssThresholdSlider}
-                  min="-60"
-                  max="-20"
-                  step="1"
-                  value={skipSilenceThreshold.value}
-                  style={{
-                    '--percent': `${clamp(((skipSilenceThreshold.value - -60) / 40) * 100, 0, 100)}%`,
-                  }}
-                  onInput={(e) => {
-                    const val = Number((e.target as HTMLInputElement).value);
-                    skipSilenceThreshold.value = val;
-                    saveSetting('skipSilenceThreshold', val);
-                  }}
-                  aria-label="Silence Threshold Slider"
-                />
-                <span class={styles.ssRangeLabel}>Aggressive</span>
+                <div class={shared.sliderTrackContainer}>
+                  <div class={shared.sliderTrackBar} />
+                  <input
+                    type="range"
+                    class={shared.rangeSlider}
+                    min="-60"
+                    max="-20"
+                    step="1"
+                    value={skipSilenceThreshold.value}
+                    onInput={(e) => {
+                      const val = Number((e.target as HTMLInputElement).value);
+                      skipSilenceThreshold.value = val;
+                      saveSetting('skipSilenceThreshold', val);
+                    }}
+                    aria-label="Silence Threshold Slider"
+                  />
+                </div>
+                <div class={styles.ssRangeLabelsRow}>
+                  <span class={styles.ssRangeLabel}>Strict</span>
+                  <span class={styles.ssRangeLabel}>Aggressive</span>
+                </div>
               </div>
             </div>
           </CollapsibleSubOption>

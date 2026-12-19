@@ -698,13 +698,20 @@ try {
     process.exit(1);
   }
 
-  // Show Speed Widget was merged into Video Speed; Always Expand & Scroll to Adjust sit directly in the card
+  // Show Speed Widget was merged into Video Speed; Always Expand, Scroll to Adjust, Volume Scroll & Smart Lecture Tools sit in Player
+  const speedText = mount.textContent || '';
   if (
     mount.querySelector('input[aria-label="Toggle Show Speed Widget"]') ||
     !mount.querySelector('input[aria-label="Toggle Always Expand Speed Bar"]') ||
-    !mount.querySelector('input[aria-label="Toggle Scroll to Adjust Speed"]')
+    !mount.querySelector('input[aria-label="Toggle Scroll to Adjust Speed"]') ||
+    !mount.querySelector('[aria-label="Smart Lecture Tools"]') ||
+    !speedText.includes('Scroll to Adjust Volume') ||
+    !speedText.includes('Auto-pause on Tab Switch') ||
+    speedText.includes('Volume Scroll')
   ) {
-    console.error('FAIL: Show Speed Widget should be removed and Always Expand / Scroll rows should be visible!');
+    console.error('FAIL: Player tab card layout mismatch (expected Smart Lecture Tools, Volume Scroll merged into Extra Controls, and Auto-pause)!', {
+      speedText,
+    });
     process.exit(1);
   }
 
@@ -958,6 +965,13 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 20));
   if ((mount.textContent || '').includes('High boost levels may sound harsh')) {
     console.error('FAIL: SilenceTab high-boost warning should hide at 300!');
+    process.exit(1);
+  }
+
+  // Silence Threshold slider renders cleanly with Strict / Aggressive labels
+  const thresholdSlider = mount.querySelector('input[aria-label="Silence Threshold Slider"]');
+  if (!thresholdSlider || !statusText.includes('Strict') || !statusText.includes('Aggressive')) {
+    console.error('FAIL: SilenceTab Silence Threshold slider or Strict/Aggressive labels missing!');
     process.exit(1);
   }
 } finally {
@@ -2324,6 +2338,7 @@ const dashAppBuild = await esbuild.build({
     contents: `
       import { h, render } from 'preact';
       import { App } from './src/dashboard/App';
+      import { POPUP_FEATURE_TABS } from './src/shared/features/settings/tabs';
       import {
         activeView,
         activeEnhancerTab,
@@ -2331,7 +2346,17 @@ const dashAppBuild = await esbuild.build({
         subjects,
         chapters,
       } from './src/dashboard/store';
-      export { h, render, App, activeView, activeEnhancerTab, isSidebarCollapsed, subjects, chapters };
+      export {
+        h,
+        render,
+        App,
+        POPUP_FEATURE_TABS,
+        activeView,
+        activeEnhancerTab,
+        isSidebarCollapsed,
+        subjects,
+        chapters,
+      };
     `,
     resolveDir: rootDir,
     loader: 'tsx',
@@ -2389,16 +2414,31 @@ globalThis.chrome = {
 try {
   const dAppMod = { exports: {} };
   new Function('exports', 'module', dashAppBuild.outputFiles[0].text)(dAppMod.exports, dAppMod);
-  const { h, render, App, activeView, activeEnhancerTab, isSidebarCollapsed, subjects, chapters } =
-    dAppMod.exports;
+  const {
+    h,
+    render,
+    App,
+    POPUP_FEATURE_TABS,
+    activeView,
+    activeEnhancerTab,
+    isSidebarCollapsed,
+    subjects,
+    chapters,
+  } = dAppMod.exports;
+
+  const popupTabLabels = POPUP_FEATURE_TABS.map((t) => t.label).join(',');
+  if (popupTabLabels !== 'Player,Focus,Media') {
+    console.error('FAIL: Expected popup feature tabs to be Player,Focus,Media!', { popupTabLabels });
+    process.exit(1);
+  }
 
   const mount = daDoc.getElementById('app');
   render(h(App, null), mount);
   await new Promise((resolve) => setTimeout(resolve, 60));
 
   // 1. Default view is Tasks, and Enhancer sits above Tasks in the sidebar
-  if (activeView.value.type !== 'today' || activeEnhancerTab.value !== 'playback') {
-    console.error('FAIL: Expected Dashboard to open on Tasks with Enhancer defaulting to Playback!', {
+  if (activeView.value.type !== 'today' || activeEnhancerTab.value !== 'player') {
+    console.error('FAIL: Expected Dashboard to open on Tasks with Enhancer defaulting to Player!', {
       view: activeView.value,
       tab: activeEnhancerTab.value,
     });
@@ -2412,14 +2452,14 @@ try {
     process.exit(1);
   }
 
-  // 2. Click Enhancer -> opens Playback/Focus/Media + master switch, hides Add Task
+  // 2. Click Enhancer -> opens Player/Focus/Media + master switch, hides Add Task
   mount.querySelectorAll('aside button')[0].click();
   await new Promise((resolve) => setTimeout(resolve, 50));
   const enhancerTabs = [...mount.querySelectorAll('[role="tab"]')].map((t) =>
     (t.textContent || '').trim(),
   );
   if (
-    enhancerTabs.join(',') !== 'Playback,Focus,Media' ||
+    enhancerTabs.join(',') !== 'Player,Focus,Media' ||
     !mount.querySelector('[aria-label="Toggle Enhancer for PW"]') ||
     mount.textContent.includes('Add Task')
   ) {
@@ -2429,9 +2469,13 @@ try {
     process.exit(1);
   }
 
-  // 3. Switch to Focus, navigate away to Tasks, return to Enhancer -> Focus stays active
+  // 3. Switch to Focus (Smart Lecture Tools should no longer live there), navigate away to Tasks, return to Enhancer -> Focus stays active
   mount.querySelectorAll('[role="tab"]')[1].click();
   await new Promise((resolve) => setTimeout(resolve, 30));
+  if (mount.querySelector('[aria-label="Smart Lecture Tools"]')) {
+    console.error('FAIL: Smart Lecture Tools should have moved out of Focus tab!');
+    process.exit(1);
+  }
   mount.querySelectorAll('aside button')[1].click();
   await new Promise((resolve) => setTimeout(resolve, 30));
   mount.querySelectorAll('aside button')[0].click();

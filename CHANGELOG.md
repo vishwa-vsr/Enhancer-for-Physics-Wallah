@@ -8,8 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
-- **Enhancer Sidebar Tab**: Moved **Playback**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar.
+- **Enhancer Sidebar Tab**: Moved **Player**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar.
 - **Simpler Settings**: Removed the tabs from **Settings** so it opens as one clean page again.
+- **Player Tab**: Renamed **Playback** to **Player** with a play icon, and moved **Smart Lecture Tools** and **Auto-pause on Tab Switch** into it.
+- **Extra Controls & Video Speed**: Merged **Volume Scroll** into **Extra Controls**, and made **Video Speed** match the white text on other cards.
+- **Silence Threshold Slider**: Switched **Silence Threshold** to the plain gray slider with a purple dot and placed **Strict** and **Aggressive** below it.
 
 ### Fixed
 

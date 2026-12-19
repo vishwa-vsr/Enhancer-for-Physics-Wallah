@@ -1,4 +1,4 @@
-export const PlaybackIcon = () => (
+export const PlayerIcon = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -9,8 +9,7 @@ export const PlaybackIcon = () => (
     width="16"
     height="16"
   >
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
+    <polygon points="6 3 20 12 6 21 6 3" />
   </svg>
 );
 
@@ -53,7 +52,7 @@ export const MediaIcon = () => (
 );
 
 export const POPUP_FEATURE_TABS = [
-  { id: 'speed-tab', label: 'Playback', icon: <PlaybackIcon /> },
+  { id: 'speed-tab', label: 'Player', icon: <PlayerIcon /> },
   { id: 'focus-tab', label: 'Focus', icon: <FocusIcon /> },
   { id: 'silence-tab', label: 'Media', icon: <MediaIcon /> },
 ];

@@ -115,6 +115,102 @@
   box-shadow: none;
 }
 
+.rowControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.focusShortcutInput {
+  width: 52px;
+  height: 28px;
+  flex-shrink: 0;
+  transition:
+    width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow var(--transition-fast, 0.15s ease),
+    background-color var(--transition-fast, 0.15s ease);
+}
+
+.focusShortcutInput:focus:not(:disabled) {
+  width: 82px;
+}
+
+/* Shared Range Slider (used by Speed Widget and Silence Threshold) */
+.sliderTrackContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 20px;
+}
+
+.sliderTrackBar {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 6px;
+  background: var(--slider-track-bg);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rangeSlider {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+.rangeSlider::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+.rangeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: var(--radius-full);
+  background: var(--accent-primary);
+  border: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.rangeSlider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.rangeSlider::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+.rangeSlider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--accent-primary);
+  border: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
 .hotkeyNotice {
   background: var(--card-sub-bg, var(--bg-control));
   color: var(--warning-text);

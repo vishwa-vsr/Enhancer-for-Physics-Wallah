@@ -3,9 +3,13 @@ import { Toggle } from '@shared/components/Toggle';
 import { FeatureRow } from '@shared/components/FeatureRow';
 import { Stepper } from '@shared/components/Stepper';
 import { ShortcutInput } from '@shared/components/ShortcutInput';
+import { SelectDropdown } from '@shared/components/SelectDropdown';
+import { ColorPicker } from '@shared/components/ColorPicker';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
 import { ResetIcon } from '@shared/components/ResetIcon';
+import { THIN_BAR_COLOR_PRESETS, THIN_BAR_MAX_HEIGHT, THIN_BAR_MIN_HEIGHT } from '@shared/colors';
 import { saveSetting } from '@shared/storage';
+import type { FinishTimeFormat } from '@shared/types';
 import { clamp, sanitizeSnapPoints } from '@shared/utils';
 import {
   videoSpeedEnabled,
@@ -28,10 +32,29 @@ import {
   keySlowDown,
   keyReset,
   autoPauseOnHide,
+  autoSkipPromoAds,
+  blockRecordedPolls,
+  enableSlideViewer,
+  keySlideViewer,
+  nativePdfViewer,
+  lectureTimeEnabled,
+  showFinishTime,
+  finishTimeFormat,
+  showLiveCatchUp,
+  thinProgressBar,
+  thinProgressBarAlwaysVisible,
+  thinProgressBarHeight,
+  thinProgressBarColor,
   findConflictingShortcut,
 } from '@shared/settingsStore';
+import { BoolFeatureRow } from './BoolFeatureRow';
 import shared from './settingsShared.module.css';
 import styles from './SpeedTab.module.css';
+
+const FINISH_TIME_FORMAT_OPTIONS = [
+  { value: 'clock', label: 'Simple' },
+  { value: 'full', label: 'Detailed' },
+];
 
 export interface SettingsTabProps {
   layout?: 'popup' | 'dashboard';
@@ -344,8 +367,8 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
         <CollapsibleSubOption isOpen={isVideoSpeedOn} className={styles.hudBodyCollapsible}>
           <div class={styles.hudBodyInner}>
             <div class={styles.sliderWrapper}>
-              <div class={styles.sliderTrackContainer}>
-                <div class={styles.sliderTrackBar} />
+              <div class={shared.sliderTrackContainer}>
+                <div class={shared.sliderTrackBar} />
                 <div class={styles.snapDotsLayer} aria-hidden="true">
                   {pts.map((pt, i) => {
                     const isActiveSnap = Math.abs(speed - pt) < 0.06;
@@ -377,7 +400,7 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
                   onBlur={() => {
                     isDraggingRef.current = false;
                   }}
-                  class={styles.speedSlider}
+                  class={shared.rangeSlider}
                   aria-label="Playback Speed Slider"
                 />
               </div>
@@ -627,35 +650,12 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           </CollapsibleSubOption>
         </div>
 
-        <FeatureRow label="Auto-pause on Tab Switch">
-          <Toggle
-            checked={autoPauseOnHide.value}
-            onChange={(v) => {
-              autoPauseOnHide.value = v;
-              saveSetting('autoPauseOnHide', v);
-            }}
-            ariaLabel="Toggle Auto-pause on Tab Switch"
-          />
-        </FeatureRow>
-      </div>
-    </section>
-  );
-
-  const volumeScrollSection = (
-    <section class={shared.sectionGroup}>
-      <h2 class={shared.sectionTitle}>Volume Scroll</h2>
-      <div class={shared.settingsGroupCard}>
         <div class={shared.settingRowGroup}>
-          <FeatureRow label="Scroll to Adjust Volume">
-            <Toggle
-              checked={volumeScrollEnabled.value}
-              onChange={(v) => {
-                volumeScrollEnabled.value = v;
-                saveSetting('volumeScrollEnabled', v);
-              }}
-              ariaLabel="Toggle Scroll to Adjust Volume"
-            />
-          </FeatureRow>
+          <BoolFeatureRow
+            label="Scroll to Adjust Volume"
+            sig={volumeScrollEnabled}
+            settingKey="volumeScrollEnabled"
+          />
           <CollapsibleSubOption isOpen={volumeScrollEnabled.value}>
             <div class={shared.featureConfigRow}>
               <span class={shared.configLabel}>Mouse Sensy</span>
@@ -733,14 +733,141 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
     </section>
   );
 
+  const smartLectureToolsSection = (
+    <section class={shared.sectionGroup} aria-label="Smart Lecture Tools">
+      <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
+      <div class={shared.settingsGroupCard}>
+        <BoolFeatureRow
+          label="Auto-Skip Promo Ads"
+          sig={autoSkipPromoAds}
+          settingKey="autoSkipPromoAds"
+        />
+        <BoolFeatureRow
+          label="Block Recorded Poll Popups"
+          sig={blockRecordedPolls}
+          settingKey="blockRecordedPolls"
+        />
+        <BoolFeatureRow
+          label="Timeline Slide Viewer (Fullscreen)"
+          sig={enableSlideViewer}
+          settingKey="enableSlideViewer"
+        />
+        <CollapsibleSubOption isOpen={enableSlideViewer.value}>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Current Slide in Fullscreen</span>
+            <div class={shared.rowControls}>
+              <span class={styles.modifierBadge}>Shift +</span>
+              <ShortcutInput
+                className={shared.focusShortcutInput}
+                value={keySlideViewer.value}
+                onChange={(key) => {
+                  keySlideViewer.value = key;
+                  saveSetting('keySlideViewer', key);
+                }}
+                title="Shortcut to open current slide in fullscreen (default: T)"
+                ariaLabel="Current Slide in Fullscreen Shortcut Key"
+              />
+            </div>
+          </div>
+        </CollapsibleSubOption>
+        <BoolFeatureRow
+          label="Native Browser PDF Viewer"
+          sublabel="Bypass PW PDF viewer & open notes directly in browser"
+          sig={nativePdfViewer}
+          settingKey="nativePdfViewer"
+        />
+        <FeatureRow label="Lecture Finish Time">
+          <div class={styles.finishTimeControls}>
+            <SelectDropdown
+              size="sm"
+              options={FINISH_TIME_FORMAT_OPTIONS}
+              value={finishTimeFormat.value === 'full' ? 'full' : 'clock'}
+              onChange={(val) => {
+                const format = val as FinishTimeFormat;
+                finishTimeFormat.value = format;
+                saveSetting('finishTimeFormat', format);
+              }}
+              ariaLabel="Lecture Finish Time Format"
+            />
+            <Toggle
+              checked={lectureTimeEnabled.value}
+              onChange={(v) => {
+                lectureTimeEnabled.value = v;
+                saveSetting('lectureTimeEnabled', v);
+                showFinishTime.value = v;
+                saveSetting('showFinishTime', v);
+                showLiveCatchUp.value = v;
+                saveSetting('showLiveCatchUp', v);
+              }}
+              ariaLabel="Toggle Lecture Finish Time"
+            />
+          </div>
+        </FeatureRow>
+        <BoolFeatureRow
+          label="Thin Progress Bar"
+          sublabel="Show a slim progress strip along the bottom of the video"
+          sig={thinProgressBar}
+          settingKey="thinProgressBar"
+        />
+        <CollapsibleSubOption isOpen={thinProgressBar.value}>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Always Keep Visible</span>
+            <Toggle
+              checked={thinProgressBarAlwaysVisible.value}
+              onChange={(v) => {
+                thinProgressBarAlwaysVisible.value = v;
+                saveSetting('thinProgressBarAlwaysVisible', v);
+              }}
+              ariaLabel="Toggle Always Keep Thin Progress Bar Visible"
+            />
+          </div>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Bar Height</span>
+            <Stepper
+              className={shared.stepperCard}
+              value={thinProgressBarHeight.value}
+              min={THIN_BAR_MIN_HEIGHT}
+              max={THIN_BAR_MAX_HEIGHT}
+              step={1}
+              unit="px"
+              onChange={(v) => {
+                const rounded = Math.round(v);
+                thinProgressBarHeight.value = rounded;
+                saveSetting('thinProgressBarHeight', rounded);
+              }}
+            />
+          </div>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Played Color</span>
+            <ColorPicker
+              size="sm"
+              align="right"
+              value={thinProgressBarColor.value}
+              presets={THIN_BAR_COLOR_PRESETS}
+              onChange={(hex) => {
+                thinProgressBarColor.value = hex;
+                saveSetting('thinProgressBarColor', hex);
+              }}
+            />
+          </div>
+        </CollapsibleSubOption>
+        <BoolFeatureRow
+          label="Auto-pause on Tab Switch"
+          sig={autoPauseOnHide}
+          settingKey="autoPauseOnHide"
+        />
+      </div>
+    </section>
+  );
+
   if (layout === 'dashboard') {
     return (
       <div class={shared.dashboardColumnsGrid}>
-        <div class={shared.dashboardColumn}>{speedWidgetSection}</div>
         <div class={shared.dashboardColumn}>
+          {speedWidgetSection}
           {extraControlsSection}
-          {volumeScrollSection}
         </div>
+        <div class={shared.dashboardColumn}>{smartLectureToolsSection}</div>
       </div>
     );
   }
@@ -749,7 +876,7 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
     <div class={shared.tabStack}>
       {speedWidgetSection}
       {extraControlsSection}
-      {volumeScrollSection}
+      {smartLectureToolsSection}
     </div>
   );
 }

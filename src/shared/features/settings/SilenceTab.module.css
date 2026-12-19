@@ -1,11 +1,18 @@
 .ssSensitivityRow {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 10px 14px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 14px 10px 14px;
   background: var(--card-sub-bg, var(--bg-control));
   width: 100%;
   box-sizing: border-box;
+}
+
+.ssRangeLabelsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 5px;
 }
 
 .ssRangeLabel {
@@ -13,6 +20,7 @@
   color: var(--text-muted);
   font-weight: 500;
   white-space: nowrap;
+  user-select: none;
 }
 
 .ssSensitivityValue {
@@ -22,50 +30,6 @@
   color: var(--accent-primary);
   min-width: 60px;
   text-align: right;
-}
-
-.ssThresholdSlider {
-  -webkit-appearance: none;
-  appearance: none;
-  flex: 1;
-  height: 4px;
-  background: linear-gradient(
-    to right,
-    var(--accent-primary) 0%,
-    var(--accent-primary) var(--percent, 100%),
-    var(--slider-track-bg) var(--percent, 100%),
-    var(--slider-track-bg) 100%
-  );
-  border-radius: 2px;
-  outline: none;
-  cursor: pointer;
-  margin: 0;
-}
-
-.ssThresholdSlider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--slider-thumb-bg);
-  border: 2.5px solid var(--accent-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  transition: transform var(--transition-fast);
-}
-
-.ssThresholdSlider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-}
-
-.ssThresholdSlider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--slider-thumb-bg);
-  border: 2.5px solid var(--accent-primary);
-  cursor: pointer;
 }
 
 .ssTimeSavedCard {

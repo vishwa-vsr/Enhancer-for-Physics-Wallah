@@ -38,15 +38,14 @@
 }
 
 .hudTitle {
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  line-height: 1.35;
 }
 
 .hudControlsGroup {
@@ -99,27 +98,6 @@
   padding: 0 2px;
 }
 
-.sliderTrackContainer {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 20px;
-}
-
-.sliderTrackBar {
-  position: absolute;
-  left: 5px;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 6px;
-  background: var(--slider-track-bg);
-  border-radius: var(--radius-full);
-  pointer-events: none;
-  z-index: 1;
-}
-
 .snapDotsLayer {
   position: absolute;
   left: 8px;
@@ -150,60 +128,6 @@
   background: var(--accent-primary);
   opacity: 1;
   transform: translate(-50%, -50%) scale(1.25);
-}
-
-.speedSlider {
-  -webkit-appearance: none;
-  appearance: none;
-  position: relative;
-  z-index: 3;
-  width: 100%;
-  height: 20px;
-  background: transparent;
-  outline: none;
-  cursor: pointer;
-  margin: 0;
-}
-
-.speedSlider::-webkit-slider-runnable-track {
-  height: 6px;
-  background: transparent;
-  border: none;
-}
-
-.speedSlider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -5px;
-  border-radius: var(--radius-full);
-  background: var(--accent-primary);
-  border: none;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-  transition: transform var(--transition-fast);
-}
-
-.speedSlider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
-}
-
-.speedSlider::-moz-range-track {
-  height: 6px;
-  background: transparent;
-  border: none;
-}
-
-.speedSlider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-full);
-  background: var(--accent-primary);
-  border: none;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-  transition: transform var(--transition-fast);
 }
 
 /* Tick Mark Labels */
@@ -419,4 +343,17 @@
 .holdKeyInputWrap {
   width: 88px;
   flex-shrink: 0;
+}
+
+.finishTimeControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modifierBadge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
 }

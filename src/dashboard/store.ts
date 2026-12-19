@@ -27,10 +27,10 @@ export const subjects = signal<Subject[]>([]);
 export const chapters = signal<Chapter[]>([]);
 export const tasks = signal<Task[]>([]);
 export const customTags = signal<TagItem[]>(DEFAULT_TAGS);
-export type EnhancerTabId = 'playback' | 'focus' | 'media';
+export type EnhancerTabId = 'player' | 'focus' | 'media';
 
 export const activeView = signal<ActiveView>({ type: 'today' });
-export const activeEnhancerTab = signal<EnhancerTabId>('playback');
+export const activeEnhancerTab = signal<EnhancerTabId>('player');
 export const expandedSubjects = signal<Record<string, boolean>>({});
 export const displaySettings = signal<Record<string, ViewDisplaySettings>>({});
 
