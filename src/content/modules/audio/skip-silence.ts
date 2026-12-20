@@ -18,6 +18,9 @@ import {
 import { updateSkipSilenceUI, manageSSVisualizerInterval } from '../ui/silence-hud';
 import { updateUI } from '../ui/speed-hud';
 import {
+  AudioGraphFailureReason,
+  canAttachAudioPipeline,
+  getAudioGraphFailureReason,
   getOrCreateAudioGraph,
   registerSkipSilenceHooks,
   resumeAudioContextOnInteraction,
@@ -45,6 +48,31 @@ let ssEngineRunning = false;
 let ssInitializing = false;
 let skipSilenceSessionSaved = 0;
 let ssSaveTimer: ReturnType<typeof setTimeout> | null = null;
+const notifiedBlockedVideos = new WeakMap<HTMLVideoElement, string>();
+
+function showSkipSilenceBlockedBanner(
+  video: HTMLVideoElement | null,
+  reason: AudioGraphFailureReason | null,
+): void {
+  if (!reason) return;
+  if (video) {
+    const key = `${video.currentSrc || video.src || ''}:${reason}`;
+    if (notifiedBlockedVideos.get(video) === key) return;
+    notifiedBlockedVideos.set(video, key);
+  }
+  const text =
+    reason === 'drm'
+      ? 'Skip Silence: Unavailable for DRM-protected video'
+      : reason === 'cors'
+        ? 'Skip Silence: Video source blocked (CORS)'
+        : 'Skip Silence: Not supported for this video';
+  showPlayerBanner({
+    key: `skip-silence-${reason}`,
+    icon: 'warning',
+    text,
+    durationMs: 2400,
+  });
+}
 
 export function isSSEngineRunning(): boolean {
   return ssEngineRunning;
@@ -173,11 +201,18 @@ export async function ssInit(): Promise<void> {
   const video = getActiveVideo();
   if (!state.extensionEnabled || !video || video.paused || ssInitializing) return;
 
+  if (!canAttachAudioPipeline(video)) {
+    showSkipSilenceBlockedBanner(video, getAudioGraphFailureReason(video));
+    updateSkipSilenceUI();
+    return;
+  }
+
   ssInitializing = true;
   try {
     const graph = await getOrCreateAudioGraph(video);
     if (!graph) {
       ssInitializing = false;
+      showSkipSilenceBlockedBanner(video, getAudioGraphFailureReason(video));
       updateSkipSilenceUI();
       return;
     }
@@ -231,16 +266,10 @@ export async function ssInit(): Promise<void> {
     ssInitializing = false;
     ssEngineRunning = false;
     console.warn('PW Control: Skip Silence init failed:', error.message);
-    if (
-      error.name === 'NotSupportedError' ||
-      (error.message && (error.message.includes('CORS') || error.message.includes('cross-origin')))
-    ) {
-      showPlayerBanner({
-        key: 'skip-silence-cors',
-        icon: 'warning',
-        text: 'Skip Silence: Video source blocked (CORS)',
-        durationMs: 2400,
-      });
+    if (error.name === 'NotSupportedError') {
+      showSkipSilenceBlockedBanner(video, 'unsupported');
+    } else if (error.message && (error.message.includes('CORS') || error.message.includes('cross-origin'))) {
+      showSkipSilenceBlockedBanner(video, 'cors');
     }
     ssDestroy();
   }
@@ -297,6 +326,13 @@ export function ssDestroy(): void {
 
   // Remove 60ms lookahead delay while Skip Silence is inactive
   syncSkipSilenceLookaheadDelay(ssConnectedVideo);
+
+  // Release references to detached videos/nodes
+  ssConnectedVideo = null;
+  ssAudioContext = null;
+  ssGainNode = null;
+  ssWorkletNode = null;
+  ssAnalyserNode = null;
 
   // Restore normal playback speed
   const video = getActiveVideo();
@@ -451,7 +487,11 @@ export function onSSVideoPause(): void {
 // Synchronize low-CPU sensor mode in real-time
 export function syncSSLowCpuMode(isLowCpu: boolean): void {
   if (ssWorkletNode) {
-    ssWorkletNode.port.postMessage({ lowCpu: isLowCpu });
+    try {
+      ssWorkletNode.port.postMessage({ lowCpu: isLowCpu });
+    } catch (_e) {
+      // Ignored: worklet port already closed
+    }
   } else if (ssAnalyserNode && ssEngineRunning) {
     startAnalyserLoop(ssAnalyserNode);
   }

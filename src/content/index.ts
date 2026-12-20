@@ -223,11 +223,15 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     if (changedKeys.includes('skipSilenceMute')) {
       const audioCtx = getSSAudioContext();
       const gainNode = getSSGainNode();
-      if (gainNode && audioCtx) {
-        if (currentState.skipSilenceMute && getSSCurrentState() === 'silence') {
-          gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01);
-        } else {
-          gainNode.gain.setTargetAtTime(1, audioCtx.currentTime, 0.01);
+      if (gainNode && audioCtx && audioCtx.state !== 'closed') {
+        try {
+          if (currentState.skipSilenceMute && getSSCurrentState() === 'silence') {
+            gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01);
+          } else {
+            gainNode.gain.setTargetAtTime(1, audioCtx.currentTime, 0.01);
+          }
+        } catch {
+          // Ignored: audio context unavailable or closed
         }
       }
     }

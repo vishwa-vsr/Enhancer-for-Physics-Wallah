@@ -42,28 +42,32 @@ export function applyVolumeBalancerToGraph(graph: AudioGraph | null): void {
   const { context, compressorNode, balancerGainNode } = graph;
   if (!compressorNode || !balancerGainNode) return;
 
-  const now = context.currentTime;
-  const timeConstant = 0.025; // 25ms smooth exponential ramp
+  try {
+    const now = context.currentTime;
+    const timeConstant = 0.025; // 25ms smooth exponential ramp
 
-  if (!state.volumeBalancerEnabled || !state.extensionEnabled) {
-    // Neutral transparent pass-through: 100% natural, untouched audio
-    compressorNode.threshold.setTargetAtTime(0, now, timeConstant);
-    compressorNode.knee.setTargetAtTime(0, now, timeConstant);
-    compressorNode.ratio.setTargetAtTime(1, now, timeConstant);
-    compressorNode.attack.setTargetAtTime(0.003, now, timeConstant);
-    compressorNode.release.setTargetAtTime(0.25, now, timeConstant);
-    balancerGainNode.gain.setTargetAtTime(1.0, now, timeConstant);
-    return;
+    if (!state.volumeBalancerEnabled || !state.extensionEnabled) {
+      // Neutral transparent pass-through: 100% natural, untouched audio
+      compressorNode.threshold.setTargetAtTime(0, now, timeConstant);
+      compressorNode.knee.setTargetAtTime(0, now, timeConstant);
+      compressorNode.ratio.setTargetAtTime(1, now, timeConstant);
+      compressorNode.attack.setTargetAtTime(0.003, now, timeConstant);
+      compressorNode.release.setTargetAtTime(0.25, now, timeConstant);
+      balancerGainNode.gain.setTargetAtTime(1.0, now, timeConstant);
+      return;
+    }
+
+    const preset = EAR_PROTECTION_PRESET;
+
+    compressorNode.threshold.setTargetAtTime(preset.threshold, now, timeConstant);
+    compressorNode.knee.setTargetAtTime(preset.knee, now, timeConstant);
+    compressorNode.ratio.setTargetAtTime(preset.ratio, now, timeConstant);
+    compressorNode.attack.setTargetAtTime(preset.attack, now, timeConstant);
+    compressorNode.release.setTargetAtTime(preset.release, now, timeConstant);
+    balancerGainNode.gain.setTargetAtTime(preset.makeupGain, now, timeConstant);
+  } catch {
+    // Ignored: AudioContext closed or AudioParam unavailable
   }
-
-  const preset = EAR_PROTECTION_PRESET;
-
-  compressorNode.threshold.setTargetAtTime(preset.threshold, now, timeConstant);
-  compressorNode.knee.setTargetAtTime(preset.knee, now, timeConstant);
-  compressorNode.ratio.setTargetAtTime(preset.ratio, now, timeConstant);
-  compressorNode.attack.setTargetAtTime(preset.attack, now, timeConstant);
-  compressorNode.release.setTargetAtTime(preset.release, now, timeConstant);
-  balancerGainNode.gain.setTargetAtTime(preset.makeupGain, now, timeConstant);
 }
 
 /**

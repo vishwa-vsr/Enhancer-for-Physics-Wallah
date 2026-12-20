@@ -88,20 +88,24 @@ export function applyVolumeBoosterToGraph(graph: AudioGraph | null): void {
   const { context, boosterGainNode, boosterDryGainNode, boosterWetGainNode } = graph;
   if (!boosterGainNode) return;
 
-  const now = context.currentTime;
-  const timeConstant = 0.025; // 25ms smooth exponential ramp
-  const targetGain = getEffectiveVolumeBoosterGain();
-  const shouldSoftClip = targetGain > 1.0;
+  try {
+    const now = context.currentTime;
+    const timeConstant = 0.025; // 25ms smooth exponential ramp
+    const targetGain = getEffectiveVolumeBoosterGain();
+    const shouldSoftClip = targetGain > 1.0;
 
-  boosterGainNode.gain.cancelScheduledValues(now);
-  boosterGainNode.gain.setTargetAtTime(targetGain, now, timeConstant);
+    boosterGainNode.gain.cancelScheduledValues(now);
+    boosterGainNode.gain.setTargetAtTime(targetGain, now, timeConstant);
 
-  if (boosterDryGainNode && boosterWetGainNode) {
-    boosterDryGainNode.gain.cancelScheduledValues(now);
-    boosterDryGainNode.gain.setTargetAtTime(shouldSoftClip ? 0.0 : 1.0, now, timeConstant);
+    if (boosterDryGainNode && boosterWetGainNode) {
+      boosterDryGainNode.gain.cancelScheduledValues(now);
+      boosterDryGainNode.gain.setTargetAtTime(shouldSoftClip ? 0.0 : 1.0, now, timeConstant);
 
-    boosterWetGainNode.gain.cancelScheduledValues(now);
-    boosterWetGainNode.gain.setTargetAtTime(shouldSoftClip ? 1.0 : 0.0, now, timeConstant);
+      boosterWetGainNode.gain.cancelScheduledValues(now);
+      boosterWetGainNode.gain.setTargetAtTime(shouldSoftClip ? 1.0 : 0.0, now, timeConstant);
+    }
+  } catch {
+    // Ignored: AudioContext closed or AudioParam unavailable
   }
 }
 

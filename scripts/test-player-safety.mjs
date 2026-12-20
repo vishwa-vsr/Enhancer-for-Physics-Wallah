@@ -2547,4 +2547,187 @@ try {
 
 console.log('PASS: Dashboard Enhancer tab, session sub-tab memory, and simplified Settings passed.');
 
+// ============================================================================
+// Layer 16: Playback Safety Guards (#77 / #90)
+// ============================================================================
+console.log('[Test 16/16] Verifying DRM try-first audio, worklet reuse, promo check, and quality off-guard...');
+
+const safety16Build = await esbuild.build({
+  stdin: {
+    contents: `
+      export { state } from './src/content/state';
+      export { getOrCreateAudioGraph, getAudioGraphFailureReason } from './src/content/modules/audio/audio-graph';
+      export { isPromoVideo } from './src/content/modules/distractions/promo-skipper';
+    `,
+    resolveDir: rootDir,
+    loader: 'ts',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+});
+
+const s16Dom = new JSDOM(
+  `<!DOCTYPE html><html><body>
+    <button aria-label="Skip Ad">Skip</button>
+    <div class="lecture-wrap"><video id="lec"></video></div>
+    <video id="lec2"></video>
+    <video id="drmFail"></video>
+    <video id="closedFail"></video>
+  </body></html>`,
+  { url: 'https://www.pw.live/watch/?lecture=1' },
+);
+const s16Win = s16Dom.window;
+const s16Doc = s16Win.document;
+const prev16 = {
+  window: globalThis.window,
+  document: globalThis.document,
+  HTMLElement: globalThis.HTMLElement,
+  URL: globalThis.URL,
+  Blob: globalThis.Blob,
+  AudioWorkletNode: globalThis.AudioWorkletNode,
+  chrome: globalThis.chrome,
+};
+let addModuleCalls = 0;
+let contextState = 'running';
+let throwOnSource = null;
+const s16MakeParam = () => ({ value: 0, setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+const s16MakeNode = () => ({ gain: s16MakeParam(), delayTime: s16MakeParam(), threshold: s16MakeParam(), knee: s16MakeParam(), ratio: s16MakeParam(), attack: s16MakeParam(), release: s16MakeParam(), connect() {} });
+class S16FakeAudioContext {
+  constructor() {
+    this.state = contextState;
+    this.currentTime = 0;
+    this.destination = {};
+    this.audioWorklet = {
+      addModule: async () => {
+        addModuleCalls += 1;
+      },
+    };
+  }
+  resume() {
+    return Promise.resolve();
+  }
+  createMediaElementSource(video) {
+    if (throwOnSource) throw throwOnSource;
+    return { context: this, video, connect() {} };
+  }
+  createDelay() { return s16MakeNode(); }
+  createDynamicsCompressor() { return s16MakeNode(); }
+  createGain() { return s16MakeNode(); }
+  createAnalyser() { return { fftSize: 256, connect() {} }; }
+  addEventListener() {}
+  removeEventListener() {}
+}
+s16Win.AudioContext = S16FakeAudioContext;
+globalThis.window = s16Win;
+globalThis.document = s16Doc;
+globalThis.HTMLElement = s16Win.HTMLElement;
+globalThis.URL = { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} };
+globalThis.Blob = s16Win.Blob;
+globalThis.AudioWorkletNode = class { connect() {} };
+globalThis.chrome = { runtime: { id: 'test-16' }, storage: { local: { get: (_k, cb) => cb({}), set: (_v, cb) => cb && cb() }, onChanged: { addListener() {} } } };
+try {
+  const s16Mod = { exports: {} };
+  new Function('exports', 'module', safety16Build.outputFiles[0].text)(s16Mod.exports, s16Mod);
+  const { state: s16State, getOrCreateAudioGraph, getAudioGraphFailureReason, isPromoVideo } = s16Mod.exports;
+  s16State.extensionEnabled = true;
+
+  // 1. Document-level close button outside video ancestors must NOT mark a lecture as a promo
+  const lec = s16Doc.getElementById('lec');
+  if (isPromoVideo(lec)) {
+    console.error('FAIL: Unrelated page Skip Ad button misclassified lecture as promo!');
+    process.exit(1);
+  }
+
+  // 2. Video with mediaKeys is tried normally (not blocked upfront) and worklet loads once per AudioContext
+  Object.defineProperty(lec, 'mediaKeys', { value: {}, configurable: true });
+  const g1 = await getOrCreateAudioGraph(lec);
+  const lec2 = s16Doc.getElementById('lec2');
+  const g2 = await getOrCreateAudioGraph(lec2);
+  if (!g1 || !g2 || getAudioGraphFailureReason(lec) !== null) {
+    console.error('FAIL: Audio graph blocked a video with mediaKeys upfront instead of trying first!');
+    process.exit(1);
+  }
+  if (addModuleCalls !== 1) {
+    console.error(`FAIL: Expected audioWorklet.addModule once per AudioContext, got ${addModuleCalls}!`);
+    process.exit(1);
+  }
+
+  // 3. When createMediaElementSource actually rejects on a DRM video, reason is recorded as 'drm'
+  const drmFail = s16Doc.getElementById('drmFail');
+  Object.defineProperty(drmFail, 'mediaKeys', { value: {}, configurable: true });
+  throwOnSource = Object.assign(new Error('Operation is not supported'), { name: 'NotSupportedError' });
+  const gFail = await getOrCreateAudioGraph(drmFail);
+  if (gFail !== null || getAudioGraphFailureReason(drmFail) !== 'drm') {
+    console.error('FAIL: Expected hard failure on DRM video to record reason "drm"!', {
+      reason: getAudioGraphFailureReason(drmFail),
+    });
+    process.exit(1);
+  }
+
+  // 4. Rejecting on a closed AudioContext must NOT permanently blacklist the video
+  const closedFail = s16Doc.getElementById('closedFail');
+  const prevCreate = S16FakeAudioContext.prototype.createMediaElementSource;
+  S16FakeAudioContext.prototype.createMediaElementSource = function () {
+    this.state = 'closed';
+    throw Object.assign(new Error('closed'), { name: 'InvalidStateError' });
+  };
+  await getOrCreateAudioGraph(closedFail);
+  S16FakeAudioContext.prototype.createMediaElementSource = prevCreate;
+  if (getAudioGraphFailureReason(closedFail) !== null) {
+    console.error('FAIL: Failure on a closed AudioContext permanently blacklisted a healthy video!');
+    process.exit(1);
+  }
+} finally {
+  s16Dom.window.close();
+  globalThis.window = prev16.window;
+  globalThis.document = prev16.document;
+  globalThis.HTMLElement = prev16.HTMLElement;
+  globalThis.URL = prev16.URL;
+  globalThis.Blob = prev16.Blob;
+  globalThis.AudioWorkletNode = prev16.AudioWorkletNode;
+  globalThis.chrome = prev16.chrome;
+}
+
+// 5. engine-bridge.ts must NOT touch player.qualityLevels() when constantVideoQuality is false
+const s16BridgeBuild = await esbuild.build({
+  entryPoints: [path.join(rootDir, 'src/content/engine-bridge.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'iife',
+});
+let s16QualityLevelsTouched = 0;
+const s16BridgeDom = new JSDOM('<!DOCTYPE html><html><body><video></video></body></html>', {
+  url: 'https://www.pw.live/watch/?lecture=2',
+});
+s16BridgeDom.window.videojs = {
+  getAllPlayers: () => [{
+    qualityLevels: () => {
+      s16QualityLevelsTouched += 1;
+      return [{ height: 720, enabled: true }];
+    },
+    on() {},
+    addEventListener() {},
+  }],
+};
+new Function('window', 'document', 'localStorage', 'location', 'history', 'navigator', s16BridgeBuild.outputFiles[0].text)(
+  s16BridgeDom.window,
+  s16BridgeDom.window.document,
+  s16BridgeDom.window.localStorage,
+  s16BridgeDom.window.location,
+  s16BridgeDom.window.history,
+  s16BridgeDom.window.navigator,
+);
+s16BridgeDom.window.dispatchEvent(new s16BridgeDom.window.CustomEvent('PWC_SET_CONSTANT_QUALITY_ENABLED', { detail: { enabled: false } }));
+s16BridgeDom.window.close();
+if (s16QualityLevelsTouched !== 0) {
+  console.error(`FAIL: engine-bridge touched qualityLevels() ${s16QualityLevelsTouched} times with constantVideoQuality OFF!`);
+  process.exit(1);
+}
+
+console.log('PASS: DRM try-first audio, worklet reuse, promo check, and quality off-guard passed.');
+
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

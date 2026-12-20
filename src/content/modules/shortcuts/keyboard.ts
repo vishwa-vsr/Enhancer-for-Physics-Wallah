@@ -103,7 +103,10 @@ function applyFallbackFullscreen(wasFullscreen: boolean): void {
     const container = getOuterPlayerContainer() || getActiveVideo();
     if (container && container.requestFullscreen) {
       try {
-        void container.requestFullscreen();
+        const fsPromise = container.requestFullscreen();
+        if (fsPromise && typeof fsPromise.catch === 'function') {
+          fsPromise.catch(() => {});
+        }
       } catch {
         /* ignore */
       }

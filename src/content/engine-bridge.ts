@@ -288,6 +288,7 @@ import {
 
   let targetQuality: string = pwcWin.__PWC_LAST_TARGET_QUALITY__ || '720p';
   let activePollTimer: number | undefined = undefined;
+  let hasModifiedQuality = false;
 
   let isConstantQualityEnabled: boolean = false;
   try {
@@ -512,7 +513,7 @@ import {
     levels.__pwc_attached = true;
 
     const onAdd = () => {
-      if (targetQuality) applyQuality(targetQuality);
+      if (isConstantQualityEnabled && targetQuality) applyQuality(targetQuality);
     };
 
     try {
@@ -528,16 +529,19 @@ import {
   }
 
   function applyQuality(quality: string): boolean {
-    targetQuality = (quality || 'auto').toLowerCase().trim();
-    pwcWin.__PWC_LAST_TARGET_QUALITY__ = targetQuality;
+    const normalized = (quality || 'auto').toLowerCase().trim();
+    const clean = normalized.replace('p', '');
+    const isAuto = clean === 'auto';
+    if (!isAuto) {
+      targetQuality = normalized;
+      pwcWin.__PWC_LAST_TARGET_QUALITY__ = targetQuality;
+    }
 
     const player = getPlayer();
-    if (player) {
+    if (player && isConstantQualityEnabled) {
       hookPlayerABR(player);
     }
 
-    const clean = targetQuality.replace('p', '');
-    const isAuto = clean === 'auto';
     const targetHeight = isAuto ? 0 : parseInt(clean, 10);
 
     let applied = false;
@@ -545,7 +549,9 @@ import {
     // Layer 1: Apply via player.qualityLevels()
     const levels = getQualityLevels();
     if (levels && levels.length > 0) {
-      attachLevelsListeners(levels);
+      if (isConstantQualityEnabled) {
+        attachLevelsListeners(levels);
+      }
 
       if (isAuto) {
         for (let i = 0; i < levels.length; i++) {
@@ -565,6 +571,9 @@ import {
           }
         }
         applied = matchIdx !== -1;
+        if (applied) {
+          hasModifiedQuality = true;
+        }
       }
     }
 
@@ -596,6 +605,7 @@ import {
                 }
               });
               applied = true;
+              hasModifiedQuality = true;
             }
           }
         }
@@ -640,6 +650,7 @@ import {
 
   // Listen for quality commands from PWC content script
   window.addEventListener('PWC_SET_QUALITY', (event: Event) => {
+    if (!isConstantQualityEnabled) return;
     const customEvt = event as CustomEvent<{ quality?: string }>;
     if (customEvt && customEvt.detail && customEvt.detail.quality) {
       applyQuality(customEvt.detail.quality);
@@ -673,7 +684,10 @@ import {
           clearInterval(activePollTimer);
           activePollTimer = undefined;
         }
-        applyQuality('auto');
+        if (hasModifiedQuality) {
+          applyQuality('auto');
+          hasModifiedQuality = false;
+        }
       }
     }
   });
@@ -693,8 +707,8 @@ import {
     }
   });
 
-  // Start initial enforcement loop only if a video or player already exists (loadstart handles dynamic mounts)
-  if (document.querySelector('video') || getPlayer()) {
+  // Start initial enforcement loop only if constant quality is enabled and a video or player already exists
+  if (isConstantQualityEnabled && (document.querySelector('video') || getPlayer())) {
     startQualityEnforcementLoop();
   }
 
@@ -752,21 +766,24 @@ import {
 
   // Intercept PW opening /study-v2/notes?pdf=... in a new tab so it loads the raw PDF directly
   try {
-    const origWindowOpen = window.open;
-    window.open = function (
-      this: Window,
-      url?: string | URL,
-      target?: string,
-      features?: string,
-    ): Window | null {
-      if (isNativePdfViewerEnabled && url !== undefined && url !== null) {
-        const directPdf = extractPdfUrlFromNotesUrl(String(url), window.location.origin);
-        if (directPdf) {
-          return origWindowOpen.call(this, directPdf, target, features);
+    if (typeof window.open === 'function') {
+      const origWindowOpen = window.open;
+      window.open = function (
+        this: Window,
+        url?: string | URL,
+        target?: string,
+        features?: string,
+      ): Window | null {
+        const ctx = this ?? window;
+        if (isNativePdfViewerEnabled && url !== undefined && url !== null) {
+          const directPdf = extractPdfUrlFromNotesUrl(String(url), window.location.origin);
+          if (directPdf) {
+            return origWindowOpen.call(ctx, directPdf, target, features);
+          }
         }
-      }
-      return origWindowOpen.call(this, url, target, features);
-    };
+        return origWindowOpen.call(ctx, url, target, features);
+      };
+    }
   } catch {
     // Ignored: window.open non-configurable
   }
@@ -845,7 +862,7 @@ import {
             }
           }
         }
-        return origFetch.call(this, input, init);
+        return origFetch.call(this ?? window, input, init);
       };
     }
   } catch {

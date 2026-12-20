@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Video-Only Shortcuts & Hiding**: Kept shortcuts, Hold Spacebar, and hiding rules only on video pages so they do not affect Home, Batches, Tests, or Notes (Promo Ad Skipper and Native PDF Viewer still work everywhere on PW).
 - **Cleanup on Leaving Videos**: Cleared hiding rules and player tools right away when you leave a lecture or close a test video solution.
 - **Hide Chat & Doubts Watcher**: Fixed a bug where hiding Live Chat or Doubts stopped the extension from noticing page changes.
+- **Safer Audio & Skip Silence**: Tried audio features on protected lectures first and showed a one-time warning only if the browser rejects them. Waited for videos to load and sound to unlock, registered the sound meter once per tab, kept audio playing if setup fails midway, and stopped retrying failed videos over and over.
+- **Hands-Off Video Quality**: Left the player's quality settings alone when **Constant Video Quality** is off, stopped losing your picked quality on toggle, and stopped the page helper from loading twice.
+- **Safer Controls & Promo Check**: Guarded speed, play, mute, and fullscreen calls, canceled old Skip Silence switch timers, and tightened the promo check so regular lectures cannot be treated as ads.
 
 ## [1.1.2.0] - 2026-12-15
 

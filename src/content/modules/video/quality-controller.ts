@@ -57,12 +57,19 @@ function injectBridgeScriptTag(): void {
 export function ensureBridgeInjected(): void {
   if (document.documentElement?.dataset?.pwcBridgeLoaded === '1') return;
 
-  if (document.head || document.documentElement) {
-    injectBridgeScriptTag();
+  // Defer fallback check while loading so manifest world: MAIN script finishes setting its marker
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        setTimeout(injectBridgeScriptTag, 0);
+      },
+      { once: true },
+    );
     return;
   }
 
-  document.addEventListener('DOMContentLoaded', injectBridgeScriptTag, { once: true });
+  injectBridgeScriptTag();
 }
 
 // Sync constant quality state to localStorage and notify bridge

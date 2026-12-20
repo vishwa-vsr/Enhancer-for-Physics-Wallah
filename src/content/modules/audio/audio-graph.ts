@@ -59,6 +59,13 @@ class VolumeProcessor extends AudioWorkletProcessor {
 registerProcessor('pwc-volume-processor', VolumeProcessor);
 `;
 
+export type AudioGraphFailureReason = 'drm' | 'unsupported' | 'cors';
+
+interface FailedVideoEntry {
+  src: string;
+  reason: AudioGraphFailureReason;
+}
+
 // Global shared AudioContext singleton per page lifecycle
 let sharedAudioContext: AudioContext | null = null;
 let gestureUnlockInitialized = false;
@@ -66,6 +73,141 @@ let gestureUnlockInitialized = false;
 // Permanent Audio Graph cache per HTMLMediaElement (WeakMap + DOM property fallback)
 const videoAudioGraphs = new WeakMap<HTMLVideoElement, AudioGraph>();
 const videoInitPromises = new WeakMap<HTMLVideoElement, Promise<AudioGraph | null>>();
+const loadedWorkletContexts = new WeakMap<AudioContext, Promise<void>>();
+const outputConnectedNodes = new WeakSet<AudioNode>();
+const failedVideos = new WeakMap<HTMLVideoElement, FailedVideoEntry>();
+const drmFlaggedVideos = new WeakMap<HTMLVideoElement, string>();
+const encryptedListenersAttached = new WeakSet<HTMLVideoElement>();
+const deferredCanPlayVideos = new WeakSet<HTMLVideoElement>();
+const pendingResumeContexts = new WeakSet<AudioContext>();
+const pendingResumeListeners = new WeakSet<AudioContext>();
+
+function getVideoSourceKey(video: HTMLVideoElement): string {
+  return video.currentSrc || video.src || '';
+}
+
+function recordVideoFailure(video: HTMLVideoElement, reason: AudioGraphFailureReason): void {
+  failedVideos.set(video, { src: getVideoSourceKey(video), reason });
+}
+
+function isVideoMarkedDrm(video: HTMLVideoElement): boolean {
+  if (typeof video.mediaKeys !== 'undefined' && Boolean(video.mediaKeys)) {
+    return true;
+  }
+  return drmFlaggedVideos.get(video) === getVideoSourceKey(video);
+}
+
+function classifyAudioError(err: unknown, video?: HTMLVideoElement): AudioGraphFailureReason {
+  const error = err as Error | null | undefined;
+  const name = error?.name || '';
+  const msg = (error?.message || '').toLowerCase();
+  if (name === 'SecurityError' || msg.includes('cors') || msg.includes('cross-origin')) {
+    return 'cors';
+  }
+  if (video && isVideoMarkedDrm(video)) {
+    return 'drm';
+  }
+  return 'unsupported';
+}
+
+// Returns hard-block failure reason for a video (never set for transient deferrals like loading/suspended)
+export function getAudioGraphFailureReason(
+  video: HTMLVideoElement | null | undefined,
+): AudioGraphFailureReason | null {
+  if (!video) return null;
+  const entry = failedVideos.get(video);
+  if (!entry) return null;
+  if (entry.src !== getVideoSourceKey(video)) {
+    failedVideos.delete(video);
+    return null;
+  }
+  return entry.reason;
+}
+
+function watchVideoForDrm(video: HTMLVideoElement): void {
+  if (encryptedListenersAttached.has(video) || typeof video.addEventListener !== 'function') {
+    return;
+  }
+  encryptedListenersAttached.add(video);
+  video.addEventListener('encrypted', () => {
+    drmFlaggedVideos.set(video, getVideoSourceKey(video));
+  });
+}
+
+function scheduleAttachOnCanPlay(video: HTMLVideoElement): void {
+  if (deferredCanPlayVideos.has(video) || typeof video.addEventListener !== 'function') {
+    return;
+  }
+  deferredCanPlayVideos.add(video);
+  video.addEventListener(
+    'canplay',
+    () => {
+      deferredCanPlayVideos.delete(video);
+      ensureAudioPipelineIfNeeded(video);
+    },
+    { once: true },
+  );
+}
+
+// Checks whether a video is currently safe to attach (defers cleanly if paused/loading)
+export function canAttachAudioPipeline(video: HTMLVideoElement | null | undefined): boolean {
+  if (!video || video.paused) return false;
+  watchVideoForDrm(video);
+  if (getAudioGraphFailureReason(video)) return false;
+  if (typeof video.readyState === 'number' && video.readyState < 2) {
+    scheduleAttachOnCanPlay(video);
+    return false;
+  }
+  return true;
+}
+
+function scheduleAttachOnContextRunning(audioCtx: AudioContext): void {
+  if (!pendingResumeContexts.has(audioCtx) && typeof audioCtx.addEventListener === 'function') {
+    pendingResumeContexts.add(audioCtx);
+    const onStateChange = () => {
+      if (audioCtx.state === 'running') {
+        pendingResumeContexts.delete(audioCtx);
+        if (typeof audioCtx.removeEventListener === 'function') {
+          audioCtx.removeEventListener('statechange', onStateChange);
+        }
+        ensureAudioPipelineIfNeeded(getActiveVideo());
+      } else if (audioCtx.state === 'closed') {
+        pendingResumeContexts.delete(audioCtx);
+        if (typeof audioCtx.removeEventListener === 'function') {
+          audioCtx.removeEventListener('statechange', onStateChange);
+        }
+      }
+    };
+    audioCtx.addEventListener('statechange', onStateChange);
+  }
+}
+
+async function ensureWorkletModuleLoaded(audioCtx: AudioContext): Promise<void> {
+  const existing = loadedWorkletContexts.get(audioCtx);
+  if (existing) {
+    return existing;
+  }
+
+  const loadPromise = (async () => {
+    const blob = new Blob([VOLUME_PROCESSOR_CODE], { type: 'application/javascript' });
+    const workletUrl = URL.createObjectURL(blob);
+    try {
+      await audioCtx.audioWorklet.addModule(workletUrl);
+    } finally {
+      URL.revokeObjectURL(workletUrl);
+    }
+  })();
+
+  loadedWorkletContexts.set(audioCtx, loadPromise);
+  try {
+    await loadPromise;
+  } catch (err) {
+    if (loadedWorkletContexts.get(audioCtx) === loadPromise) {
+      loadedWorkletContexts.delete(audioCtx);
+    }
+    throw err;
+  }
+}
 
 let skipSilenceHooks: {
   isRunning: () => boolean;
@@ -97,6 +239,9 @@ export function getSharedAudioContext(): AudioContext {
     const AudioCtxClass =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (typeof AudioCtxClass !== 'function') {
+      throw new Error('AudioContext is not supported');
+    }
     sharedAudioContext = new AudioCtxClass();
     win.__pwcAudioContext = sharedAudioContext;
     resumeAudioContextOnInteraction(sharedAudioContext);
@@ -108,7 +253,15 @@ export function getSharedAudioContext(): AudioContext {
 export function resumeAudioContextOnInteraction(audioCtx: AudioContext): void {
   if (!audioCtx || audioCtx.state !== 'suspended') return;
   audioCtx.resume().catch(() => {});
+  if (pendingResumeListeners.has(audioCtx)) return;
+  pendingResumeListeners.add(audioCtx);
+  const cleanup = () => {
+    pendingResumeListeners.delete(audioCtx);
+    document.removeEventListener('pointerdown', resumeFn, { capture: true });
+    document.removeEventListener('keydown', resumeFn, { capture: true });
+  };
   const resumeFn = () => {
+    cleanup();
     if (audioCtx && audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
@@ -196,11 +349,14 @@ export function syncSkipSilenceLookaheadDelay(
 
 // Safely creates or reuses the audio processing pipeline for a given video
 export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<AudioGraph | null> {
+  const existingPromise = videoInitPromises.get(video);
+  if (existingPromise) return existingPromise;
+
   const cached = getCachedAudioGraph(video);
   if (cached && cached.context && cached.context.state !== 'closed') return cached;
 
-  const existingPromise = videoInitPromises.get(video);
-  if (existingPromise) return existingPromise;
+  watchVideoForDrm(video);
+  if (getAudioGraphFailureReason(video)) return null;
 
   let finished = false;
   const initPromise = (async (): Promise<AudioGraph | null> => {
@@ -208,9 +364,11 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
       const audioCtx = getSharedAudioContext();
       initGlobalGestureUnlock();
 
-      // Ensure AudioContext is resumed immediately
+      // Defer attaching sourceNode while AudioContext is suspended so we never mute playback before unlock
       if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
+        resumeAudioContextOnInteraction(audioCtx);
+        scheduleAttachOnContextRunning(audioCtx);
+        return null;
       }
 
       // Check if this video element already has an attached sourceNode or AudioGraph
@@ -243,9 +401,10 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
             const existingGraph = enhancedVideo._pwcAudioGraph || videoAudioGraphs.get(video);
             if (existingGraph && existingGraph.context === audioCtx) return existingGraph;
 
-            // Fall back to captureStream() which bypasses Chromium's single-connection lock
+            // Fall back to captureStream() only for non-DRM videos (bypasses Chromium's single-connection lock)
+            const hasMediaKeys = typeof video.mediaKeys !== 'undefined' && Boolean(video.mediaKeys);
             const captureFn = enhancedVideo.captureStream || enhancedVideo.mozCaptureStream;
-            if (typeof captureFn === 'function') {
+            if (!hasMediaKeys && typeof captureFn === 'function') {
               try {
                 const stream: MediaStream = captureFn.call(video);
                 if (stream) {
@@ -266,6 +425,9 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
             }
           }
           if (!sourceNode) {
+            if (audioCtx.state !== 'closed') {
+              recordVideoFailure(video, classifyAudioError(sourceErr, video));
+            }
             throw sourceErr;
           }
         }
@@ -281,95 +443,94 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
       let boosterWetGainNode: GainNode | null = null;
       let gainNode: GainNode | null = null;
 
-      // Only route to destination if using MediaElementAudioSourceNode.
-      // With captureStream, the video element naturally plays to speakers; routing to destination causes echo!
-      if (!isStream) {
-        delayNode = audioCtx.createDelay(1.0);
-        // Apply the 60ms lookahead delay only while Skip Silence is enabled
-        // to avoid lip-sync lag when only Volume Booster or Ear Protection is used.
-        delayNode.delayTime.value =
-          state.extensionEnabled && state.skipSilenceEnabled ? 0.06 : 0;
-
-        compressorNode = audioCtx.createDynamicsCompressor();
-        balancerGainNode = audioCtx.createGain();
-        boosterGainNode = audioCtx.createGain();
-        boosterGainNode.gain.value = getEffectiveVolumeBoosterGain();
-
-        gainNode = audioCtx.createGain();
-        gainNode.gain.value = 1.0;
-
-        // Sound Pipeline:
-        // source -> delay -> earProtection -> balancerGain -> boosterGain
-        //   -> [dry bypass when boost <= 100%, or preScale -> softClipper when boost > 100%]
-        //   -> muteGain -> speakers
-        sourceNode.connect(delayNode);
-        delayNode.connect(compressorNode);
-        compressorNode.connect(balancerGainNode);
-        balancerGainNode.connect(boosterGainNode);
-
-        if (typeof audioCtx.createWaveShaper === 'function') {
-          const boosterActive = isVolumeBoosterActive();
-          boosterDryGainNode = audioCtx.createGain();
-          boosterDryGainNode.gain.value = boosterActive ? 0.0 : 1.0;
-
-          boosterPreScaleNode = audioCtx.createGain();
-          boosterPreScaleNode.gain.value = 1 / VOLUME_BOOSTER_HEADROOM;
-          boosterShaperNode = audioCtx.createWaveShaper();
-          boosterShaperNode.curve = getBoosterSoftClipCurve();
-          boosterShaperNode.oversample = '2x';
-          boosterWetGainNode = audioCtx.createGain();
-          boosterWetGainNode.gain.value = boosterActive ? 1.0 : 0.0;
-
-          boosterGainNode.connect(boosterDryGainNode);
-          boosterDryGainNode.connect(gainNode);
-
-          boosterGainNode.connect(boosterPreScaleNode);
-          boosterPreScaleNode.connect(boosterShaperNode);
-          boosterShaperNode.connect(boosterWetGainNode);
-          boosterWetGainNode.connect(gainNode);
-        } else {
-          boosterGainNode.connect(gainNode);
-        }
-
-        gainNode.connect(audioCtx.destination);
-      } else {
-        if (state.volumeBalancerEnabled || isVolumeBoosterActive()) {
-          console.warn(
-            'PW Control: Video is using captureStream fallback; Volume Booster and Ear Protection cannot alter speaker audio for this stream.',
-          );
-        }
-        // Silent drain: route through gain = 0 to audio destination.
-        // Guarantees Chromium's pull-based Web Audio engine continuously pumps samples
-        // to our analyzer/worklet without creating any audible double-sound / echo!
-        const silentDrain = audioCtx.createGain();
-        silentDrain.gain.value = 0.0;
-        sourceNode.connect(silentDrain);
-        silentDrain.connect(audioCtx.destination);
-      }
-
-      let workletNode: AudioWorkletNode | null = null;
-      let analyserNode: AnalyserNode | null = null;
-
-      // Try AudioWorklet first, then gracefully fall back to native AnalyserNode
-      try {
-        const blob = new Blob([VOLUME_PROCESSOR_CODE], { type: 'application/javascript' });
-        const workletUrl = URL.createObjectURL(blob);
+      // Wire output chain at most once per sourceNode so retries never create parallel paths/echo
+      if (!outputConnectedNodes.has(sourceNode)) {
         try {
-          await audioCtx.audioWorklet.addModule(workletUrl);
-        } finally {
-          URL.revokeObjectURL(workletUrl);
-        }
+          // Only route to destination if using MediaElementAudioSourceNode.
+          // With captureStream, the video element naturally plays to speakers; routing to destination causes echo!
+          if (!isStream) {
+            delayNode = audioCtx.createDelay(1.0);
+            // Apply the 60ms lookahead delay only while Skip Silence is enabled
+            // to avoid lip-sync lag when only Volume Booster or Ear Protection is used.
+            delayNode.delayTime.value =
+              state.extensionEnabled && state.skipSilenceEnabled ? 0.06 : 0;
 
-        workletNode = new AudioWorkletNode(audioCtx, 'pwc-volume-processor');
-        sourceNode.connect(workletNode);
-      } catch (workletErr: unknown) {
-        console.info(
-          'PW Control: Using native AnalyserNode volume meter (AudioWorklet fallback):',
-          (workletErr as Error)?.message,
-        );
-        analyserNode = audioCtx.createAnalyser();
-        analyserNode.fftSize = 256;
-        sourceNode.connect(analyserNode);
+            compressorNode = audioCtx.createDynamicsCompressor();
+            balancerGainNode = audioCtx.createGain();
+            boosterGainNode = audioCtx.createGain();
+            boosterGainNode.gain.value = getEffectiveVolumeBoosterGain();
+
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = 1.0;
+
+            // Sound Pipeline:
+            // source -> delay -> earProtection -> balancerGain -> boosterGain
+            //   -> [dry bypass when boost <= 100%, or preScale -> softClipper when boost > 100%]
+            //   -> muteGain -> speakers
+            sourceNode.connect(delayNode);
+            delayNode.connect(compressorNode);
+            compressorNode.connect(balancerGainNode);
+            balancerGainNode.connect(boosterGainNode);
+
+            if (typeof audioCtx.createWaveShaper === 'function') {
+              const boosterActive = isVolumeBoosterActive();
+              boosterDryGainNode = audioCtx.createGain();
+              boosterDryGainNode.gain.value = boosterActive ? 0.0 : 1.0;
+
+              boosterPreScaleNode = audioCtx.createGain();
+              boosterPreScaleNode.gain.value = 1 / VOLUME_BOOSTER_HEADROOM;
+              boosterShaperNode = audioCtx.createWaveShaper();
+              boosterShaperNode.curve = getBoosterSoftClipCurve();
+              boosterShaperNode.oversample = '2x';
+              boosterWetGainNode = audioCtx.createGain();
+              boosterWetGainNode.gain.value = boosterActive ? 1.0 : 0.0;
+
+              boosterGainNode.connect(boosterDryGainNode);
+              boosterDryGainNode.connect(gainNode);
+
+              boosterGainNode.connect(boosterPreScaleNode);
+              boosterPreScaleNode.connect(boosterShaperNode);
+              boosterShaperNode.connect(boosterWetGainNode);
+              boosterWetGainNode.connect(gainNode);
+            } else {
+              boosterGainNode.connect(gainNode);
+            }
+
+            gainNode.connect(audioCtx.destination);
+          } else {
+            if (state.volumeBalancerEnabled || isVolumeBoosterActive()) {
+              console.warn(
+                'PW Control: Video is using captureStream fallback; Volume Booster and Ear Protection cannot alter speaker audio for this stream.',
+              );
+            }
+            // Silent drain: route through gain = 0 to audio destination.
+            // Guarantees Chromium's pull-based Web Audio engine continuously pumps samples
+            // to our analyzer/worklet without creating any audible double-sound / echo!
+            const silentDrain = audioCtx.createGain();
+            silentDrain.gain.value = 0.0;
+            sourceNode.connect(silentDrain);
+            silentDrain.connect(audioCtx.destination);
+          }
+          outputConnectedNodes.add(sourceNode);
+        } catch (wireErr: unknown) {
+          // If MediaElementAudioSourceNode wiring failed before reaching destination,
+          // connect direct pass-through so the video is never left permanently muted.
+          if (!isStream) {
+            try {
+              sourceNode.connect(audioCtx.destination);
+              outputConnectedNodes.add(sourceNode);
+            } catch {
+              // Ignored: destination fallback failed
+            }
+          }
+          if (audioCtx.state !== 'closed') {
+            recordVideoFailure(video, classifyAudioError(wireErr));
+          }
+          throw wireErr;
+        }
+      } else {
+        // Source is already connected to destination (e.g. after a previous partial failure fallback)
+        return null;
       }
 
       const graph: AudioGraph = {
@@ -384,15 +545,41 @@ export async function getOrCreateAudioGraph(video: HTMLVideoElement): Promise<Au
         boosterShaperNode,
         boosterWetGainNode,
         gainNode,
-        workletNode,
-        analyserNode,
+        workletNode: null,
+        analyserNode: null,
         isStream,
       };
 
+      // Cache graph immediately after destination is connected so optional metering failures never cause duplicate wiring
       videoAudioGraphs.set(video, graph);
       enhancedVideo._pwcAudioGraph = graph;
       applyVolumeBalancerToGraph(graph);
       applyVolumeBoosterToGraph(graph);
+
+      // Try AudioWorklet first (loaded once per AudioContext), then gracefully fall back to native AnalyserNode
+      try {
+        await ensureWorkletModuleLoaded(audioCtx);
+        const workletNode = new AudioWorkletNode(audioCtx, 'pwc-volume-processor');
+        sourceNode.connect(workletNode);
+        graph.workletNode = workletNode;
+      } catch (workletErr: unknown) {
+        console.info(
+          'PW Control: Using native AnalyserNode volume meter (AudioWorklet fallback):',
+          (workletErr as Error)?.message,
+        );
+        try {
+          const analyserNode = audioCtx.createAnalyser();
+          analyserNode.fftSize = 256;
+          sourceNode.connect(analyserNode);
+          graph.analyserNode = analyserNode;
+        } catch (analyserErr: unknown) {
+          console.warn(
+            'PW Control: AnalyserNode fallback failed:',
+            (analyserErr as Error)?.message,
+          );
+        }
+      }
+
       return graph;
     } catch (e: unknown) {
       console.warn('PW Control: AudioGraph creation error:', (e as Error)?.message);
@@ -414,8 +601,8 @@ export async function ensureAudioPipelineRunning(
   targetVideo?: HTMLVideoElement | null,
 ): Promise<AudioGraph | null> {
   const video = targetVideo ?? getActiveVideo();
-  if (!video || video.paused) return null;
-  const graph = await getOrCreateAudioGraph(video);
+  if (!canAttachAudioPipeline(video)) return null;
+  const graph = await getOrCreateAudioGraph(video as HTMLVideoElement);
   if (!graph) return null;
   resumeAudioContextOnInteraction(graph.context);
   syncSkipSilenceLookaheadDelay(graph);

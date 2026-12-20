@@ -47,12 +47,6 @@ export function isPromoVideo(video: HTMLVideoElement | null | undefined): boolea
       }
       ancestor = ancestor.parentElement;
     }
-
-    // 3. Document-level fallback: active advertisement close button while video is outside .video-js
-    const closeBtn = document.querySelector<HTMLElement>(PROMO_CLOSE_SELECTOR);
-    if (closeBtn && !closeBtn.closest('[id^="pwc-"]')) {
-      return true;
-    }
   } catch {
     // Ignored
   }

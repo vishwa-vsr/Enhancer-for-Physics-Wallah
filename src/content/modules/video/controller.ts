@@ -33,7 +33,15 @@ let lastSetRate: number | null = null;
 let settingRateTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSpeedSaveTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSpeedToSave: number | null = null;
+let pendingSSReinitTimer: ReturnType<typeof setTimeout> | null = null;
 let flushListenersBound = false;
+
+function cancelPendingSSReinit(): void {
+  if (pendingSSReinitTimer !== null) {
+    clearTimeout(pendingSSReinitTimer);
+    pendingSSReinitTimer = null;
+  }
+}
 
 function flushPendingSpeedSave(): void {
   if (pendingSpeedSaveTimer !== null) {
@@ -94,6 +102,9 @@ function detachVideoListeners(video: HTMLVideoElement): void {
 export function setActiveVideoElement(video: HTMLVideoElement | null): void {
   if (activeVideo && activeVideo !== video) {
     detachVideoListeners(activeVideo);
+    cancelPendingSSReinit();
+  } else if (!video) {
+    cancelPendingSSReinit();
   }
   activeVideo = video;
 }
@@ -127,12 +138,18 @@ export function getEffectiveSilenceSpeed(): number {
 // Safely set video playback rate without event loop oscillation
 export function setVideoPlaybackRate(rate: number): void {
   const video = getActiveVideo();
-  if (!video) return;
-  const clamped = Math.round(rate * 100) / 100;
+  if (!video || !Number.isFinite(rate)) return;
+  const clamped = Math.min(16, Math.max(0.0625, Math.round(rate * 100) / 100));
   if (Math.abs(video.playbackRate - clamped) > 0.02) {
     isSettingRate = true;
     lastSetRate = clamped;
-    video.playbackRate = clamped;
+    try {
+      video.playbackRate = clamped;
+    } catch {
+      isSettingRate = false;
+      lastSetRate = null;
+      return;
+    }
     if (settingRateTimer) clearTimeout(settingRateTimer);
     settingRateTimer = setTimeout(() => {
       isSettingRate = false;
@@ -239,10 +256,19 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
 
   // Reset skip silence session counter and reconnect engine for new video
   resetSSSessionSaved();
+  cancelPendingSSReinit();
   if (state.skipSilenceEnabled && state.skipSilenceActive && getSSConnectedVideo() !== video) {
     ssDestroy();
-    setTimeout(() => {
-      if (state.skipSilenceEnabled && state.skipSilenceActive) ssInit();
+    pendingSSReinitTimer = setTimeout(() => {
+      pendingSSReinitTimer = null;
+      if (
+        state.extensionEnabled &&
+        activeVideo === video &&
+        state.skipSilenceEnabled &&
+        state.skipSilenceActive
+      ) {
+        ssInit();
+      }
     }, 500);
   }
 
@@ -403,7 +429,10 @@ export function togglePlayPause(): void {
   // Fallback 1: Toggle via HTML5 video API
   try {
     if (video.paused) {
-      video.play();
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
     } else {
       video.pause();
     }
