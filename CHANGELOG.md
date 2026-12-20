@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Safer Audio & Skip Silence**: Tried audio features on protected lectures first and showed a one-time warning only if the browser rejects them. Waited for videos to load and sound to unlock, registered the sound meter once per tab, kept audio playing if setup fails midway, and stopped retrying failed videos over and over.
 - **Hands-Off Video Quality**: Left the player's quality settings alone when **Constant Video Quality** is off, stopped losing your picked quality on toggle, and stopped the page helper from loading twice.
 - **Safer Controls & Promo Check**: Guarded speed, play, mute, and fullscreen calls, canceled old Skip Silence switch timers, and tightened the promo check so regular lectures cannot be treated as ads.
+- **Native PDF Download Check**: Kept the PDF download check limited to notes pages when **Native PDF Viewer** is on, so Chrome stops blaming the extension for video-page errors.
 
 ## [1.1.2.0] - 2026-12-15
 

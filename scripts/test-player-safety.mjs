@@ -501,14 +501,19 @@ nbWin.open = (u) => {
   openedUrls.push(String(u));
   return null;
 };
-nbWin.fetch = () => {
+const origNbFetch = () => {
   underlyingFetchCalls++;
   return Promise.resolve({ ok: true });
 };
+nbWin.fetch = origNbFetch;
 nbWin.eval(bridgeBuild.outputFiles[0].text);
 
 if (nbWin.localStorage.getItem('pwc_native_pdf_viewer') !== null || navigationCount !== 0) {
   console.error('FAIL: Stale localStorage triggered or was not cleared on startup!');
+  process.exit(1);
+}
+if (nbWin.fetch !== origNbFetch) {
+  console.error('FAIL: window.fetch was wrapped while nativePdfViewer was off!');
   process.exit(1);
 }
 
@@ -529,6 +534,61 @@ if (
 nbWin.fetch('https://static.pw.live/admin/test-notes.pdf');
 if (navigationCount !== 1 || underlyingFetchCalls !== 0) {
   console.error('FAIL: contentId fetch did not redirect cleanly or double-fetched!', {
+    navigationCount,
+    underlyingFetchCalls,
+  });
+  process.exit(1);
+}
+
+// Toggling nativePdfViewer off restores the original window.fetch
+nbWin.dispatchEvent(
+  new nbWin.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: false } }),
+);
+if (nbWin.fetch !== origNbFetch) {
+  console.error('FAIL: window.fetch was not restored when nativePdfViewer was turned off!');
+  process.exit(1);
+}
+
+// Navigating off notes to /watch/ restores window.fetch even when nativePdfViewer stays ON, and returning re-enables it
+nbWin.dispatchEvent(
+  new nbWin.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: true } }),
+);
+nbWin.history.pushState({}, '', '/watch/?batchSlug=test-batch');
+if (nbWin.fetch !== origNbFetch) {
+  console.error('FAIL: window.fetch stayed wrapped on /watch/ while nativePdfViewer was on!');
+  process.exit(1);
+}
+nbWin.history.pushState({}, '', '/study-v2/notes?contentId=abc123');
+if (nbWin.fetch === origNbFetch) {
+  console.error('FAIL: window.fetch was not wrapped after SPA navigation to /study-v2/notes!');
+  process.exit(1);
+}
+nbWin.dispatchEvent(
+  new nbWin.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: false } }),
+);
+if (nbWin.fetch !== origNbFetch) {
+  console.error('FAIL: window.fetch was not restored when nativePdfViewer turned off after SPA nav!');
+  process.exit(1);
+}
+
+// Re-enabling after another script wraps window.fetch must not clobber that script on disable
+nbWin.dispatchEvent(
+  new nbWin.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: true } }),
+);
+const prevWrappedFetch = nbWin.fetch;
+const thirdPartyFetch = (...args) => prevWrappedFetch(...args);
+nbWin.fetch = thirdPartyFetch;
+nbWin.dispatchEvent(
+  new nbWin.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: false } }),
+);
+if (nbWin.fetch !== thirdPartyFetch) {
+  console.error('FAIL: Disabling nativePdfViewer overwrote another script\'s fetch wrapper!');
+  process.exit(1);
+}
+// When disabled, calls pass through to the original fetch without redirecting
+nbWin.fetch('https://static.pw.live/admin/test-notes.pdf');
+if (navigationCount !== 1 || underlyingFetchCalls !== 1) {
+  console.error('FAIL: Disabled nativePdfViewer still intercepted a fetch call!', {
     navigationCount,
     underlyingFetchCalls,
   });

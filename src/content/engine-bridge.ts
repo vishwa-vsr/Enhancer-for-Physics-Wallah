@@ -743,16 +743,94 @@ import {
     // Ignored: localStorage unavailable
   }
 
-  function redirectCurrentNotesUrl(): boolean {
+  function syncNativePdfForCurrentUrl(): boolean {
+    syncFetchInterceptor();
     if (!isNativePdfViewerEnabled) return false;
     return redirectToNativePdfIfOnNotesPage();
+  }
+
+  let origFetch: typeof window.fetch | null = null;
+  let wrappedFetch: typeof window.fetch | null = null;
+
+  function isPlainUnauthenticatedGetFetch(input: RequestInfo | URL, init?: RequestInit): boolean {
+    const method = (
+      init?.method ||
+      (typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET')
+    ).toUpperCase();
+    if (method !== 'GET') return false;
+
+    const hasAuthHeader = (headers: HeadersInit | undefined): boolean => {
+      if (!headers) return false;
+      if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+        return headers.has('authorization');
+      }
+      if (Array.isArray(headers)) {
+        return headers.some(([k]) => k.toLowerCase() === 'authorization');
+      }
+      return Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
+    };
+
+    if (hasAuthHeader(init?.headers)) return false;
+    if (
+      typeof Request !== 'undefined' &&
+      input instanceof Request &&
+      hasAuthHeader(input.headers)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  // Fallback for ?contentId=... notes URLs where PW resolves the PDF via API and fetches it in react-pdf.
+  // Only wrap window.fetch on notes pages while Native PDF Viewer is enabled so PW fetch errors on video pages aren't blamed on this bridge.
+  function syncFetchInterceptor(): void {
+    const shouldIntercept =
+      isNativePdfViewerEnabled && isPwNotesViewerPath(window.location.pathname);
+    try {
+      if (shouldIntercept) {
+        if (wrappedFetch || typeof window.fetch !== 'function') return;
+        const currentFetch = window.fetch;
+        const nextFetch: typeof window.fetch = function (
+          this: Window,
+          input: RequestInfo | URL,
+          init?: RequestInit,
+        ): Promise<Response> {
+          if (
+            isNativePdfViewerEnabled &&
+            isPwNotesViewerPath(window.location.pathname) &&
+            !extractPdfUrlFromNotesUrl(window.location.href) &&
+            isPlainUnauthenticatedGetFetch(input, init)
+          ) {
+            const rawUrl =
+              typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url;
+            if (rawUrl) {
+              const pdfAssetUrl = isDirectPdfAssetUrl(rawUrl, window.location.origin);
+              if (pdfAssetUrl && pdfAssetUrl !== window.location.href) {
+                window.location.replace(pdfAssetUrl);
+                return new Promise<Response>(() => {});
+              }
+            }
+          }
+          return currentFetch.call(this ?? window, input, init);
+        };
+        window.fetch = nextFetch;
+        origFetch = currentFetch;
+        wrappedFetch = nextFetch;
+      } else if (wrappedFetch && origFetch && window.fetch === wrappedFetch) {
+        window.fetch = origFetch;
+        origFetch = null;
+        wrappedFetch = null;
+      }
+    } catch {
+      // Ignored: fetch non-configurable
+    }
   }
 
   window.addEventListener(PW_NATIVE_PDF_EVENT, (event: Event) => {
     const customEvt = event as CustomEvent<{ enabled?: boolean }>;
     if (customEvt && customEvt.detail !== undefined) {
       isNativePdfViewerEnabled = !!customEvt.detail.enabled;
-      redirectCurrentNotesUrl();
+      syncNativePdfForCurrentUrl();
     }
   });
 
@@ -793,7 +871,7 @@ import {
     const original = history[methodName];
     history[methodName] = function (this: History, ...args: unknown[]) {
       const result = original.apply(this, args as Parameters<History['pushState']>);
-      redirectCurrentNotesUrl();
+      syncNativePdfForCurrentUrl();
       return result;
     };
   }
@@ -802,71 +880,10 @@ import {
     wrapHistoryMethod('pushState');
     wrapHistoryMethod('replaceState');
     window.addEventListener('popstate', () => {
-      redirectCurrentNotesUrl();
+      syncNativePdfForCurrentUrl();
     });
   } catch {
     // Ignored: history API non-configurable
-  }
-
-  function isPlainUnauthenticatedGetFetch(input: RequestInfo | URL, init?: RequestInit): boolean {
-    const method = (
-      init?.method ||
-      (typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET')
-    ).toUpperCase();
-    if (method !== 'GET') return false;
-
-    const hasAuthHeader = (headers: HeadersInit | undefined): boolean => {
-      if (!headers) return false;
-      if (typeof Headers !== 'undefined' && headers instanceof Headers) {
-        return headers.has('authorization');
-      }
-      if (Array.isArray(headers)) {
-        return headers.some(([k]) => k.toLowerCase() === 'authorization');
-      }
-      return Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
-    };
-
-    if (hasAuthHeader(init?.headers)) return false;
-    if (
-      typeof Request !== 'undefined' &&
-      input instanceof Request &&
-      hasAuthHeader(input.headers)
-    ) {
-      return false;
-    }
-    return true;
-  }
-
-  // Fallback for ?contentId=... notes URLs where PW resolves the PDF via API and fetches it in react-pdf
-  try {
-    if (typeof window.fetch === 'function') {
-      const origFetch = window.fetch;
-      window.fetch = function (
-        this: Window,
-        input: RequestInfo | URL,
-        init?: RequestInit,
-      ): Promise<Response> {
-        if (
-          isNativePdfViewerEnabled &&
-          isPwNotesViewerPath(window.location.pathname) &&
-          !extractPdfUrlFromNotesUrl(window.location.href) &&
-          isPlainUnauthenticatedGetFetch(input, init)
-        ) {
-          const rawUrl =
-            typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url;
-          if (rawUrl) {
-            const pdfAssetUrl = isDirectPdfAssetUrl(rawUrl, window.location.origin);
-            if (pdfAssetUrl && pdfAssetUrl !== window.location.href) {
-              window.location.replace(pdfAssetUrl);
-              return new Promise<Response>(() => {});
-            }
-          }
-        }
-        return origFetch.call(this ?? window, input, init);
-      };
-    }
-  } catch {
-    // Ignored: fetch non-configurable
   }
 
   // ===== Quick Exit & beforeunload Silencing (Issue #14) =====
