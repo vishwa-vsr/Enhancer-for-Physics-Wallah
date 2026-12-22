@@ -302,17 +302,17 @@ const SVG_PAUSE = `
 </svg>`;
 
 const SVG_PREV = `
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <polyline points="15 18 9 12 15 6"></polyline>
 </svg>`;
 
 const SVG_NEXT = `
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <polyline points="9 18 15 12 9 6"></polyline>
 </svg>`;
 
 const SVG_CLOSE = `
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <line x1="18" y1="6" x2="6" y2="18"></line>
   <line x1="6" y1="6" x2="18" y2="18"></line>
 </svg>`;
@@ -324,20 +324,20 @@ const SVG_ROTATE = `
 </svg>`;
 
 const SVG_ZOOM_IN = `
-<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
   <line x1="12" y1="5" x2="12" y2="19"></line>
   <line x1="5" y1="12" x2="19" y2="12"></line>
 </svg>`;
 
 const SVG_ZOOM_OUT = `
-<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
   <line x1="5" y1="12" x2="19" y2="12"></line>
 </svg>`;
 
 const SVG_SYNC_VIDEO = `
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <polygon points="6 4 17 12 6 20 6 4" fill="currentColor"></polygon>
-  <line x1="18" y1="4" x2="18" y2="20" stroke-width="2.5"></line>
+  <line x1="18" y1="4" x2="18" y2="20" stroke-width="2"></line>
 </svg>`;
 
 function isNativeSlideBadgeWhite(card: HTMLElement): boolean {
@@ -945,9 +945,17 @@ function syncPlayPauseIcon(): void {
   if (!iconContainer || !btn) return;
 
   const isPaused = !video || video.paused;
-  iconContainer.innerHTML = isPaused ? SVG_PLAY : SVG_PAUSE;
+  const nextState = isPaused ? 'paused' : 'playing';
+  const prevState = iconContainer.getAttribute('data-pwc-state');
   btn.title = isPaused ? 'Play Video (Space)' : 'Pause Video (Space)';
   btn.setAttribute('aria-label', isPaused ? 'Play Video' : 'Pause Video');
+  if (prevState === nextState) return;
+
+  iconContainer.setAttribute('data-pwc-state', nextState);
+  iconContainer.innerHTML = isPaused ? SVG_PLAY : SVG_PAUSE;
+  if (prevState !== null) {
+    iconContainer.querySelector('svg')?.classList.add('pwc-icon-swap');
+  }
 }
 
 // Jump video to this slide while preserving paused/playing state

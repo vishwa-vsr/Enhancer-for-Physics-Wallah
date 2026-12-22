@@ -105,9 +105,21 @@
 .btnPrimary {
   background: var(--accent-primary);
   color: #fff;
+  box-shadow: 0 2px 6px rgba(108, 99, 255, 0.35);
+}
+
+:global(body.light-theme) .btnPrimary {
   box-shadow: 0 2px 6px rgba(90, 85, 234, 0.35);
 }
 
 .btnPrimary:hover {
   background: var(--accent-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .card,
+  .btn {
+    transition: none;
+  }
 }

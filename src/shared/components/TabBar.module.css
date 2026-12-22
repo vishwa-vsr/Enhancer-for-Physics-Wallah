@@ -21,7 +21,7 @@
   width: calc(33.333% - 4px);
   background: var(--tab-indicator-bg);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 5px;
   box-shadow: var(--tab-indicator-shadow);
   transition: transform var(--transition-normal);
   z-index: 1;
@@ -39,7 +39,7 @@
   font-size: var(--font-size-sm);
   font-weight: 600;
   padding: 7px 10px;
-  border-radius: var(--radius-md);
+  border-radius: 5px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -59,8 +59,8 @@
 }
 
 .tabIcon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   stroke-width: 2.2px;
   stroke: currentColor;
   fill: none;
@@ -73,4 +73,12 @@
 
 .tabBtn.active .tabIcon {
   color: var(--tab-btn-fg-active);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabIndicator,
+  .tabBtn,
+  .tabIcon {
+    transition: none;
+  }
 }

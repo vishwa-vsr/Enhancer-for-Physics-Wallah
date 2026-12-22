@@ -113,3 +113,14 @@
     transform: rotate(360deg);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .tabBtn,
+  .featureTabContent {
+    transition: none;
+  }
+
+  .spinner {
+    animation-duration: 3s;
+  }
+}

@@ -76,3 +76,10 @@
 .themeBtn:active {
   background-color: var(--bg-control-hover);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .actionBtn,
+  .themeBtn {
+    transition: none;
+  }
+}

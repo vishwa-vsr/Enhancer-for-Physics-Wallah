@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Player Tab**: Renamed **Playback** to **Player** with a play icon, and moved **Smart Lecture Tools** and **Auto-pause on Tab Switch** into it.
 - **Extra Controls & Video Speed**: Merged **Volume Scroll** into **Extra Controls**, and made **Video Speed** match the white text on other cards.
 - **Silence Threshold Slider**: Switched **Silence Threshold** to the plain gray slider with a purple dot and placed **Strict** and **Aggressive** below it.
+- **Cleaner Popups, Corners & Icons**: Lightened dark-mode popups and dropdowns so they stand out over cards, matched nested rounded corners and icon weights, added soft fade-and-blur icon swaps when buttons change state, faded overflowing board and chip edges, and respected the Reduce Motion setting.
 
 ### Fixed
 
@@ -23,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Hands-Off Video Quality**: Left the player's quality settings alone when **Constant Video Quality** is off, stopped losing your picked quality on toggle, and stopped the page helper from loading twice.
 - **Safer Controls & Promo Check**: Guarded speed, play, mute, and fullscreen calls, canceled old Skip Silence switch timers, and tightened the promo check so regular lectures cannot be treated as ads.
 - **Native PDF Download Check**: Kept the PDF download check limited to notes pages when **Native PDF Viewer** is on, so Chrome stops blaming the extension for video-page errors.
+- **Light-Mode Readability & Sizing**: Made the GitHub logo, board scrollbar track, "Copied!" text, review stars, and subtle labels clearer in light mode, replaced the star emoji on the review button with a matching icon, and kept the Dashboard and Slide Viewer from clipping on mobile browsers.
 
 ## [1.1.2.0] - 2026-12-15
 

@@ -13,10 +13,10 @@
   align-items: center;
   position: relative;
   width: 100%;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, 8px);
   border: none;
   outline: none;
-  background-color: var(--bg-control, #232a37);
+  background-color: var(--bg-control, #27272b);
   transition: background-color var(--transition-fast, 150ms ease);
 }
 
@@ -66,7 +66,7 @@
 
 .iconBtn:hover {
   color: var(--text-primary, #f8fafc);
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 .clearIconBtn:hover {
@@ -79,16 +79,26 @@
   position: fixed;
   width: 290px;
   box-sizing: border-box;
-  background-color: var(--bg-card, #191e28);
-  border: var(--card-border, none);
+  background-color: var(--bg-card-hover, #222226);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
   outline: none;
   border-radius: var(--radius-lg, 12px);
   padding: 12px;
-  box-shadow: none;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.2);
   z-index: 99999;
   font-family: var(--font-sans);
   user-select: none;
   animation: popupScale 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:global(body.light-theme) .popup {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 @keyframes popupScale {
@@ -126,7 +136,7 @@
 }
 
 .viewTitleBtn:hover {
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 .navGroup {
@@ -151,7 +161,7 @@
 
 .navBtn:hover {
   color: var(--text-primary, #f8fafc);
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 /* Weekday Headers */
@@ -216,7 +226,7 @@
 }
 
 .dayCell:hover:not(.daySelected) {
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 .dayOtherMonth {
@@ -260,7 +270,7 @@
 }
 
 .gridItemBtn:hover:not(.gridItemSelected) {
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
   border-color: var(--border-subtle, rgba(255, 255, 255, 0.15));
 }
 
@@ -309,4 +319,20 @@
 .todayFooterBtn:hover {
   color: #ffffff;
   background-color: var(--accent-dim, rgba(108, 99, 255, 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    animation: none;
+  }
+
+  .inputControl,
+  .iconBtn,
+  .viewTitleBtn,
+  .navBtn,
+  .dayCell,
+  .gridItemBtn,
+  .footerBtn {
+    transition: none;
+  }
 }

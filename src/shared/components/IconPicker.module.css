@@ -38,6 +38,34 @@
   margin-bottom: 10px;
   overflow-x: auto;
   padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.iconCategoryBar[data-fade-left='true'] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 100%);
+}
+
+.iconCategoryBar[data-fade-right='true'] {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
+
+.iconCategoryBar[data-fade-left='true'][data-fade-right='true'] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
 }
 
 .iconCategoryBar::-webkit-scrollbar {
@@ -122,4 +150,11 @@
 
 .iconBtnSelected {
   box-shadow: 0 0 0 1.5px currentColor inset;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconCategoryChip,
+  .iconBtn {
+    transition: none;
+  }
 }

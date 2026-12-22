@@ -1,7 +1,7 @@
 .sidebar {
   width: 230px;
   min-width: 230px;
-  height: 100vh;
+  height: 100%;
   background-color: var(--bg-card);
   border-right: 1px solid var(--border-subtle);
   display: flex;
@@ -62,7 +62,7 @@
 }
 
 :global(body.light-theme) .navItemActive {
-  background-color: #f0f2f5 !important;
+  background-color: var(--bg-control) !important;
   color: var(--text-primary) !important;
 }
 
@@ -199,7 +199,7 @@
 }
 
 :global(body.light-theme) .subjectItemActive {
-  background-color: #f0f2f5;
+  background-color: var(--bg-control);
   color: var(--text-primary);
 }
 
@@ -303,7 +303,7 @@
 }
 
 :global(body.light-theme) .chapterItemActive {
-  background-color: #f0f2f5;
+  background-color: var(--bg-control);
   color: var(--text-primary);
 }
 
@@ -395,7 +395,7 @@
 }
 
 :global(body.light-theme) .addChapterRowBtn:hover {
-  background-color: #f0f2f5;
+  background-color: var(--bg-control-hover);
   color: var(--text-primary);
 }
 
@@ -437,7 +437,7 @@
 }
 
 :global(body.light-theme) .settingsBtnActive {
-  background-color: #f0f2f5;
+  background-color: var(--bg-control);
   color: var(--text-primary);
 }
 
@@ -517,7 +517,7 @@
 }
 
 :global(body.light-theme) .subjectItemActiveCollapsed {
-  background-color: #f0f2f5 !important;
+  background-color: var(--bg-control) !important;
 }
 
 .sidebarCollapsed .chaptersList {
@@ -538,4 +538,15 @@
   height: 38px;
   flex: initial;
   justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .addBtnSmall,
+  .subjectItem,
+  .subjectMenuBtn,
+  .chapterMenuBtn,
+  .addChapterRowBtn {
+    transition: none;
+  }
 }

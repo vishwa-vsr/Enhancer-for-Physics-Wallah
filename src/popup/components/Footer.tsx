@@ -77,6 +77,7 @@ const StarIcon = () => (
 
 export const Footer = () => {
   const [copied, setCopied] = useState(false);
+  const [shareSwapped, setShareSwapped] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -135,6 +136,7 @@ export const Footer = () => {
         document.body.removeChild(textarea);
       }
 
+      setShareSwapped(true);
       setCopied(true);
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
@@ -183,12 +185,16 @@ export const Footer = () => {
       >
         {copied ? (
           <>
-            <CheckIcon />
+            <span key="check" class={shareSwapped ? 'icon-swap' : undefined}>
+              <CheckIcon />
+            </span>
             Copied!
           </>
         ) : (
           <>
-            <ShareIcon />
+            <span key="share" class={shareSwapped ? 'icon-swap' : undefined}>
+              <ShareIcon />
+            </span>
             Share
           </>
         )}

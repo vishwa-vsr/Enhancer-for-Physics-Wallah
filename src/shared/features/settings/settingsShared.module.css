@@ -276,3 +276,16 @@
     opacity: 1;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .featureConfigRow,
+  .focusShortcutInput,
+  .rangeSlider::-webkit-slider-thumb,
+  .rangeSlider::-moz-range-thumb,
+  .settingsToggleBtn,
+  .resetSpeedBtn,
+  .resetIcon {
+    transition: none;
+    animation: none;
+  }
+}

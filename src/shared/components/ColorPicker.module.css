@@ -43,12 +43,10 @@
 
 .trigger:hover {
   background-color: var(--bg-control-hover);
-  border-color: var(--border-subtle);
 }
 
 .triggerOpen {
   background-color: var(--bg-control-hover);
-  border-color: var(--border-subtle);
   box-shadow: none;
 }
 
@@ -60,6 +58,10 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
   display: block;
+}
+
+:global(body.light-theme) .swatchPreview {
+  border-color: rgba(0, 0, 0, 0.16);
 }
 
 .triggerMd .swatchPreview {
@@ -112,13 +114,18 @@
   position: fixed;
   z-index: 9999;
   width: 240px;
-  background-color: var(--bg-card);
-  border: var(--card-border, none);
+  background-color: var(--bg-card-hover);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg, 12px);
   padding: 12px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
   animation: popIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
+}
+
+:global(body.light-theme) .popover {
+  background-color: var(--bg-card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
 }
 
 @keyframes popIn {
@@ -142,6 +149,11 @@
   user-select: none;
   touch-action: none;
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+:global(body.light-theme) .satValBox,
+:global(body.light-theme) .hueSlider {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
@@ -182,7 +194,7 @@
     #ff00ff 83%,
     #ff0000 100%
   );
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .hueThumb {
@@ -297,5 +309,21 @@
 .presetDotActive {
   border-color: var(--text-primary);
   transform: scale(1.18);
+  box-shadow: 0 0 0 2px var(--bg-card-hover);
+}
+
+:global(body.light-theme) .presetDotActive {
   box-shadow: 0 0 0 2px var(--bg-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .chevron,
+  .popover,
+  .hexInput,
+  .eyedropperBtn,
+  .presetDot {
+    transition: none;
+    animation: none;
+  }
 }

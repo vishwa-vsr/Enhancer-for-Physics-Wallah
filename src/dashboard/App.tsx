@@ -49,9 +49,11 @@ export const App = () => {
   const currentView = activeView.value;
   const taskList = filteredTasks.value;
   const groups = groupedTasks.value;
-  const { layout } = currentDisplaySettings.value;
+  const { layout, groupBy } = currentDisplaySettings.value;
   const isNonPlannerView = currentView.type === 'settings' || currentView.type === 'enhancer';
   const isBoardView = !isNonPlannerView && layout === 'board';
+  const sidebarCollapsed = isSidebarCollapsed.value;
+  const [themeSwapped, setThemeSwapped] = useState(false);
 
   // Smooth left-click drag-to-scroll for board view
   useEffect(() => {
@@ -121,6 +123,55 @@ export const App = () => {
       window.removeEventListener('mouseup', onMouseUp);
     };
   }, [layout]);
+
+  // Scroll-aware edge fade masks for board view
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el || !isBoardView) return;
+
+    const updateEdgeFades = () => {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 1;
+      const fadeLeft = hasOverflow && el.scrollLeft > 1;
+      const fadeRight = hasOverflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      if (fadeLeft) {
+        el.dataset.fadeLeft = 'true';
+      } else {
+        delete el.dataset.fadeLeft;
+      }
+      if (fadeRight) {
+        el.dataset.fadeRight = 'true';
+      } else {
+        delete el.dataset.fadeRight;
+      }
+    };
+
+    updateEdgeFades();
+    el.addEventListener('scroll', updateEdgeFades, { passive: true });
+    window.addEventListener('resize', updateEdgeFades);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateEdgeFades);
+      observer.observe(el);
+    }
+
+    return () => {
+      el.removeEventListener('scroll', updateEdgeFades);
+      window.removeEventListener('resize', updateEdgeFades);
+      observer?.disconnect();
+      delete el.dataset.fadeLeft;
+      delete el.dataset.fadeRight;
+    };
+  }, [
+    isBoardView,
+    groupBy,
+    groups.length,
+    taskList.length,
+    currentView.type,
+    currentView.subjectId,
+    currentView.chapterId,
+    sidebarCollapsed,
+  ]);
 
   const activeSubject =
     currentView.type === 'chapter'
@@ -211,18 +262,23 @@ export const App = () => {
       <button
         type="button"
         class={styles.themeToggleBtn}
-        onClick={toggleTheme}
+        onClick={() => {
+          setThemeSwapped(true);
+          toggleTheme();
+        }}
         title={isLightTheme.value ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
         aria-label="Toggle Theme"
       >
         {isLightTheme.value ? (
           <svg
+            key="moon"
+            class={themeSwapped ? 'icon-swap' : undefined}
             viewBox="0 0 24 24"
             width="15"
             height="15"
             fill="none"
             stroke="currentColor"
-            strokeWidth={2.2}
+            strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
           >
@@ -230,12 +286,14 @@ export const App = () => {
           </svg>
         ) : (
           <svg
+            key="sun"
+            class={themeSwapped ? 'icon-swap' : undefined}
             viewBox="0 0 24 24"
             width="15"
             height="15"
             fill="none"
             stroke="currentColor"
-            strokeWidth={2.2}
+            strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
           >
@@ -282,7 +340,7 @@ export const App = () => {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth={2.5}
+            strokeWidth={2.1}
             strokeLinecap="round"
             strokeLinejoin="round"
             width="14"
@@ -321,6 +379,7 @@ export const App = () => {
               aria-label={isSidebarCollapsed.value ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               <svg
+                class={`${styles.sidebarChevron} ${isSidebarCollapsed.value ? styles.sidebarChevronCollapsed : ''}`}
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -328,9 +387,7 @@ export const App = () => {
                 width={16}
                 height={16}
               >
-                <polyline
-                  points={isSidebarCollapsed.value ? '9 18 15 12 9 6' : '15 18 9 12 15 6'}
-                />
+                <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
             {currentView.type === 'chapter' && activeSubject ? (

@@ -357,3 +357,19 @@
   color: var(--text-secondary);
   user-select: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .hudSection,
+  .hudHeader,
+  .settingsIcon,
+  .snapDot,
+  .tickLabel,
+  .snapResetDefaultsBtn,
+  .snapResetDefaultsBtn svg,
+  .snapInputWrapper,
+  .hudFooterRow,
+  .hotkeysEditor {
+    transition: none;
+    animation: none;
+  }
+}

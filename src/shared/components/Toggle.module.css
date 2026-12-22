@@ -79,3 +79,10 @@
 .monochrome input:focus-visible + .switchSlider {
   box-shadow: 0 0 0 2px var(--text-muted);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .switchSlider,
+  .switchSlider:before {
+    transition: none;
+  }
+}

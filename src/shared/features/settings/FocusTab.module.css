@@ -24,3 +24,9 @@
 .shortcutsExpandBox > div:not(.focusHotkeyNotice):hover {
   background: var(--card-sub-bg-hover, var(--bg-control-hover));
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcutsExpandBox {
+    animation: none;
+  }
+}

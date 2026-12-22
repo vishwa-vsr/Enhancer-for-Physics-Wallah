@@ -190,7 +190,9 @@
   .pwc-speed-slider-container,
   .pwc-speed-container:not(.pwc-escape-collapsed):hover .pwc-speed-slider-container,
   .pwc-speed-container.pwc-expanded .pwc-speed-slider-container,
-  .pwc-slider-ticks {
+  .pwc-slider-ticks,
+  .pwc-tick-label,
+  .pwc-tick-label::before {
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
   }
@@ -808,7 +810,7 @@ div:has(> #footer-right-section > #pwc-controls-tray)
   width: 22px !important;
   height: 22px !important;
   stroke: currentColor !important;
-  stroke-width: 2.3 !important;
+  stroke-width: 2 !important;
   fill: none !important;
   transition: transform 0.2s ease !important;
 }
@@ -1289,6 +1291,21 @@ div:has(> #footer-right-section > #pwc-controls-tray)
   letter-spacing: 0.2px !important;
 }
 
+@keyframes pwc-icon-swap {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.pwc-icon-swap {
+  animation: pwc-icon-swap 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #pwc-player-banner.pwc-player-banner {
     transform: translate(-50%, 0) scale(1) !important;
@@ -1297,6 +1314,10 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 
   .pwc-player-banner-bar-fill {
     transition: none !important;
+  }
+
+  .pwc-icon-swap {
+    animation: none !important;
   }
 }
 
@@ -1421,8 +1442,10 @@ video.vjs-tech:focus-visible {
   z-index: 2 !important;
   width: 100vw !important;
   height: 100vh !important;
+  height: 100dvh !important;
   max-width: 100vw !important;
   max-height: 100vh !important;
+  max-height: 100dvh !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -1457,6 +1480,7 @@ video.vjs-tech:focus-visible {
   min-height: 0 !important;
   width: 100% !important;
   height: calc(100vh - 54px) !important;
+  height: calc(100dvh - 54px) !important;
   background: #000000 !important;
   display: flex !important;
   align-items: center !important;
@@ -1749,6 +1773,17 @@ html.pwc-light-theme .pwc-slide-number-input:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pwc-slide-viewer-modal {
+    animation: none !important;
+  }
+
+  .pwc-instant-hide-btn svg,
+  .pwc-ss-toggle svg,
+  .pwc-ss-bar,
+  .pwc-slide-btn {
+    transition: none !important;
+  }
+
   #pwc-thin-progress-bar.pwc-thin-progress-bar {
     transition: none !important;
   }

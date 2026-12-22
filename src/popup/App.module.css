@@ -109,3 +109,19 @@
   box-sizing: border-box;
   animation: panelFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingOverlay,
+  .activeBody,
+  .pausedBody {
+    transition: none;
+  }
+
+  .spinner {
+    animation-duration: 3s;
+  }
+
+  .tabPanel {
+    animation: none;
+  }
+}

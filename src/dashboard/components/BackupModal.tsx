@@ -95,6 +95,7 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
   const [jsonString, setJsonString] = useState('');
   const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copySwapped, setCopySwapped] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   const hasSelection = includePopupSettings || includeChapters || includeTasks || includeLabels;
@@ -120,6 +121,7 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
           setExportError('Could not load your current settings from browser storage.');
         });
       setCopied(false);
+      setCopySwapped(false);
     }
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -139,6 +141,7 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
         document.execCommand('copy');
         document.body.removeChild(ta);
       }
+      setCopySwapped(true);
       setCopied(true);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
@@ -237,12 +240,16 @@ export const ExportModal = ({ open, onClose }: ExportModalProps) => {
             >
               {copied ? (
                 <>
-                  <CheckIcon />
+                  <span key="copied" class={copySwapped ? 'icon-swap' : undefined}>
+                    <CheckIcon />
+                  </span>
                   Copied!
                 </>
               ) : (
                 <>
-                  <CopyIcon />
+                  <span key="copy" class={copySwapped ? 'icon-swap' : undefined}>
+                    <CopyIcon />
+                  </span>
                   Copy Code
                 </>
               )}

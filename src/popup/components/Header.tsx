@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { isLightTheme, toggleTheme } from '@shared/theme';
 import { saveSetting } from '@shared/storage';
 import { Toggle } from '@shared/components/Toggle';
@@ -61,6 +62,7 @@ const DashboardIcon = () => (
 );
 
 export const Header = () => {
+  const [themeSwapped, setThemeSwapped] = useState(false);
   const logoUrl =
     typeof chrome !== 'undefined' && chrome.runtime?.getURL
       ? chrome.runtime.getURL('icons/icon48.png')
@@ -106,8 +108,17 @@ export const Header = () => {
         <button onClick={openDashboard} class={styles.actionBtn} title="Padhle Dashboard">
           <DashboardIcon />
         </button>
-        <button onClick={toggleTheme} class={styles.themeBtn} title="Toggle Theme">
-          {isLightTheme.value ? <MoonIcon /> : <SunIcon />}
+        <button
+          onClick={() => {
+            setThemeSwapped(true);
+            toggleTheme();
+          }}
+          class={styles.themeBtn}
+          title="Toggle Theme"
+        >
+          <span key={isLightTheme.value ? 'moon' : 'sun'} class={themeSwapped ? 'icon-swap' : undefined}>
+            {isLightTheme.value ? <MoonIcon /> : <SunIcon />}
+          </span>
         </button>
       </div>
     </header>

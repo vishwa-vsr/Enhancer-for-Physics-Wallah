@@ -289,3 +289,13 @@
   color: var(--text-secondary);
   line-height: 1.4;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .codeArea,
+  .uploadZone,
+  .btnSecondary,
+  .btnPrimary,
+  .taskCheckbox {
+    transition: none;
+  }
+}

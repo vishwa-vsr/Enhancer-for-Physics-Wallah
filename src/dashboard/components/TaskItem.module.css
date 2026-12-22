@@ -123,7 +123,7 @@
 }
 
 .noteLink {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #6c63ff);
   text-decoration: underline;
   word-break: break-all;
   cursor: pointer;
@@ -208,7 +208,7 @@
 
 .tagTextBtn:hover,
 .tagTextBtnOpen {
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 .tagTextBtn:focus-visible,
@@ -251,7 +251,7 @@
 .addDateBtn:hover {
   opacity: 1;
   color: var(--accent-primary, #6c63ff);
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 .dateBtn {
@@ -278,7 +278,7 @@
 
 .dateBtn:hover {
   color: var(--text-primary);
-  background-color: var(--bg-control-hover, #2c3444);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 .dateBtnOverdue {
@@ -320,8 +320,8 @@
 
 .menuTriggerBtn:hover,
 .menuTriggerBtnOpen {
-  color: var(--accent-primary, #6366f1);
-  background-color: var(--accent-dim, rgba(99, 102, 241, 0.12));
+  color: var(--accent-primary, #6c63ff);
+  background-color: var(--accent-dim, rgba(108, 99, 255, 0.15));
 }
 
 .menuTriggerBtn:focus-visible {
@@ -332,7 +332,7 @@
 .actionMenu {
   position: fixed;
   min-width: 160px;
-  background-color: var(--bg-card);
+  background-color: var(--bg-card-hover);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md, 8px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
@@ -347,7 +347,7 @@
 }
 
 :global(body.light-theme) .actionMenu {
-  background-color: #ffffff;
+  background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.12),
@@ -387,7 +387,7 @@
   gap: 8px;
   width: 100%;
   padding: 8px 10px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: 3px;
   background: transparent;
   border: none;
   outline: none;
@@ -491,4 +491,25 @@
 
 .actionMenuDeleteConfirm:hover svg {
   color: #ffffff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actionMenu,
+  .actionMenuTop {
+    animation: none;
+  }
+
+  .taskCard,
+  .checkbox,
+  .taskTitle,
+  .tagTextBtn,
+  .addTagBtn,
+  .addDateBtn,
+  .dateBtn,
+  .taskActions,
+  .menuTriggerBtn,
+  .actionMenuItem,
+  .actionMenuItem svg {
+    transition: none;
+  }
 }

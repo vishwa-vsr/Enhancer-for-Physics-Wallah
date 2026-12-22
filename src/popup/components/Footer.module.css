@@ -34,3 +34,13 @@
   color: #10b981 !important;
   font-weight: 600;
 }
+
+:global(body.light-theme) .copied {
+  color: #047857 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+}

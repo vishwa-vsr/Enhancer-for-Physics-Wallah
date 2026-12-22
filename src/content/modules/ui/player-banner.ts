@@ -201,31 +201,43 @@ function renderBannerIcon(container: HTMLElement, icon: PlayerBannerIcon): void 
     return;
   }
 
+  const prevIcon = lastRenderedIcon;
   container.textContent = '';
   lastRenderedIcon = icon;
 
+  let nextSvg: SVGElement | null = null;
   switch (icon) {
     case 'volume-mute':
-      container.appendChild(renderSpeakerSvg('mute'));
+      nextSvg = renderSpeakerSvg('mute');
       break;
     case 'volume-low':
-      container.appendChild(renderSpeakerSvg('low'));
+      nextSvg = renderSpeakerSvg('low');
       break;
     case 'volume-med':
-      container.appendChild(renderSpeakerSvg('med'));
+      nextSvg = renderSpeakerSvg('med');
       break;
     case 'volume-high':
-      container.appendChild(renderSpeakerSvg('high'));
+      nextSvg = renderSpeakerSvg('high');
       break;
     case 'skip-silence':
-      container.appendChild(renderSkipSilenceSvg());
+      nextSvg = renderSkipSilenceSvg();
       break;
     case 'warning':
-      container.appendChild(renderWarningSvg());
+      nextSvg = renderWarningSvg();
       break;
     case 'info':
-      container.appendChild(renderInfoSvg());
+      nextSvg = renderInfoSvg();
       break;
+  }
+
+  if (nextSvg) {
+    const isSameSpeakerVisual =
+      (prevIcon === 'volume-med' && icon === 'volume-high') ||
+      (prevIcon === 'volume-high' && icon === 'volume-med');
+    if (prevIcon !== null && prevIcon !== 'none' && !isSameSpeakerVisual) {
+      nextSvg.classList.add('pwc-icon-swap');
+    }
+    container.appendChild(nextSvg);
   }
 }
 

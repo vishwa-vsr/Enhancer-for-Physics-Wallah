@@ -32,3 +32,9 @@
   margin: 10px -14px 0 -14px;
   width: calc(100% + 28px);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsibleWrapper {
+    transition: none;
+  }
+}

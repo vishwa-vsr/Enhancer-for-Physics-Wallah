@@ -11,6 +11,7 @@ const GROUPING_OPTIONS = [
 
 export const DisplayMenu = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [layoutSwapped, setLayoutSwapped] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const view = activeView.value;
@@ -53,6 +54,9 @@ export const DisplayMenu = () => {
   }, [isOpen]);
 
   const handleLayoutSelect = (nextLayout: LayoutMode) => {
+    if (nextLayout !== layout) {
+      setLayoutSwapped(true);
+    }
     setViewLayout(nextLayout);
   };
 
@@ -75,6 +79,8 @@ export const DisplayMenu = () => {
         <span class={styles.triggerIcon}>
           {layout === 'board' ? (
             <svg
+              key="board"
+              class={layoutSwapped ? 'icon-swap' : undefined}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -88,6 +94,8 @@ export const DisplayMenu = () => {
             </svg>
           ) : (
             <svg
+              key="list"
+              class={layoutSwapped ? 'icon-swap' : undefined}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
