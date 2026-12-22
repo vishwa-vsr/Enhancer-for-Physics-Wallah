@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Extra Controls & Video Speed**: Merged **Volume Scroll** into **Extra Controls**, and made **Video Speed** match the white text on other cards.
 - **Silence Threshold Slider**: Switched **Silence Threshold** to the plain gray slider with a purple dot and placed **Strict** and **Aggressive** below it.
 - **Cleaner Popups, Corners & Icons**: Lightened dark-mode popups and dropdowns so they stand out over cards, matched nested rounded corners and icon weights, added soft fade-and-blur icon swaps when buttons change state, faded overflowing board and chip edges, and respected the Reduce Motion setting.
+- **Better Screen-Size Fit**: Updated the dashboard for phones, split-screen windows, and big monitors. The sidebar shrinks to icons on medium windows and opens as a slide-out menu on narrow ones without changing your desktop setting. Small screens keep the top bar on one row with icon-only **Feedback** and **Display** buttons, tighten **Board** columns and cards, and keep **Settings**, **Enhancer**, menus, and popups from getting cut off.
 
 ### Fixed
 

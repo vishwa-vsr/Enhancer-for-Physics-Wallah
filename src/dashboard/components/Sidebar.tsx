@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'preact/hooks';
 import {
   subjects,
   chapters,
@@ -6,6 +7,9 @@ import {
   expandedSubjects,
   toggleSubjectExpanded,
   isSidebarCollapsed,
+  isMobileSidebarOpen,
+  viewportMode,
+  closeMobileSidebar,
   setSidebarCollapsed,
 } from '../store';
 import { Subject, Chapter } from '../types';
@@ -36,7 +40,17 @@ export const Sidebar = ({
   onEditChapter,
 }: SidebarProps) => {
   const currentView = activeView.value;
-  const isCollapsed = isSidebarCollapsed.value;
+  const isMobile = viewportMode.value === 'mobile';
+  const isMobileOpen = isMobileSidebarOpen.value;
+  const isCollapsed = !isMobile && isSidebarCollapsed.value;
+  const asideRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (isMobile && isMobileOpen) {
+      asideRef.current?.focus();
+    }
+  }, [isMobile, isMobileOpen]);
+
   const enhancerLogoUrl =
     typeof chrome !== 'undefined' && chrome.runtime?.getURL
       ? chrome.runtime.getURL('icons/icon48.png')
@@ -48,8 +62,29 @@ export const Sidebar = ({
     (t) => !t.completed && (!t.subjectId || !t.chapterId),
   ).length;
 
+  const closeIfMobile = () => {
+    if (isMobile) closeMobileSidebar();
+  };
+
   return (
-    <aside class={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
+    <>
+      {isMobile && (
+        <div
+          class={`${styles.backdrop} ${isMobileOpen ? styles.backdropOpen : ''}`}
+          onClick={closeMobileSidebar}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        id="dashboard-sidebar"
+        ref={asideRef}
+        tabIndex={isMobile && isMobileOpen ? -1 : undefined}
+        role={isMobile && isMobileOpen ? 'dialog' : undefined}
+        aria-modal={isMobile && isMobileOpen ? 'true' : undefined}
+        aria-label="Sidebar navigation"
+        aria-hidden={isMobile && !isMobileOpen ? true : undefined}
+        class={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ''} ${isMobile && isMobileOpen ? styles.sidebarDrawerOpen : ''}`}
+      >
       {/* Enhancer Quick View */}
       <div class={styles.enhancerSection}>
         <button
@@ -57,6 +92,7 @@ export const Sidebar = ({
           class={`${styles.navItem} ${currentView.type === 'enhancer' ? styles.navItemActive : ''}`}
           onClick={() => {
             activeView.value = { type: 'enhancer' };
+            closeIfMobile();
           }}
           title={isCollapsed ? 'Enhancer' : undefined}
           aria-label={isCollapsed ? 'Enhancer' : undefined}
@@ -82,6 +118,7 @@ export const Sidebar = ({
           class={`${styles.navItem} ${currentView.type === 'today' ? styles.navItemActive : ''}`}
           onClick={() => {
             activeView.value = { type: 'today' };
+            closeIfMobile();
           }}
           title={isCollapsed ? `Tasks${tasksCount > 0 ? ` (${tasksCount})` : ''}` : undefined}
         >
@@ -108,6 +145,7 @@ export const Sidebar = ({
           class={`${styles.navItem} ${currentView.type === 'inbox' ? styles.navItemActive : ''}`}
           onClick={() => {
             activeView.value = { type: 'inbox' };
+            closeIfMobile();
           }}
           title={isCollapsed ? `Inbox${inboxCount > 0 ? ` (${inboxCount})` : ''}` : undefined}
         >
@@ -140,7 +178,10 @@ export const Sidebar = ({
             <span class={styles.sectionTitle}>Subjects</span>
             <button
               class={styles.addBtnSmall}
-              onClick={onOpenAddSubject}
+              onClick={() => {
+                closeIfMobile();
+                onOpenAddSubject();
+              }}
               title="Add subject"
               aria-label="Add subject"
             >
@@ -201,6 +242,9 @@ export const Sidebar = ({
                             chapterId: subChapters.length > 0 ? subChapters[0].id : '',
                           };
                         }
+                        if (subChapters.length === 0) {
+                          closeIfMobile();
+                        }
                       }
                     }}
                   >
@@ -221,6 +265,7 @@ export const Sidebar = ({
                         aria-label={`Options for ${sub.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
+                          closeIfMobile();
                           onRenameSubject(sub);
                         }}
                       >
@@ -245,6 +290,7 @@ export const Sidebar = ({
                                 subjectId: sub.id,
                                 chapterId: chap.id,
                               };
+                              closeIfMobile();
                             }}
                           >
                             <div class={styles.chapterLeft}>
@@ -264,6 +310,7 @@ export const Sidebar = ({
                                 aria-label={`Options for ${chap.name}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  closeIfMobile();
                                   onEditChapter(chap);
                                 }}
                               >
@@ -280,6 +327,7 @@ export const Sidebar = ({
                           class={styles.addChapterRowBtn}
                           onClick={(e) => {
                             e.stopPropagation();
+                            closeIfMobile();
                             onOpenAddChapter(sub.id);
                           }}
                         >
@@ -310,6 +358,7 @@ export const Sidebar = ({
           class={`${styles.settingsBtn} ${currentView.type === 'settings' ? styles.settingsBtnActive : ''}`}
           onClick={() => {
             activeView.value = { type: 'settings' };
+            closeIfMobile();
           }}
           title={isCollapsed ? 'Settings' : undefined}
         >
@@ -328,5 +377,6 @@ export const Sidebar = ({
         </button>
       </div>
     </aside>
+    </>
   );
 };

@@ -16,6 +16,8 @@
   border: none;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 /* Appearance Card (Compact layout) */
@@ -31,14 +33,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   margin-bottom: 16px;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .cardTitleGroup {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .cardIcon {
@@ -70,6 +74,8 @@
   border-radius: 9999px;
   border: none;
   line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Appearance Card Row (2 Compact Switches Side-by-Side) */
@@ -79,7 +85,7 @@
   gap: 10px;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .appearanceRow {
     grid-template-columns: 1fr;
   }
@@ -91,6 +97,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
+  min-width: 0;
   background-color: var(--bg-control);
   border-radius: var(--radius-sm, 6px);
   border: none;
@@ -107,7 +114,8 @@
   font-weight: 500;
   color: var(--text-primary);
   user-select: none;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* Study Labels Grid & Modern Tag Styling */
@@ -132,6 +140,8 @@
   cursor: pointer;
   user-select: none;
   line-height: 1.2;
+  max-width: 100%;
+  box-sizing: border-box;
   transition:
     filter 0.15s ease,
     box-shadow 0.15s ease;
@@ -148,6 +158,8 @@
 
 .labelChipText {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1;
   text-box: trim-both cap alphabetic;
 }
@@ -188,12 +200,15 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .colorAndActionRow {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .colorPickerWrap {
@@ -204,6 +219,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .addTagBtn {
@@ -272,6 +290,8 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .storageUsedText {
@@ -309,7 +329,15 @@
   gap: 10px;
 }
 
-@media (max-width: 500px) {
+@media (max-width: 640px) {
+  .card {
+    padding: 15px;
+  }
+
+  .appearanceCard {
+    padding: 14px;
+  }
+
   .storageStatsGrid {
     grid-template-columns: 1fr;
   }
@@ -323,6 +351,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .storageStatNumber {
@@ -345,7 +374,7 @@
   gap: 10px;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .cardsGrid {
     grid-template-columns: 1fr;
   }
@@ -355,6 +384,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   padding: 11px 14px;
   background-color: var(--bg-control);
   border-radius: var(--radius-md, 8px);
@@ -440,8 +471,17 @@
 .backupActionsRow {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.backupActionGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .backupActionBtn {
@@ -457,6 +497,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  max-width: 100%;
+  box-sizing: border-box;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
@@ -480,7 +523,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
+  white-space: nowrap;
+  max-width: 100%;
+  box-sizing: border-box;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;

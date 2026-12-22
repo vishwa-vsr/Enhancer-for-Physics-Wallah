@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 6px 0 0 0;
+  min-width: 0;
 }
 
 .description {
@@ -135,6 +136,7 @@
 .leftActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-right: auto;
 }
@@ -288,6 +290,41 @@
   font-size: 12.5px;
   color: var(--text-secondary);
   line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .modalBody {
+    gap: 12px;
+  }
+
+  .checkboxGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .codeArea {
+    height: 150px;
+  }
+
+  .actionsRow {
+    gap: 8px;
+  }
+
+  .leftActions {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .btnSecondary,
+  .btnPrimary,
+  .actionsRow .modalDangerBtn {
+    max-width: 100%;
+  }
+}
+
+@media (max-height: 640px) {
+  .codeArea {
+    height: 130px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

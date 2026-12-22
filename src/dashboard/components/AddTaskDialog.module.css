@@ -2,8 +2,8 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-width: 0;
 }
 
 .columnsContainer {
@@ -11,24 +11,28 @@
   grid-template-columns: 1fr 285px;
   gap: 28px;
   align-items: stretch;
+  min-width: 0;
 }
 
 .leftColumn {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .rightColumn {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
 }
 
 .rightMetaFields {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .formGroupFlush {
@@ -110,5 +114,25 @@
   .taskModalFooter {
     margin-top: 16px;
     padding-top: 0;
+  }
+}
+
+@media (max-height: 650px) {
+  .columnsContainer {
+    gap: 20px;
+  }
+
+  .leftColumn,
+  .rightMetaFields {
+    gap: 12px;
+  }
+
+  .textarea {
+    min-height: 80px;
+    height: 120px;
+  }
+
+  .taskModalFooter {
+    padding-top: 12px;
   }
 }

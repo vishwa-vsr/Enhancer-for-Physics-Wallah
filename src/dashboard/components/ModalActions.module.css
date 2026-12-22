@@ -4,6 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
   padding-top: 4px;
@@ -15,8 +16,10 @@
 
 .footerRightActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+  margin-left: auto;
 }
 
 .cancelBtn {
@@ -79,4 +82,20 @@
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+}
+
+@media (max-width: 400px) {
+  .modalFooter {
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .footerRightActions {
+    gap: 8px;
+  }
+
+  .cancelBtn,
+  .submitBtn {
+    padding: 0 12px;
+  }
 }

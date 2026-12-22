@@ -540,8 +540,63 @@
   justify-content: center;
 }
 
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.backdropOpen {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0s;
+}
+
+@media (max-width: 640px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(260px, 82vw);
+    min-width: 0;
+    max-width: 82vw;
+    z-index: 210;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    outline: none;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    transition:
+      transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s linear 0.22s;
+  }
+
+  .sidebarDrawerOpen {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s linear 0s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
+  .sidebarDrawerOpen,
+  .backdrop,
+  .backdropOpen,
   .addBtnSmall,
   .subjectItem,
   .subjectMenuBtn,

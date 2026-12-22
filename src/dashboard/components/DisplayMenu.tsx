@@ -12,6 +12,7 @@ const GROUPING_OPTIONS = [
 export const DisplayMenu = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [layoutSwapped, setLayoutSwapped] = useState(false);
+  const [mobilePopoverTop, setMobilePopoverTop] = useState<number | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const view = activeView.value;
@@ -23,8 +24,19 @@ export const DisplayMenu = () => {
     setIsOpen(false);
   }, [view.type, view.subjectId, view.chapterId]);
 
+  const measureMobilePopoverTop = (): number | null => {
+    if (window.innerWidth <= 640 && wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect();
+      return Math.max(12, Math.round(rect.bottom + 8));
+    }
+    return null;
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setMobilePopoverTop(null);
+      return;
+    }
 
     const handlePointerDown = (e: MouseEvent) => {
       const target = e.target as Node | null;
@@ -44,12 +56,20 @@ export const DisplayMenu = () => {
       }
     };
 
+    const updatePopoverPosition = () => {
+      setMobilePopoverTop(measureMobilePopoverTop());
+    };
+
+    updatePopoverPosition();
+
     document.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', updatePopoverPosition);
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', updatePopoverPosition);
     };
   }, [isOpen]);
 
@@ -72,9 +92,17 @@ export const DisplayMenu = () => {
         class={`${styles.triggerBtn} ${isOpen ? styles.triggerBtnOpen : ''} ${
           isModified ? styles.triggerBtnActive : ''
         }`}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          setIsOpen((prev) => {
+            if (!prev) {
+              setMobilePopoverTop(measureMobilePopoverTop());
+            }
+            return !prev;
+          });
+        }}
         aria-expanded={isOpen}
         aria-label="Display options"
+        title="Display"
       >
         <span class={styles.triggerIcon}>
           {layout === 'board' ? (
@@ -112,11 +140,14 @@ export const DisplayMenu = () => {
             </svg>
           )}
         </span>
-        <span>Display</span>
+        <span class={styles.triggerLabel}>Display</span>
       </button>
 
       {isOpen && (
-        <div class={styles.popover}>
+        <div
+          class={styles.popover}
+          style={mobilePopoverTop !== null ? { top: `${mobilePopoverTop}px` } : undefined}
+        >
           {/* Layout Section */}
           <div class={styles.section}>
             <div class={styles.sectionHeader}>

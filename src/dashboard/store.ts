@@ -35,33 +35,87 @@ export const expandedSubjects = signal<Record<string, boolean>>({});
 export const displaySettings = signal<Record<string, ViewDisplaySettings>>({});
 
 const SIDEBAR_COLLAPSED_KEY = 'pw_sidebar_collapsed';
-const savedSidebarCollapsed =
-  typeof localStorage !== 'undefined'
-    ? localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
-    : false;
+const MOBILE_QUERY = '(max-width: 640px)';
+const MEDIUM_QUERY = '(min-width: 641px) and (max-width: 1023px)';
 
-export const isSidebarCollapsed = signal<boolean>(savedSidebarCollapsed);
+export type ViewportMode = 'mobile' | 'medium' | 'desktop';
 
-export function toggleSidebarCollapsed(): void {
-  const nextVal = !isSidebarCollapsed.value;
-  isSidebarCollapsed.value = nextVal;
+function readSavedSidebarCollapsed(): boolean {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(nextVal));
-    }
+    return typeof localStorage !== 'undefined'
+      ? localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
+      : false;
   } catch {
-    // Ignore localStorage error
+    return false;
   }
 }
 
-export function setSidebarCollapsed(collapsed: boolean): void {
-  isSidebarCollapsed.value = collapsed;
+function writeSavedSidebarCollapsed(collapsed: boolean): void {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
     }
   } catch {
     // Ignore localStorage error
+  }
+}
+
+export function getViewportMode(): ViewportMode {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'desktop';
+  }
+  if (window.matchMedia(MOBILE_QUERY).matches) return 'mobile';
+  if (window.matchMedia(MEDIUM_QUERY).matches) return 'medium';
+  return 'desktop';
+}
+
+const initialViewportMode = getViewportMode();
+let desktopSidebarCollapsed = readSavedSidebarCollapsed();
+
+export const viewportMode = signal<ViewportMode>(initialViewportMode);
+export const isSidebarCollapsed = signal<boolean>(
+  initialViewportMode === 'medium' ? true : desktopSidebarCollapsed,
+);
+export const isMobileSidebarOpen = signal<boolean>(false);
+
+export function syncViewportMode(nextMode: ViewportMode = getViewportMode()): void {
+  if (viewportMode.value === nextMode) return;
+  viewportMode.value = nextMode;
+  isMobileSidebarOpen.value = false;
+
+  if (nextMode === 'medium') {
+    isSidebarCollapsed.value = true;
+  } else if (nextMode === 'desktop') {
+    isSidebarCollapsed.value = desktopSidebarCollapsed;
+  }
+}
+
+export function closeMobileSidebar(): void {
+  isMobileSidebarOpen.value = false;
+}
+
+export function toggleSidebarCollapsed(): void {
+  if (viewportMode.value === 'mobile') {
+    isMobileSidebarOpen.value = !isMobileSidebarOpen.value;
+    return;
+  }
+  const nextVal = !isSidebarCollapsed.value;
+  isSidebarCollapsed.value = nextVal;
+  if (viewportMode.value === 'desktop') {
+    desktopSidebarCollapsed = nextVal;
+    writeSavedSidebarCollapsed(nextVal);
+  }
+}
+
+export function setSidebarCollapsed(collapsed: boolean): void {
+  if (viewportMode.value === 'mobile') {
+    isMobileSidebarOpen.value = !collapsed;
+    return;
+  }
+  isSidebarCollapsed.value = collapsed;
+  if (viewportMode.value === 'desktop') {
+    desktopSidebarCollapsed = collapsed;
+    writeSavedSidebarCollapsed(collapsed);
   }
 }
 

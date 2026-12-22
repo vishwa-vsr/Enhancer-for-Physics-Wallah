@@ -110,8 +110,12 @@ export const DatePicker = ({
   const updateCoords = () => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const popupWidth = 290;
-    const popupHeight = 330;
+    const edgePadding = window.innerWidth <= 400 ? 8 : 16;
+    const popupWidth = Math.min(
+      popupRef.current?.offsetWidth || 290,
+      window.innerWidth - edgePadding * 2,
+    );
+    const popupHeight = popupRef.current?.offsetHeight || 330;
 
     let top = rect.bottom + 8;
     const spaceBelow = window.innerHeight - rect.bottom;
@@ -120,18 +124,12 @@ export const DatePicker = ({
       top = rect.top - popupHeight - 8;
     }
 
-    if (top < 12) top = 12;
-    if (top + popupHeight > window.innerHeight - 12) {
-      top = Math.max(12, window.innerHeight - popupHeight - 12);
-    }
+    const maxTop = Math.max(12, window.innerHeight - popupHeight - 12);
+    top = Math.min(Math.max(12, top), maxTop);
 
     let left = rect.left;
-    if (left + popupWidth > window.innerWidth - 16) {
-      left = window.innerWidth - popupWidth - 16;
-    }
-    if (left < 16) {
-      left = 16;
-    }
+    const maxLeft = Math.max(edgePadding, window.innerWidth - popupWidth - edgePadding);
+    left = Math.min(Math.max(edgePadding, left), maxLeft);
 
     setCoords({ top, left });
   };

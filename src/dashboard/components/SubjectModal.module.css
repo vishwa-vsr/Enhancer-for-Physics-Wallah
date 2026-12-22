@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .label {
@@ -46,4 +47,14 @@
   border: none;
   outline: none;
   box-shadow: none;
+}
+
+@media (max-width: 400px) {
+  .formGroup {
+    margin-bottom: 14px;
+  }
+
+  .nameColorRow {
+    gap: 8px;
+  }
 }

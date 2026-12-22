@@ -14,6 +14,10 @@ import {
   deleteChapter,
   deleteTask,
   isSidebarCollapsed,
+  isMobileSidebarOpen,
+  viewportMode,
+  syncViewportMode,
+  closeMobileSidebar,
   toggleSidebarCollapsed,
 } from './store';
 import { Subject, Chapter, Task } from './types';
@@ -38,6 +42,8 @@ export const App = () => {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const boardRef = useRef<HTMLDivElement>(null);
+  const sidebarToggleRef = useRef<HTMLButtonElement>(null);
+  const wasMobileDrawerOpenRef = useRef(false);
 
   useEffect(() => {
     initTheme();
@@ -46,14 +52,58 @@ export const App = () => {
     initSettingsStore();
   }, []);
 
+  // Track viewport breakpoints without overwriting saved desktop sidebar state
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mobileQuery = window.matchMedia('(max-width: 640px)');
+    const mediumQuery = window.matchMedia('(min-width: 641px) and (max-width: 1023px)');
+
+    const handleChange = () => syncViewportMode();
+    handleChange();
+
+    mobileQuery.addEventListener('change', handleChange);
+    mediumQuery.addEventListener('change', handleChange);
+    return () => {
+      mobileQuery.removeEventListener('change', handleChange);
+      mediumQuery.removeEventListener('change', handleChange);
+    };
+  }, []);
+
   const currentView = activeView.value;
   const taskList = filteredTasks.value;
   const groups = groupedTasks.value;
   const { layout, groupBy } = currentDisplaySettings.value;
   const isNonPlannerView = currentView.type === 'settings' || currentView.type === 'enhancer';
   const isBoardView = !isNonPlannerView && layout === 'board';
+  const isMobile = viewportMode.value === 'mobile';
+  const mobileDrawerOpen = isMobileSidebarOpen.value;
   const sidebarCollapsed = isSidebarCollapsed.value;
   const [themeSwapped, setThemeSwapped] = useState(false);
+
+  // Mobile drawer Escape handling and focus restoration
+  useEffect(() => {
+    const anyModalOpen = taskModalOpen || subjectModalOpen || chapterModalOpen;
+    if (isMobile && mobileDrawerOpen) {
+      wasMobileDrawerOpenRef.current = true;
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' && !anyModalOpen) {
+          e.stopPropagation();
+          closeMobileSidebar();
+        }
+      };
+      document.addEventListener('keydown', onKeyDown);
+      return () => {
+        document.removeEventListener('keydown', onKeyDown);
+      };
+    }
+
+    if (wasMobileDrawerOpenRef.current) {
+      wasMobileDrawerOpenRef.current = false;
+      if (isMobile && !anyModalOpen) {
+        sidebarToggleRef.current?.focus();
+      }
+    }
+  }, [isMobile, mobileDrawerOpen, taskModalOpen, subjectModalOpen, chapterModalOpen]);
 
   // Smooth left-click drag-to-scroll for board view
   useEffect(() => {
@@ -315,6 +365,7 @@ export const App = () => {
         class={styles.feedbackBtn}
         onClick={handleFeedbackClick}
         title="Feedback"
+        aria-label="Feedback"
       >
         <svg
           viewBox="0 0 24 24"
@@ -368,27 +419,67 @@ export const App = () => {
       />
 
       {/* Main Area */}
-      <div class={styles.mainWrapper}>
+      <div
+        class={styles.mainWrapper}
+        inert={isMobile && mobileDrawerOpen ? true : undefined}
+      >
         <header class={styles.pinnedHeader}>
           <div class={styles.headerTitleGroup}>
             <button
+              ref={sidebarToggleRef}
               type="button"
               class={styles.sidebarToggleBtn}
               onClick={toggleSidebarCollapsed}
-              title={isSidebarCollapsed.value ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-label={isSidebarCollapsed.value ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={
+                isMobile
+                  ? mobileDrawerOpen
+                    ? 'Close navigation menu'
+                    : 'Open navigation menu'
+                  : sidebarCollapsed
+                    ? 'Expand sidebar'
+                    : 'Collapse sidebar'
+              }
+              aria-label={
+                isMobile
+                  ? mobileDrawerOpen
+                    ? 'Close navigation menu'
+                    : 'Open navigation menu'
+                  : sidebarCollapsed
+                    ? 'Expand sidebar'
+                    : 'Collapse sidebar'
+              }
+              aria-expanded={isMobile ? mobileDrawerOpen : !sidebarCollapsed}
+              aria-controls="dashboard-sidebar"
             >
-              <svg
-                class={`${styles.sidebarChevron} ${isSidebarCollapsed.value ? styles.sidebarChevronCollapsed : ''}`}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.3}
-                width={16}
-                height={16}
-              >
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
+              {isMobile ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  width={16}
+                  height={16}
+                  aria-hidden="true"
+                >
+                  <line x1="4" y1="7" x2="20" y2="7" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="17" x2="20" y2="17" />
+                </svg>
+              ) : (
+                <svg
+                  class={`${styles.sidebarChevron} ${sidebarCollapsed ? styles.sidebarChevronCollapsed : ''}`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.3}
+                  width={16}
+                  height={16}
+                  aria-hidden="true"
+                >
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              )}
             </button>
             {currentView.type === 'chapter' && activeSubject ? (
               <div class={styles.chapterTitleBlock}>

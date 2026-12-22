@@ -1,6 +1,7 @@
 .container {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   margin: 0 0 60px 0;
   display: flex;
   flex-direction: column;
@@ -11,8 +12,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .tabList {
@@ -22,7 +24,15 @@
   padding: 4px;
   background-color: var(--tab-nav-bg);
   border-radius: var(--radius-lg, 12px);
-  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabList::-webkit-scrollbar {
+  display: none;
 }
 
 .tabBtn {
@@ -85,6 +95,7 @@
 }
 
 .featureTabContent {
+  min-width: 0;
   transition: opacity var(--transition-fast, 150ms ease);
 }
 
@@ -111,6 +122,44 @@
 @keyframes enhancerSpin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .topBar {
+    gap: 8px;
+  }
+
+  .tabBtn {
+    padding: 7px 10px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+
+  .masterSwitchCard {
+    padding: 7px 12px;
+    gap: 8px;
+  }
+
+  .masterSwitchLabel {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tabList {
+    width: 100%;
+  }
+
+  .tabBtn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .masterSwitchCard {
+    width: 100%;
+    justify-content: space-between;
+    box-sizing: border-box;
   }
 }
 

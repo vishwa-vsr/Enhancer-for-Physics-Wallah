@@ -593,24 +593,26 @@ export const SettingsView = () => {
               </div>
 
               <div class={styles.backupActionsRow}>
-                <button
-                  type="button"
-                  class={styles.backupActionBtn}
-                  onClick={() => setShowExportModal(true)}
-                  title="Export your extension settings"
-                >
-                  <ExportActionIcon />
-                  Export Settings
-                </button>
-                <button
-                  type="button"
-                  class={styles.backupActionBtn}
-                  onClick={() => setShowImportModal(true)}
-                  title="Import extension settings from backup"
-                >
-                  <ImportActionIcon />
-                  Import Settings
-                </button>
+                <div class={styles.backupActionGroup}>
+                  <button
+                    type="button"
+                    class={styles.backupActionBtn}
+                    onClick={() => setShowExportModal(true)}
+                    title="Export your extension settings"
+                  >
+                    <ExportActionIcon />
+                    Export Settings
+                  </button>
+                  <button
+                    type="button"
+                    class={styles.backupActionBtn}
+                    onClick={() => setShowImportModal(true)}
+                    title="Import extension settings from backup"
+                  >
+                    <ImportActionIcon />
+                    Import Settings
+                  </button>
+                </div>
                 <button
                   type="button"
                   class={styles.backupResetBtn}

@@ -43,7 +43,9 @@
   font-family: var(--font-sans, inherit);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modalContent::-webkit-scrollbar {
@@ -84,6 +86,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 20px;
   flex-shrink: 0;
 }
@@ -93,12 +96,15 @@
   font-weight: 700;
   color: var(--text-primary);
   margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .modalHeaderRight {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .closeBtn {
@@ -120,6 +126,47 @@
 .closeBtn:hover {
   color: var(--text-primary);
   background-color: var(--bg-control-hover, rgba(255, 255, 255, 0.08));
+}
+
+@media (max-width: 640px) {
+  .modalOverlay {
+    padding: 10px;
+  }
+
+  .sizeSm,
+  .sizeMd,
+  .sizeLg {
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 16px;
+  }
+
+  .modalHeader {
+    margin-bottom: 14px;
+  }
+
+  .modalTitle {
+    font-size: 16.5px;
+  }
+}
+
+@media (max-height: 600px) {
+  .modalOverlay {
+    padding: 10px;
+  }
+
+  .sizeSm,
+  .sizeMd,
+  .sizeLg {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 16px;
+  }
+
+  .modalHeader {
+    margin-bottom: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

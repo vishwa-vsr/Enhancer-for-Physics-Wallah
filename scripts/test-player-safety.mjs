@@ -2790,4 +2790,111 @@ if (s16QualityLevelsTouched !== 0) {
 
 console.log('PASS: DRM try-first audio, worklet reuse, promo check, and quality off-guard passed.');
 
+// ============================================================================
+// Layer 17: Responsive Sidebar Preference Isolation Regression Check
+// ============================================================================
+console.log('[Test 17/17] Verifying resizing/mobile drawer never overwrites saved desktop sidebar preference...');
+
+const s17StoreBuild = await esbuild.build({
+  entryPoints: [path.join(rootDir, 'src/dashboard/store.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+});
+
+const prev17LocalStorage = globalThis.localStorage;
+const s17Map = new Map([['pw_sidebar_collapsed', 'false']]);
+const s17Writes = [];
+globalThis.localStorage = {
+  getItem: (k) => (s17Map.has(k) ? s17Map.get(k) : null),
+  setItem: (k, v) => {
+    const val = String(v);
+    s17Map.set(k, val);
+    s17Writes.push([k, val]);
+  },
+  removeItem: (k) => s17Map.delete(k),
+};
+
+try {
+  const s17Mod = { exports: {} };
+  new Function('exports', 'module', s17StoreBuild.outputFiles[0].text)(s17Mod.exports, s17Mod);
+  const {
+    isSidebarCollapsed,
+    isMobileSidebarOpen,
+    syncViewportMode,
+    toggleSidebarCollapsed,
+    setSidebarCollapsed,
+  } = s17Mod.exports;
+
+  // Desktop starts expanded ("false")
+  if (isSidebarCollapsed.value !== false) {
+    console.error('FAIL: Expected desktop sidebar to start expanded!');
+    process.exit(1);
+  }
+
+  // Medium auto-collapses without writing localStorage; manual session toggle also skips writes
+  syncViewportMode('medium');
+  if (isSidebarCollapsed.value !== true || s17Writes.length !== 0) {
+    console.error('FAIL: Medium auto-collapse state or storage write incorrect!', {
+      collapsed: isSidebarCollapsed.value,
+      writes: s17Writes,
+    });
+    process.exit(1);
+  }
+  toggleSidebarCollapsed();
+  if (isSidebarCollapsed.value !== false || s17Writes.length !== 0) {
+    console.error('FAIL: Medium session toggle wrote localStorage or failed to expand!', {
+      collapsed: isSidebarCollapsed.value,
+      writes: s17Writes,
+    });
+    process.exit(1);
+  }
+
+  // Mobile opens/closes drawer without touching saved desktop preference
+  syncViewportMode('mobile');
+  if (isMobileSidebarOpen.value !== false || s17Writes.length !== 0) {
+    console.error('FAIL: Entering mobile should keep drawer closed without writes!');
+    process.exit(1);
+  }
+  toggleSidebarCollapsed();
+  if (isMobileSidebarOpen.value !== true || s17Writes.length !== 0) {
+    console.error('FAIL: Mobile toggle should open drawer without writing localStorage!');
+    process.exit(1);
+  }
+  setSidebarCollapsed(true);
+  if (isMobileSidebarOpen.value !== false || s17Writes.length !== 0) {
+    console.error('FAIL: Mobile setSidebarCollapsed(true) should close drawer without writes!');
+    process.exit(1);
+  }
+
+  // Back to desktop restores saved expanded state ("false")
+  syncViewportMode('desktop');
+  if (isSidebarCollapsed.value !== false || s17Map.get('pw_sidebar_collapsed') !== 'false') {
+    console.error('FAIL: Returning to desktop did not restore saved expanded state!');
+    process.exit(1);
+  }
+
+  // Desktop toggle persists "true", and resizing away & back preserves "true"
+  toggleSidebarCollapsed();
+  if (s17Map.get('pw_sidebar_collapsed') !== 'true') {
+    console.error('FAIL: Desktop toggle did not persist collapsed state!');
+    process.exit(1);
+  }
+  syncViewportMode('medium');
+  toggleSidebarCollapsed();
+  syncViewportMode('mobile');
+  toggleSidebarCollapsed();
+  syncViewportMode('desktop');
+  if (isSidebarCollapsed.value !== true || s17Map.get('pw_sidebar_collapsed') !== 'true') {
+    console.error('FAIL: Resizing after desktop collapse lost saved preference!');
+    process.exit(1);
+  }
+} finally {
+  globalThis.localStorage = prev17LocalStorage;
+}
+
+console.log('PASS: Responsive sidebar preference isolation passed.');
+
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

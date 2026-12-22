@@ -51,6 +51,11 @@
   top: calc(100% + 8px);
   right: 0;
   width: 268px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 72px);
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+  box-sizing: border-box;
   background-color: var(--bg-card-hover);
   border: 1px solid var(--border-subtle);
   outline: none;
@@ -190,6 +195,28 @@
   width: 100% !important;
   padding: 6px 10px !important;
   font-size: 12.5px !important;
+}
+
+@media (max-width: 640px) {
+  .triggerLabel {
+    display: none;
+  }
+
+  .triggerBtn {
+    width: 32px;
+    height: 31px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .popover {
+    position: fixed;
+    top: 58px;
+    right: 12px;
+    left: auto;
+    width: min(268px, calc(100vw - 24px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

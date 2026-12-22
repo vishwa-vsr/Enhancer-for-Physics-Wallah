@@ -10,6 +10,7 @@
 
 .mainWrapper {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -62,8 +63,8 @@
 
 .contentSettingsWidth {
   width: 100%;
-  max-width: 100%;
-  margin: 0;
+  max-width: 1160px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
@@ -117,6 +118,8 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .breadcrumbSubject {
@@ -185,6 +188,7 @@
 
 /* Board View (Todoist-style Kanban columns) */
 .boardContainer {
+  --board-fade: 32px;
   display: flex;
   align-items: stretch;
   gap: 12px;
@@ -206,28 +210,38 @@
 }
 
 .boardContainer[data-fade-left='true'] {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--board-fade), #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--board-fade), #000 100%);
 }
 
 .boardContainer[data-fade-right='true'] {
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 32px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 32px), transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - var(--board-fade)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - var(--board-fade)),
+    transparent 100%
+  );
 }
 
 .boardContainer[data-fade-left='true'][data-fade-right='true'] {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
-    #000 32px,
-    #000 calc(100% - 32px),
+    #000 var(--board-fade),
+    #000 calc(100% - var(--board-fade)),
     transparent 100%
   );
   mask-image: linear-gradient(
     to right,
     transparent 0,
-    #000 32px,
-    #000 calc(100% - 32px),
+    #000 var(--board-fade),
+    #000 calc(100% - var(--board-fade)),
     transparent 100%
   );
 }
@@ -445,6 +459,136 @@
 
 .sidebarChevronCollapsed {
   transform: rotate(180deg);
+}
+
+@media (min-width: 1440px) {
+  .contentMaxWidth {
+    max-width: 1100px;
+  }
+}
+
+@media (min-width: 1720px) {
+  .contentMaxWidth {
+    max-width: 1220px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pinnedHeader {
+    padding: 22px 20px 14px 20px;
+  }
+
+  .scrollArea {
+    padding: 6px 20px 32px 20px;
+  }
+
+  .scrollAreaBoard {
+    padding: 6px 0 0 0;
+  }
+
+  .boardContainer {
+    padding-left: 20px;
+  }
+
+  .boardContainer::-webkit-scrollbar-track {
+    margin: 0 20px;
+  }
+
+  .boardColumn {
+    width: 296px;
+    min-width: 296px;
+    max-width: 296px;
+  }
+}
+
+@media (max-width: 640px) {
+  .pinnedHeader {
+    padding: 14px 16px 12px 16px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .headerTitleGroup {
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .chapterTitleBlock {
+    gap: 1px;
+  }
+
+  .breadcrumbSubject {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .viewTitle {
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .headerActions {
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .feedbackBtn {
+    width: 32px;
+    height: 31px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .feedbackBtn span {
+    display: none;
+  }
+
+  .addTaskBtn {
+    padding: 6px 10px;
+    gap: 5px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    height: 31px;
+  }
+
+  .scrollArea {
+    padding: 6px 16px 28px 16px;
+  }
+
+  .scrollAreaBoard {
+    padding: 6px 0 0 0;
+  }
+
+  .boardContainer {
+    --board-fade: 16px;
+    padding-left: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .boardContainer::after {
+    flex: 0 0 16px;
+  }
+
+  .boardContainer::-webkit-scrollbar-track {
+    margin: 0 16px;
+  }
+
+  .boardColumn {
+    width: min(300px, calc(100vw - 48px));
+    min-width: min(300px, calc(100vw - 48px));
+    max-width: min(300px, calc(100vw - 48px));
+  }
+
+  .emptyTasksState {
+    padding: 36px 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
