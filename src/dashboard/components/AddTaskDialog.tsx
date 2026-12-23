@@ -16,6 +16,13 @@ import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import { DatePicker } from './DatePicker';
 import { SelectDropdown } from '@shared/components/SelectDropdown';
 import { StudyIcon } from '@shared/components/StudyIcons';
+import { DescriptionView } from './DescriptionView';
+import {
+  FormatAction,
+  applyDescriptionFormat,
+  handleListEnter,
+  toggleCheckboxLine,
+} from '../utils/description';
 import styles from './AddTaskDialog.module.css';
 import modalActions from './ModalActions.module.css';
 
@@ -42,10 +49,11 @@ export const AddTaskDialog = ({
 }: AddTaskDialogProps) => {
   const currentView = activeView.value;
   const hideSubjectChapter = currentView.type === 'inbox';
+  const isScheduledOverview = currentView.type === 'today' || currentView.type === 'today_only';
 
   const getDefaultSubjectId = () => {
     if (editingTask) return editingTask.subjectId || '';
-    if (currentView.type === 'inbox' || currentView.type === 'today') {
+    if (currentView.type === 'inbox' || isScheduledOverview) {
       return '';
     }
     return defaultSubjectId || currentView.subjectId || subjects.value[0]?.id || '';
@@ -97,15 +105,68 @@ export const AddTaskDialog = ({
 
   const defaultDueDate = editingTask
     ? editingTask.dueDate || ''
-    : currentView.type === 'today'
+    : isScheduledOverview
       ? getLocalDateStr()
       : '';
 
   const [title, setTitle] = useState(editingTask?.title || '');
   const [dueDate, setDueDate] = useState(defaultDueDate);
   const [description, setDescription] = useState(editingTask?.description || '');
+  const [isDescPreview, setIsDescPreview] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string>(getValidInitialTag(editingTask));
   const inputRef = useRef<HTMLInputElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
+
+  const restoreDescSelection = (start: number, end: number) => {
+    requestAnimationFrame(() => {
+      const el = descRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(start, end);
+    });
+  };
+
+  const handleFormatAction = (action: FormatAction) => {
+    const el = descRef.current;
+    if (!el || isDescPreview) return;
+    const start = el.selectionStart ?? description.length;
+    const end = el.selectionEnd ?? description.length;
+    const result = applyDescriptionFormat(description, start, end, action);
+    setDescription(result.value);
+    restoreDescSelection(result.selStart, result.selEnd);
+  };
+
+  const handleDescriptionKeyDown = (e: KeyboardEvent) => {
+    const el = descRef.current;
+    if (!el) return;
+
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const key = e.key.toLowerCase();
+      if (key === 'b') {
+        e.preventDefault();
+        handleFormatAction('bold');
+        return;
+      }
+      if (key === 'i') {
+        e.preventDefault();
+        handleFormatAction('italic');
+        return;
+      }
+    }
+
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const result = handleListEnter(
+        description,
+        el.selectionStart ?? description.length,
+        el.selectionEnd ?? description.length,
+      );
+      if (result) {
+        e.preventDefault();
+        setDescription(result.value);
+        restoreDescSelection(result.cursor, result.cursor);
+      }
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -115,14 +176,16 @@ export const AddTaskDialog = ({
         setSelectedSubjectId(editingTask.subjectId || '');
         setSelectedChapterId(editingTask.chapterId || '');
         setDescription(editingTask.description || '');
+        setIsDescPreview(false);
         setSelectedTag(getValidInitialTag(editingTask));
       } else {
         setTitle('');
-        setDueDate(currentView.type === 'today' ? getLocalDateStr() : '');
+        setDueDate(isScheduledOverview ? getLocalDateStr() : '');
         setDescription('');
+        setIsDescPreview(false);
         setSelectedTag('');
         const subId =
-          currentView.type === 'inbox' || currentView.type === 'today'
+          currentView.type === 'inbox' || isScheduledOverview
             ? ''
             : defaultSubjectId || currentView.subjectId || subjects.value[0]?.id || '';
         setSelectedSubjectId(subId);
@@ -232,13 +295,193 @@ export const AddTaskDialog = ({
 
             <div class={styles.formGroupFlush}>
               <label class={styles.label}>Description</label>
-              <textarea
-                class={styles.textarea}
-                placeholder="Add sub-topics, questions, or lecture notes..."
-                value={description}
-                onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
-                rows={7}
-              />
+              <div class={styles.editorBox}>
+                <div class={styles.editorToolbar}>
+                  <div class={styles.toolbarButtons}>
+                    <button
+                      type="button"
+                      class={styles.toolbarBtn}
+                      title="Bullet list"
+                      aria-label="Bullet list"
+                      disabled={isDescPreview}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleFormatAction('bullet')}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        width="14"
+                        height="14"
+                        aria-hidden="true"
+                      >
+                        <line x1="9" y1="6" x2="20" y2="6" />
+                        <line x1="9" y1="12" x2="20" y2="12" />
+                        <line x1="9" y1="18" x2="20" y2="18" />
+                        <circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+                        <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                        <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class={styles.toolbarBtn}
+                      title="Numbered list"
+                      aria-label="Numbered list"
+                      disabled={isDescPreview}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleFormatAction('number')}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        width="14"
+                        height="14"
+                        aria-hidden="true"
+                      >
+                        <line x1="10" y1="6" x2="21" y2="6" />
+                        <line x1="10" y1="12" x2="21" y2="12" />
+                        <line x1="10" y1="18" x2="21" y2="18" />
+                        <text
+                          x="4.5"
+                          y="7.8"
+                          fontSize="6.5"
+                          fontWeight="700"
+                          textAnchor="middle"
+                          fill="currentColor"
+                          stroke="none"
+                        >
+                          1
+                        </text>
+                        <text
+                          x="4.5"
+                          y="13.8"
+                          fontSize="6.5"
+                          fontWeight="700"
+                          textAnchor="middle"
+                          fill="currentColor"
+                          stroke="none"
+                        >
+                          2
+                        </text>
+                        <text
+                          x="4.5"
+                          y="19.8"
+                          fontSize="6.5"
+                          fontWeight="700"
+                          textAnchor="middle"
+                          fill="currentColor"
+                          stroke="none"
+                        >
+                          3
+                        </text>
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class={styles.toolbarBtn}
+                      title="Checklist"
+                      aria-label="Checklist"
+                      disabled={isDescPreview}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleFormatAction('checkbox')}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        width="14"
+                        height="14"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="4" width="18" height="16" rx="3" />
+                        <polyline points="8 12 11 15 16.5 9" />
+                      </svg>
+                    </button>
+                    <span class={styles.toolbarDivider} aria-hidden="true" />
+                    <button
+                      type="button"
+                      class={styles.toolbarBtn}
+                      title="Bold (Ctrl+B)"
+                      aria-label="Bold"
+                      disabled={isDescPreview}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleFormatAction('bold')}
+                    >
+                      <span class={styles.toolbarGlyphBold}>B</span>
+                    </button>
+                    <button
+                      type="button"
+                      class={styles.toolbarBtn}
+                      title="Italic (Ctrl+I)"
+                      aria-label="Italic"
+                      disabled={isDescPreview}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleFormatAction('italic')}
+                    >
+                      <span class={styles.toolbarGlyphItalic}>I</span>
+                    </button>
+                    <button
+                      type="button"
+                      class={styles.toolbarBtn}
+                      title="Heading"
+                      aria-label="Heading"
+                      disabled={isDescPreview}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleFormatAction('heading')}
+                    >
+                      <span class={styles.toolbarGlyphHeading}>H</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    class={`${styles.previewToggleBtn} ${isDescPreview ? styles.previewToggleBtnActive : ''}`}
+                    onClick={() => {
+                      const next = !isDescPreview;
+                      setIsDescPreview(next);
+                      if (!next) {
+                        requestAnimationFrame(() => descRef.current?.focus());
+                      }
+                    }}
+                  >
+                    {isDescPreview ? 'Edit' : 'Preview'}
+                  </button>
+                </div>
+
+                {isDescPreview ? (
+                  <div class={styles.previewPane}>
+                    {description.trim() ? (
+                      <DescriptionView
+                        text={description}
+                        onToggleCheckbox={(lineIndex) => {
+                          setDescription((prev) => toggleCheckboxLine(prev, lineIndex));
+                        }}
+                      />
+                    ) : (
+                      <span class={styles.previewEmpty}>Nothing to preview yet.</span>
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    ref={descRef}
+                    class={styles.textarea}
+                    placeholder="Add sub-topics, questions, or lecture notes..."
+                    value={description}
+                    onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
+                    onKeyDown={handleDescriptionKeyDown}
+                    rows={7}
+                  />
+                )}
+              </div>
             </div>
           </div>
 

@@ -2496,9 +2496,9 @@ try {
   render(h(App, null), mount);
   await new Promise((resolve) => setTimeout(resolve, 60));
 
-  // 1. Default view is Tasks, and Enhancer sits above Tasks in the sidebar
-  if (activeView.value.type !== 'today' || activeEnhancerTab.value !== 'player') {
-    console.error('FAIL: Expected Dashboard to open on Tasks with Enhancer defaulting to Player!', {
+  // 1. Default view is Today, and Enhancer sits above Today and Tasks in the sidebar
+  if (activeView.value.type !== 'today_only' || activeEnhancerTab.value !== 'player') {
+    console.error('FAIL: Expected Dashboard to open on Today with Enhancer defaulting to Player!', {
       view: activeView.value,
       tab: activeEnhancerTab.value,
     });
@@ -2507,8 +2507,12 @@ try {
   const sidebarButtons = [...mount.querySelectorAll('aside button')].map((b) =>
     (b.textContent || '').trim(),
   );
-  if (sidebarButtons[0] !== 'Enhancer' || !sidebarButtons[1]?.startsWith('Tasks')) {
-    console.error('FAIL: Expected Enhancer as first sidebar item above Tasks!', sidebarButtons);
+  if (
+    sidebarButtons[0] !== 'Enhancer' ||
+    !sidebarButtons[1]?.includes('Today') ||
+    !sidebarButtons[2]?.startsWith('Tasks')
+  ) {
+    console.error('FAIL: Expected Enhancer -> Today -> Tasks at top of sidebar!', sidebarButtons);
     process.exit(1);
   }
 
@@ -2896,5 +2900,250 @@ try {
 }
 
 console.log('PASS: Responsive sidebar preference isolation passed.');
+
+// ============================================================================
+// Layer 18: Dashboard Today Tab Filtering, Grouping & Display Isolation
+// ============================================================================
+console.log('[Test 18/18] Verifying Dashboard Today tab filtering, grouping, and display settings...');
+
+const prev18LocalStorage = globalThis.localStorage;
+const s18Map = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (s18Map.has(k) ? s18Map.get(k) : null),
+  setItem: (k, v) => s18Map.set(k, String(v)),
+  removeItem: (k) => s18Map.delete(k),
+};
+
+try {
+  const s18Mod = { exports: {} };
+  new Function('exports', 'module', s17StoreBuild.outputFiles[0].text)(s18Mod.exports, s18Mod);
+  const {
+    tasks,
+    activeView,
+    filteredTasks,
+    groupedTasks,
+    currentDisplaySettings,
+    setViewLayout,
+    rescheduleTasks,
+    collapsedGroups,
+    toggleGroupCollapsed,
+    getLocalDateStr,
+    getLocalTomorrowStr,
+    isTaskPendingForToday,
+  } = s18Mod.exports;
+
+  const todayStr = getLocalDateStr();
+  const tomorrowStr = getLocalTomorrowStr();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = getLocalDateStr(yesterday);
+
+  tasks.value = [
+    { id: 't_overdue', title: 'Overdue', completed: false, dueDate: yesterdayStr, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 1 },
+    { id: 't_today', title: 'Today', completed: false, dueDate: todayStr, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 2 },
+    { id: 't_inbox_today', title: 'Inbox Today', completed: false, dueDate: todayStr, tags: [], subjectId: '', chapterId: '', createdAt: 3 },
+    { id: 't_tomorrow', title: 'Tomorrow', completed: false, dueDate: tomorrowStr, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 4 },
+    { id: 't_undated', title: 'Undated', completed: false, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 5 },
+    { id: 't_done_future_today', title: 'Done Early Today', completed: true, dueDate: tomorrowStr, completedDate: todayStr, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 6 },
+    { id: 't_done_overdue_today', title: 'Done Overdue Today', completed: true, dueDate: yesterdayStr, completedDate: todayStr, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 7 },
+    { id: 't_done_yesterday', title: 'Done Yesterday', completed: true, dueDate: todayStr, completedDate: yesterdayStr, tags: [], subjectId: 's1', chapterId: 'c1', createdAt: 8 },
+  ];
+
+  // Today view includes overdue, due today (incl. inbox), and tasks completed today only
+  activeView.value = { type: 'today_only' };
+  const todayIds = filteredTasks.value.map((t) => t.id).sort();
+  const expectedTodayIds = [
+    't_done_future_today',
+    't_done_overdue_today',
+    't_inbox_today',
+    't_overdue',
+    't_today',
+  ];
+  if (todayIds.join(',') !== expectedTodayIds.join(',')) {
+    console.error('FAIL: Today tab filtered unexpected tasks!', { todayIds, expectedTodayIds });
+    process.exit(1);
+  }
+
+  // Badge count matches pending overdue + today tasks only
+  const badgeCount = tasks.value.filter((t) => isTaskPendingForToday(t, todayStr)).length;
+  if (badgeCount !== 3) {
+    console.error('FAIL: Expected Today badge count to be 3!', { badgeCount });
+    process.exit(1);
+  }
+
+  // Date groups put overdue in __overdue__ and all completed-today tasks in date_<todayStr>
+  const groups = groupedTasks.value;
+  if (groups.length !== 2 || groups[0].id !== '__overdue__' || groups[1].id !== `date_${todayStr}`) {
+    console.error('FAIL: Unexpected Today date groups!', groups.map((g) => g.id));
+    process.exit(1);
+  }
+
+  // Display settings for Today stay isolated from Tasks
+  await setViewLayout('board');
+  activeView.value = { type: 'today' };
+  if (currentDisplaySettings.value.layout !== 'list') {
+    console.error('FAIL: Changing Today layout leaked into Tasks view!', currentDisplaySettings.value);
+    process.exit(1);
+  }
+  if (!filteredTasks.value.some((t) => t.id === 't_tomorrow')) {
+    console.error('FAIL: Tasks view lost tomorrow task!');
+    process.exit(1);
+  }
+
+  // Bulk reschedule moves only specified overdue IDs and ignores empty date strings
+  await rescheduleTasks(['t_overdue'], '');
+  if (tasks.value.find((t) => t.id === 't_overdue')?.dueDate !== yesterdayStr) {
+    console.error('FAIL: rescheduleTasks allowed empty dueDate to wipe date!');
+    process.exit(1);
+  }
+  await rescheduleTasks(['t_overdue'], tomorrowStr);
+  if (
+    tasks.value.find((t) => t.id === 't_overdue')?.dueDate !== tomorrowStr ||
+    tasks.value.find((t) => t.id === 't_today')?.dueDate !== todayStr ||
+    tasks.value.find((t) => t.id === 't_undated')?.dueDate !== undefined
+  ) {
+    console.error('FAIL: rescheduleTasks updated the wrong tasks!');
+    process.exit(1);
+  }
+
+  // Collapsible groups stay isolated per view and persist cleanly
+  activeView.value = { type: 'today_only' };
+  await toggleGroupCollapsed('__overdue__');
+  if (!collapsedGroups.value.today_only?.includes('__overdue__')) {
+    console.error('FAIL: toggleGroupCollapsed did not collapse __overdue__ in today_only!');
+    process.exit(1);
+  }
+  activeView.value = { type: 'today' };
+  if (collapsedGroups.value.today?.includes('__overdue__')) {
+    console.error('FAIL: Collapsed group leaked from today_only into today!');
+    process.exit(1);
+  }
+  activeView.value = { type: 'today_only' };
+  await toggleGroupCollapsed('__overdue__');
+  if (collapsedGroups.value.today_only !== undefined) {
+    console.error('FAIL: Expanding last collapsed group should clear empty view entry!', collapsedGroups.value);
+    process.exit(1);
+  }
+} finally {
+  globalThis.localStorage = prev18LocalStorage;
+}
+
+console.log('PASS: Dashboard Today tab filtering, grouping, and display settings passed.');
+
+// ============================================================================
+// Layer 19: Dashboard Description Parser, Checklist & Toolbar Helpers
+// ============================================================================
+console.log('[Test 19/19] Verifying Dashboard Description parser, checklist toggle, and formatting...');
+
+const s19DescBuild = await esbuild.build({
+  entryPoints: [path.join(rootDir, 'src/dashboard/utils/description.ts')],
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+});
+
+{
+  const s19Mod = { exports: {} };
+  new Function('exports', 'module', s19DescBuild.outputFiles[0].text)(s19Mod.exports, s19Mod);
+  const {
+    parseInlineTokens,
+    parseDescriptionBlocks,
+    getChecklistProgress,
+    toggleCheckboxLine,
+    handleListEnter,
+    applyDescriptionFormat,
+  } = s19Mod.exports;
+
+  // Inline tokens: URL beats *, math stays plain, bold/italic parse cleanly
+  const inline = parseInlineTokens('See https://a.com/x*y*z, **bold**, *ital*, and 2 * 3 * 4');
+  if (
+    inline[1].type !== 'link' ||
+    inline[1].href !== 'https://a.com/x*y*z' ||
+    inline[1].trailing !== ',' ||
+    !inline.some((t) => t.type === 'bold' && t.value === 'bold') ||
+    !inline.some((t) => t.type === 'italic' && t.value === 'ital') ||
+    inline.some((t) => t.type === 'italic' && t.value.includes('3'))
+  ) {
+    console.error('FAIL: Unexpected inline tokens!', inline);
+    process.exit(1);
+  }
+
+  // Blocks + checklist progress
+  const sample = ['## Plan', '- [x] Q1', '- [ ] Q2', '- note', '1. step one', '', 'plain'].join('\n');
+  const blocks = parseDescriptionBlocks(sample);
+  const types = blocks.map((b) => b.type).join(',');
+  if (types !== 'heading,checkbox,checkbox,bullet,number,empty,paragraph') {
+    console.error('FAIL: Unexpected description block types!', types);
+    process.exit(1);
+  }
+  const prog = getChecklistProgress(sample);
+  if (!prog || prog.done !== 1 || prog.total !== 2) {
+    console.error('FAIL: Unexpected checklist progress!', prog);
+    process.exit(1);
+  }
+  if (getChecklistProgress('plain text only') !== null) {
+    console.error('FAIL: Expected null progress when there are no checkboxes!');
+    process.exit(1);
+  }
+
+  // Toggling checkbox only changes target line
+  const toggled = toggleCheckboxLine(sample, 2);
+  if (!toggled.includes('- [x] Q2') || !toggled.includes('- [x] Q1') || !toggled.includes('- note')) {
+    console.error('FAIL: toggleCheckboxLine modified wrong lines!', toggled);
+    process.exit(1);
+  }
+
+  // Smart Enter continuation & exit
+  const enterNum = handleListEnter('1. first', 8, 8);
+  if (!enterNum || enterNum.value !== '1. first\n2. ') {
+    console.error('FAIL: handleListEnter did not increment number!', enterNum);
+    process.exit(1);
+  }
+  const enterCb = handleListEnter('- [x] done', 10, 10);
+  if (!enterCb || enterCb.value !== '- [x] done\n- [ ] ') {
+    console.error('FAIL: handleListEnter did not insert unchecked box!', enterCb);
+    process.exit(1);
+  }
+  const exitList = handleListEnter('- item\n- ', 9, 9);
+  if (!exitList || exitList.value !== '- item\n') {
+    console.error('FAIL: handleListEnter did not exit empty bullet!', exitList);
+    process.exit(1);
+  }
+  if (handleListEnter('- item', 0, 0) !== null || handleListEnter('2. second', 1, 1) !== null) {
+    console.error('FAIL: handleListEnter should ignore cursor inside or before list marker!');
+    process.exit(1);
+  }
+
+  // Toolbar formatting replaces existing list prefix cleanly and skips blank lines
+  const skipBlank = applyDescriptionFormat('- a\n\n- b', 0, 8, 'number');
+  if (skipBlank.value !== '1. a\n\n2. b') {
+    console.error('FAIL: Numbering turned blank line into list item!', skipBlank);
+    process.exit(1);
+  }
+  const converted = applyDescriptionFormat('- a\n- b', 0, 7, 'checkbox');
+  if (converted.value !== '- [ ] a\n- [ ] b') {
+    console.error('FAIL: Converting bullets to checkboxes failed!', converted);
+    process.exit(1);
+  }
+  const unwrapped = applyDescriptionFormat(converted.value, 0, converted.value.length, 'checkbox');
+  if (unwrapped.value !== 'a\nb') {
+    console.error('FAIL: Toggling checkboxes off failed!', unwrapped);
+    process.exit(1);
+  }
+  const bolded = applyDescriptionFormat('hello world', 6, 11, 'bold');
+  if (bolded.value !== 'hello **world**') {
+    console.error('FAIL: Wrapping bold failed!', bolded);
+    process.exit(1);
+  }
+  const unbolded = applyDescriptionFormat(bolded.value, 8, 13, 'bold');
+  if (unbolded.value !== 'hello world') {
+    console.error('FAIL: Unwrapping bold failed!', unbolded);
+    process.exit(1);
+  }
+}
+
+console.log('PASS: Dashboard Description parser, checklist toggle, and formatting passed.');
 
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

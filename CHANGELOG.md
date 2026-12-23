@@ -6,8 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Today Tab**: Added a **Today** tab at the top of the sidebar with today's date inside its icon. It opens by default and shows overdue tasks, tasks due today (including Inbox tasks), and tasks you finished today, while **Tasks** stays as it was.
+- **Overdue Reschedule**: Added a **Reschedule** button on the right side of every **Overdue** section in List and Board views. It opens the calendar pop-up with **Clear** hidden so you can move all overdue tasks in that section at once.
+- **Tomorrow Calendar Shortcut**: Added a **Tomorrow** button next to **Today** at the bottom of the calendar pop-up.
+- **Collapsible List Sections**: Added a left arrow on every **List** view date and label header so you can fold sections out of the way. Closed sections stay remembered per view after you refresh.
+- **Task Description Tools**: Added a toolbar above **Description** for bullets, numbered lists, checklists, bold, italic, headings, and a **Preview** toggle. Pressing `Enter` keeps a list going (or exits on an empty line), and checkboxes work right on the task card with a `done/total` count.
+
 ### Changed
 
+- **Neutral Calendar Colors**: Removed the blue/purple accent from the calendar pop-up (selected day, today's outline, month/year picks, and **Today**/**Tomorrow** buttons) so it uses neutral gray, black, and white instead.
+- **Chapter-Only Task Pills**: Task card pills now show only the chapter name (keeping the subject color) so long chapter names fit better.
 - **Enhancer Sidebar Tab**: Moved **Player**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar.
 - **Simpler Settings**: Removed the tabs from **Settings** so it opens as one clean page again.
 - **Player Tab**: Renamed **Playback** to **Player** with a play icon, and moved **Smart Lecture Tools** and **Auto-pause on Tab Switch** into it.
@@ -18,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- **Description Scrollbar**: Matched the scrollbar inside the **Description** editor, preview, and expanded card notes to the dashboard's thin dark scrollbar, and respected **Hide Dashboard Scrollbars**.
 - **Video-Only Shortcuts & Hiding**: Kept shortcuts, Hold Spacebar, and hiding rules only on video pages so they do not affect Home, Batches, Tests, or Notes (Promo Ad Skipper and Native PDF Viewer still work everywhere on PW).
 - **Cleanup on Leaving Videos**: Cleared hiding rules and player tools right away when you leave a lecture or close a test video solution.
 - **Hide Chat & Doubts Watcher**: Fixed a bug where hiding Live Chat or Doubts stopped the extension from noticing page changes.

@@ -67,12 +67,114 @@
   box-shadow: none;
 }
 
+.editorBox {
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--bg-control);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.editorToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.toolbarButtons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.toolbarBtn {
+  width: 26px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background-color var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+
+.toolbarBtn:hover:not(:disabled) {
+  background-color: var(--bg-control-hover);
+  color: var(--text-primary);
+}
+
+.toolbarBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.toolbarDivider {
+  width: 1px;
+  height: 14px;
+  background-color: var(--border-subtle);
+  margin: 0 4px;
+}
+
+.toolbarGlyphBold {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.toolbarGlyphItalic {
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 600;
+  font-family: Georgia, serif;
+  line-height: 1;
+}
+
+.toolbarGlyphHeading {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.previewToggleBtn {
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+
+.previewToggleBtn:hover {
+  background-color: var(--bg-control-hover);
+  color: var(--text-primary);
+}
+
+.previewToggleBtnActive {
+  background-color: var(--bg-control-hover);
+  color: var(--text-primary);
+}
+
 .textarea {
   width: 100%;
   padding: 10px 14px;
-  border-radius: var(--radius-md, 8px);
+  border-radius: 0;
   border: none;
-  background-color: var(--bg-control);
+  background-color: transparent;
   color: var(--text-primary);
   font-size: 13.5px;
   font-family: var(--font-sans);
@@ -81,8 +183,7 @@
   box-sizing: border-box;
   resize: vertical;
   min-height: 120px;
-  height: 220px;
-  transition: background-color var(--transition-fast, 0.15s ease);
+  height: 186px;
 }
 
 .textarea:focus {
@@ -92,6 +193,63 @@
 }
 
 .textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.previewPane {
+  padding: 10px 14px;
+  min-height: 120px;
+  height: 186px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.textarea,
+.previewPane {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+}
+
+.textarea::-webkit-scrollbar,
+.previewPane::-webkit-scrollbar {
+  width: 6px;
+}
+
+.textarea::-webkit-scrollbar-track,
+.previewPane::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.textarea::-webkit-scrollbar-thumb,
+.previewPane::-webkit-scrollbar-thumb {
+  background-color: var(--border-subtle);
+  border-radius: 6px;
+}
+
+.textarea::-webkit-scrollbar-thumb:hover,
+.previewPane::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+.textarea::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:global(body.hide-dashboard-scrollbars) .textarea,
+:global(body.hide-dashboard-scrollbars) .previewPane {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+:global(body.hide-dashboard-scrollbars) .textarea::-webkit-scrollbar,
+:global(body.hide-dashboard-scrollbars) .previewPane::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.previewEmpty {
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -106,7 +264,8 @@
     gap: 16px;
   }
 
-  .textarea {
+  .textarea,
+  .previewPane {
     min-height: 90px;
     height: 140px;
   }
@@ -127,7 +286,8 @@
     gap: 12px;
   }
 
-  .textarea {
+  .textarea,
+  .previewPane {
     min-height: 80px;
     height: 120px;
   }

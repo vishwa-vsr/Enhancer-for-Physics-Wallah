@@ -29,10 +29,11 @@ export const tasks = signal<Task[]>([]);
 export const customTags = signal<TagItem[]>(DEFAULT_TAGS);
 export type EnhancerTabId = 'player' | 'focus' | 'media';
 
-export const activeView = signal<ActiveView>({ type: 'today' });
+export const activeView = signal<ActiveView>({ type: 'today_only' });
 export const activeEnhancerTab = signal<EnhancerTabId>('player');
 export const expandedSubjects = signal<Record<string, boolean>>({});
 export const displaySettings = signal<Record<string, ViewDisplaySettings>>({});
+export const collapsedGroups = signal<Record<string, string[]>>({});
 
 const SIDEBAR_COLLAPSED_KEY = 'pw_sidebar_collapsed';
 const MOBILE_QUERY = '(max-width: 640px)';
@@ -174,6 +175,10 @@ export async function loadPlannerData(): Promise<void> {
         displaySettings.value = loadedData.displaySettings;
       }
 
+      if (loadedData.collapsedGroups) {
+        collapsedGroups.value = loadedData.collapsedGroups;
+      }
+
       if (hadGhostTags) {
         await persistData();
       }
@@ -190,6 +195,7 @@ export async function loadPlannerData(): Promise<void> {
           if (updated.tasks) tasks.value = updated.tasks;
           if (updated.tags) customTags.value = updated.tags;
           if (updated.displaySettings) displaySettings.value = updated.displaySettings;
+          if (updated.collapsedGroups) collapsedGroups.value = updated.collapsedGroups;
         }
       });
     }
@@ -206,6 +212,7 @@ async function persistData(): Promise<void> {
     tasks: tasks.value,
     tags: customTags.value,
     displaySettings: displaySettings.value,
+    collapsedGroups: collapsedGroups.value,
   };
 
   try {
@@ -277,17 +284,21 @@ export async function deleteSubject(id: string): Promise<void> {
   );
 
   const nextDisplay = { ...displaySettings.value };
+  const nextCollapsed = { ...collapsedGroups.value };
   delete nextDisplay[`subject_${id}`];
+  delete nextCollapsed[`subject_${id}`];
   for (const chapId of chapterIdsToDelete) {
     delete nextDisplay[`chapter_${chapId}`];
+    delete nextCollapsed[`chapter_${chapId}`];
   }
   displaySettings.value = nextDisplay;
+  collapsedGroups.value = nextCollapsed;
 
   if (
     activeView.value.subjectId === id ||
     (activeView.value.chapterId && chapterIdsToDelete.includes(activeView.value.chapterId))
   ) {
-    activeView.value = { type: 'today' };
+    activeView.value = { type: 'today_only' };
   }
   await persistData();
 }
@@ -336,11 +347,14 @@ export async function deleteChapter(id: string): Promise<void> {
   tasks.value = tasks.value.filter((t) => t.chapterId !== id);
 
   const nextDisplay = { ...displaySettings.value };
+  const nextCollapsed = { ...collapsedGroups.value };
   delete nextDisplay[`chapter_${id}`];
+  delete nextCollapsed[`chapter_${id}`];
   displaySettings.value = nextDisplay;
+  collapsedGroups.value = nextCollapsed;
 
   if (activeView.value.chapterId === id) {
-    activeView.value = { type: 'today' };
+    activeView.value = { type: 'today_only' };
   }
   await persistData();
 }
@@ -450,6 +464,13 @@ export async function updateTask(id: string, updates: Partial<Task>): Promise<vo
   await persistData();
 }
 
+export async function rescheduleTasks(ids: string[], dueDate: string): Promise<void> {
+  if (!ids.length || !dueDate) return;
+  const idSet = new Set(ids);
+  tasks.value = tasks.value.map((t) => (idSet.has(t.id) ? { ...t, dueDate } : t));
+  await persistData();
+}
+
 // Tag Management (used in Settings)
 export async function addCustomTag(name: string, color: string): Promise<boolean> {
   const trimmed = name.trim();
@@ -511,6 +532,10 @@ export async function updateCustomTag(
   return true;
 }
 
+export function isTaskPendingForToday(task: Task, todayStr: string = getLocalDateStr()): boolean {
+  return !task.completed && !!task.dueDate && task.dueDate <= todayStr;
+}
+
 // Computed helpers
 export const filteredTasks = computed(() => {
   let list = tasks.value;
@@ -526,6 +551,13 @@ export const filteredTasks = computed(() => {
   } else if (view.type === 'inbox') {
     // Inbox: all tasks that do not have both a subject and a chapter assigned
     list = list.filter((t) => !t.subjectId || !t.chapterId);
+  } else if (view.type === 'today_only') {
+    const todayStr = getLocalDateStr();
+    list = list.filter((t) => {
+      if (!t.dueDate) return false;
+      if (!t.completed) return isTaskPendingForToday(t, todayStr);
+      return t.completedDate === todayStr || (!t.completedDate && t.dueDate === todayStr);
+    });
   } else if (view.type === 'today') {
     const todayStr = getLocalDateStr();
     // Tasks: all tasks with a due date (overdue, today, tomorrow, and future dates).
@@ -585,6 +617,23 @@ export async function setViewGroupBy(groupBy: GroupByMode): Promise<void> {
     ...displaySettings.value,
     [key]: { layout: current.layout, groupBy },
   };
+  await persistData();
+}
+
+export async function toggleGroupCollapsed(groupId: string): Promise<void> {
+  const viewKey = getViewKey(activeView.value);
+  const current = collapsedGroups.value[viewKey] || [];
+  const next = current.includes(groupId)
+    ? current.filter((id) => id !== groupId)
+    : [...current, groupId];
+
+  const nextMap = { ...collapsedGroups.value };
+  if (next.length > 0) {
+    nextMap[viewKey] = next;
+  } else {
+    delete nextMap[viewKey];
+  }
+  collapsedGroups.value = nextMap;
   await persistData();
 }
 
@@ -694,7 +743,7 @@ export const groupedTasks = computed<TaskGroup[]>(() => {
     } else if (
       task.completed &&
       task.completedDate === todayStr &&
-      activeView.value.type === 'today'
+      (activeView.value.type === 'today' || activeView.value.type === 'today_only')
     ) {
       const bucket = dateBuckets.get(todayStr) || [];
       bucket.push(task);

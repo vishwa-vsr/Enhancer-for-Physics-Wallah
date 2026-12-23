@@ -10,9 +10,13 @@ import {
   filteredTasks,
   groupedTasks,
   currentDisplaySettings,
+  getViewKey,
+  collapsedGroups,
+  toggleGroupCollapsed,
   deleteSubject,
   deleteChapter,
   deleteTask,
+  rescheduleTasks,
   isSidebarCollapsed,
   isMobileSidebarOpen,
   viewportMode,
@@ -20,10 +24,11 @@ import {
   closeMobileSidebar,
   toggleSidebarCollapsed,
 } from './store';
-import { Subject, Chapter, Task } from './types';
+import { Subject, Chapter, Task, TaskGroup } from './types';
 import { Sidebar } from './components/Sidebar';
 import { TaskItem } from './components/TaskItem';
 import { DisplayMenu } from './components/DisplayMenu';
+import { DatePicker } from './components/DatePicker';
 import { AddTaskDialog } from './components/AddTaskDialog';
 import { AddSubjectModal } from './components/AddSubjectModal';
 import { AddChapterModal } from './components/AddChapterModal';
@@ -73,6 +78,7 @@ export const App = () => {
   const taskList = filteredTasks.value;
   const groups = groupedTasks.value;
   const { layout, groupBy } = currentDisplaySettings.value;
+  const currentCollapsedIds = collapsedGroups.value[getViewKey(currentView)] || [];
   const isNonPlannerView = currentView.type === 'settings' || currentView.type === 'enhancer';
   const isBoardView = !isNonPlannerView && layout === 'board';
   const isMobile = viewportMode.value === 'mobile';
@@ -234,7 +240,9 @@ export const App = () => {
 
   // View title calculation
   let title = 'Tasks';
-  if (currentView.type === 'today') {
+  if (currentView.type === 'today_only') {
+    title = 'Today';
+  } else if (currentView.type === 'today') {
     title = 'Tasks';
   } else if (currentView.type === 'inbox') {
     title = 'Inbox Tasks';
@@ -302,6 +310,35 @@ export const App = () => {
   const handleEditTask = (t: Task) => {
     setEditingTask(t);
     setTaskModalOpen(true);
+  };
+
+  const renderRescheduleBtn = (group: TaskGroup) => {
+    if (group.id !== '__overdue__' || group.tasks.length === 0) return null;
+    return (
+      <div class={styles.groupHeaderAction}>
+        <DatePicker
+          inline
+          hideClear
+          onChange={(nextDate) => {
+            if (!nextDate) return;
+            rescheduleTasks(
+              group.tasks.map((t) => t.id),
+              nextDate,
+            );
+          }}
+          renderTrigger={({ toggle }) => (
+            <button
+              type="button"
+              class={styles.rescheduleBtn}
+              onClick={toggle}
+              title={`Reschedule all ${group.tasks.length} overdue tasks`}
+            >
+              Reschedule
+            </button>
+          )}
+        />
+      </div>
+    );
   };
 
   const showDisplayMenu =
@@ -523,7 +560,9 @@ export const App = () => {
                         ? 'No tasks in this chapter yet.'
                         : currentView.type === 'inbox'
                           ? 'Your Inbox is empty. Add a quick task without needing a subject or chapter.'
-                          : 'No scheduled tasks yet.'}
+                          : currentView.type === 'today_only'
+                            ? 'Nothing due today.'
+                            : 'No scheduled tasks yet.'}
                     </p>
                   </div>
                 ) : layout === 'board' ? (
@@ -539,6 +578,7 @@ export const App = () => {
                           )}
                           <span class={styles.groupTitle}>{group.title || 'Tasks'}</span>
                           <span class={styles.groupCount}>{group.tasks.length}</span>
+                          {renderRescheduleBtn(group)}
                         </div>
 
                         <div class={styles.boardColumnCards}>
@@ -551,26 +591,59 @@ export const App = () => {
                   </div>
                 ) : (
                   <div class={styles.groupedListContainer}>
-                    {groups.map((group) => (
-                      <section key={group.id} class={styles.groupSection}>
-                        <div class={styles.groupHeader}>
-                          {group.color && (
-                            <span
-                              class={styles.groupDot}
-                              style={{ backgroundColor: group.color }}
-                            />
-                          )}
-                          <span class={styles.groupTitle}>{group.title}</span>
-                          <span class={styles.groupCount}>{group.tasks.length}</span>
-                        </div>
+                    {groups.map((group) => {
+                      const isGroupCollapsed = currentCollapsedIds.includes(group.id);
+                      return (
+                        <section key={group.id} class={styles.groupSection}>
+                          <div
+                            class={`${styles.groupHeader} ${isGroupCollapsed ? styles.groupHeaderCollapsed : ''}`}
+                          >
+                            <button
+                              type="button"
+                              class={styles.groupToggleBtn}
+                              aria-expanded={!isGroupCollapsed}
+                              onClick={() => toggleGroupCollapsed(group.id)}
+                            >
+                              <svg
+                                aria-hidden="true"
+                                class={`${styles.groupChevron} ${!isGroupCollapsed ? styles.groupChevronExpanded : ''}`}
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2.3}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                width={14}
+                                height={14}
+                              >
+                                <polyline points="9 18 15 12 9 6" />
+                              </svg>
+                              {group.color && (
+                                <span
+                                  class={styles.groupDot}
+                                  style={{ backgroundColor: group.color }}
+                                />
+                              )}
+                              <span class={styles.groupTitle}>{group.title}</span>
+                              <span class={styles.groupCount}>{group.tasks.length}</span>
+                            </button>
+                            {renderRescheduleBtn(group)}
+                          </div>
 
-                        <div class={styles.taskList}>
-                          {group.tasks.map((task) => (
-                            <TaskItem key={task.id} task={task} onEditRequest={handleEditTask} />
-                          ))}
-                        </div>
-                      </section>
-                    ))}
+                          {!isGroupCollapsed && (
+                            <div class={styles.taskList}>
+                              {group.tasks.map((task) => (
+                                <TaskItem
+                                  key={task.id}
+                                  task={task}
+                                  onEditRequest={handleEditTask}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })}
                   </div>
                 )}
               </>

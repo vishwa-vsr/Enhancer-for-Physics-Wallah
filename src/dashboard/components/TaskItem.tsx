@@ -16,14 +16,14 @@ import { SelectDropdown } from '@shared/components/SelectDropdown';
 import { getAlphaColor } from '@shared/theme';
 import { sanitizeHexColor } from '@shared/colors';
 import { DatePicker } from './DatePicker';
+import { DescriptionView } from './DescriptionView';
+import { getChecklistProgress, toggleCheckboxLine } from '../utils/description';
 import styles from './TaskItem.module.css';
 
 interface TaskItemProps {
   task: Task;
   onEditRequest?: (task: Task) => void;
 }
-
-const URL_SPLIT_REGEX = /(https?:\/\/[^\s]+)/g;
 
 const TagIcon = () => (
   <svg
@@ -94,31 +94,6 @@ const TrashIcon = () => (
   </svg>
 );
 
-function renderTextWithLinks(text: string) {
-  const parts = text.split(URL_SPLIT_REGEX);
-  return parts.map((part, idx) => {
-    if (part.match(/^https?:\/\/[^\s]+$/)) {
-      const cleanUrl = part.replace(/[.,;!?)]+$/, '');
-      const trailing = part.slice(cleanUrl.length);
-      return (
-        <span key={idx}>
-          <a
-            href={cleanUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class={styles.noteLink}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {cleanUrl}
-          </a>
-          {trailing}
-        </span>
-      );
-    }
-    return part;
-  });
-}
-
 export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
   const currentView = activeView.value;
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
@@ -132,14 +107,14 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
     right?: number;
     left?: number;
   }>({});
-  const descRef = useRef<HTMLParagraphElement>(null);
+  const descRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const pendingFocusTargetRef = useRef<'first' | 'last' | null>(null);
 
   useEffect(() => {
     setIsNoteExpanded(false);
-  }, [task.id, task.description]);
+  }, [task.id]);
 
   useEffect(() => {
     setIsMenuOpen(false);
@@ -275,12 +250,11 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
   const chapter = task.chapterId ? chapters.value.find((c) => c.id === task.chapterId) : null;
   const isInboxTask = !task.subjectId || !task.chapterId;
   const showOrigin = currentView.type !== 'chapter' && currentView.type !== 'inbox';
-  const originText = isInboxTask
-    ? 'Inbox'
-    : [subject?.name, chapter?.name].filter(Boolean).join(' • ');
+  const originText = isInboxTask ? 'Inbox' : chapter?.name || '';
   const originColor = !isInboxTask && subject ? sanitizeHexColor(subject.color, '#6366f1') : null;
   const todayStr = getLocalDateStr();
   const isOverdue = !task.completed && !!task.dueDate && task.dueDate < todayStr;
+  const checklistProgress = getChecklistProgress(task.description);
 
   const getTagColor = (tag: string) => {
     const found = customTags.value.find((t) => t.name.toLowerCase() === tag.toLowerCase());
@@ -323,6 +297,10 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
     : null;
 
   const isNoteExpandable = isNoteOverflowing || isNoteExpanded;
+  const hasInteractiveNoteContent = Boolean(
+    checklistProgress || (task.description && /https?:\/\/[^\s]+/.test(task.description)),
+  );
+  const useButtonRoleForNote = isNoteExpandable && !hasInteractiveNoteContent;
 
   const handleToggleNoteExpanded = (e: Event) => {
     if (!isNoteExpandable) return;
@@ -362,10 +340,12 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
         </p>
         {task.description && (
           <div class={styles.descriptionWrapper}>
-            <p
+            <div
               ref={descRef}
               class={`${styles.taskDescription} ${
-                isNoteExpanded ? styles.taskDescriptionExpanded : styles.taskDescriptionClamped
+                isNoteExpanded
+                  ? styles.taskDescriptionExpanded
+                  : `${styles.taskDescriptionClamped} ${isNoteOverflowing ? styles.taskDescriptionFaded : ''}`
               } ${isNoteExpandable ? styles.taskDescriptionInteractive : ''} ${
                 task.completed ? styles.titleCompleted : ''
               }`}
@@ -380,9 +360,9 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
                     }
                   : undefined
               }
-              role={isNoteExpandable ? 'button' : undefined}
-              tabIndex={isNoteExpandable ? 0 : undefined}
-              aria-expanded={isNoteExpandable ? isNoteExpanded : undefined}
+              role={useButtonRoleForNote ? 'button' : undefined}
+              tabIndex={useButtonRoleForNote ? 0 : undefined}
+              aria-expanded={useButtonRoleForNote ? isNoteExpanded : undefined}
               title={
                 isNoteExpandable
                   ? isNoteExpanded
@@ -391,8 +371,15 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
                   : undefined
               }
             >
-              {renderTextWithLinks(task.description)}
-            </p>
+              <DescriptionView
+                text={task.description}
+                onToggleCheckbox={(lineIndex) => {
+                  if (!task.description) return;
+                  const nextDesc = toggleCheckboxLine(task.description, lineIndex);
+                  updateTask(task.id, { description: nextDesc });
+                }}
+              />
+            </div>
           </div>
         )}
 
@@ -470,6 +457,34 @@ export const TaskItem = ({ task, onEditRequest }: TaskItemProps) => {
               );
             }}
           />
+
+          {/* Checklist progress counter (only shown when description has checkboxes) */}
+          {checklistProgress && (
+            <span
+              class={`${styles.checklistBadge} ${
+                checklistProgress.done === checklistProgress.total ? styles.checklistBadgeDone : ''
+              }`}
+              title={`${checklistProgress.done} of ${checklistProgress.total} checklist items completed`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                width="12"
+                height="12"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <polyline points="8.5 12.5 11 15 16 9" />
+              </svg>
+              <span>
+                {checklistProgress.done}/{checklistProgress.total}
+              </span>
+            </span>
+          )}
 
           {/* Due date / Quick Date Picker */}
           <DatePicker

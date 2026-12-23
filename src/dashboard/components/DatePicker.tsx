@@ -9,6 +9,7 @@ interface DatePickerProps {
   placeholder?: string;
   disabled?: boolean;
   inline?: boolean;
+  hideClear?: boolean;
   renderTrigger?: (props: {
     isOpen: boolean;
     toggle: () => void;
@@ -73,6 +74,7 @@ export const DatePicker = ({
   placeholder = 'dd-mm-yyyy',
   disabled = false,
   inline = false,
+  hideClear = false,
   renderTrigger,
 }: DatePickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -85,6 +87,12 @@ export const DatePicker = ({
   const todayMonth = today.getMonth();
   const todayDate = today.getDate();
   const todayIso = toIsoString(todayYear, todayMonth, todayDate);
+  const tomorrow = new Date(todayYear, todayMonth, todayDate + 1);
+  const tomorrowIso = toIsoString(
+    tomorrow.getFullYear(),
+    tomorrow.getMonth(),
+    tomorrow.getDate(),
+  );
 
   let parsedYear = todayYear;
   let parsedMonth = todayMonth;
@@ -207,11 +215,11 @@ export const DatePicker = ({
     setView('day');
   };
 
-  const handleToday = (e: Event) => {
+  const selectQuickDate = (iso: string, year: number, month: number, e: Event) => {
     e.stopPropagation();
-    onChange(todayIso);
-    setViewYear(todayYear);
-    setViewMonth(todayMonth);
+    onChange(iso);
+    setViewYear(year);
+    setViewMonth(month);
     setIsOpen(false);
     setView('day');
   };
@@ -556,20 +564,33 @@ export const DatePicker = ({
 
             {/* Footer Shortcuts */}
             <div class={styles.footer}>
-              <button
-                type="button"
-                class={`${styles.footerBtn} ${styles.clearFooterBtn}`}
-                onClick={handleClear}
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                class={`${styles.footerBtn} ${styles.todayFooterBtn}`}
-                onClick={handleToday}
-              >
-                Today
-              </button>
+              {!hideClear && (
+                <button
+                  type="button"
+                  class={`${styles.footerBtn} ${styles.clearFooterBtn}`}
+                  onClick={handleClear}
+                >
+                  Clear
+                </button>
+              )}
+              <div class={styles.footerRight}>
+                <button
+                  type="button"
+                  class={`${styles.footerBtn} ${styles.quickDateFooterBtn}`}
+                  onClick={(e) => selectQuickDate(todayIso, todayYear, todayMonth, e)}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  class={`${styles.footerBtn} ${styles.quickDateFooterBtn}`}
+                  onClick={(e) =>
+                    selectQuickDate(tomorrowIso, tomorrow.getFullYear(), tomorrow.getMonth(), e)
+                  }
+                >
+                  Tomorrow
+                </button>
+              </div>
             </div>
           </div>,
           document.body,

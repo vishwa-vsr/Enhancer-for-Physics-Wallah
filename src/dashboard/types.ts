@@ -32,7 +32,9 @@ export interface Subject {
   createdAt: number;
 }
 
-export type ViewType = 'today' | 'inbox' | 'chapter' | 'enhancer' | 'settings';
+// 'today' is the existing "Tasks" view key (kept to preserve saved displaySettings).
+// 'today_only' is the "Today" tab (overdue + due today + completed today).
+export type ViewType = 'today_only' | 'today' | 'inbox' | 'chapter' | 'enhancer' | 'settings';
 
 export type LayoutMode = 'list' | 'board';
 export type GroupByMode = 'date' | 'label';
@@ -61,4 +63,5 @@ export interface StudyPlannerData {
   tasks: Task[];
   tags?: TagItem[];
   displaySettings?: Record<string, ViewDisplaySettings>;
+  collapsedGroups?: Record<string, string[]>;
 }

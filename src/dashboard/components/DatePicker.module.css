@@ -241,14 +241,18 @@
 
 .dayToday:not(.daySelected) {
   font-weight: 700;
-  color: var(--accent-focus, #8b85ff);
-  box-shadow: inset 0 0 0 1.5px var(--accent-primary, #6c63ff);
+  color: var(--text-primary, #f8fafc);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
   border-radius: 8px;
 }
 
+:global(body.light-theme) .dayToday:not(.daySelected) {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.24);
+}
+
 .daySelected {
-  background-color: var(--accent-primary, #6c63ff) !important;
-  color: #ffffff !important;
+  background-color: var(--text-primary, #f8fafc) !important;
+  color: var(--bg-card, #18181b) !important;
   font-weight: 700;
   box-shadow: none;
   border-radius: 8px;
@@ -280,9 +284,9 @@
 }
 
 .gridItemSelected {
-  background-color: var(--accent-primary, #6c63ff);
-  color: #ffffff;
-  border-color: var(--accent-primary, #6c63ff);
+  background-color: var(--text-primary, #f8fafc);
+  color: var(--bg-card, #18181b);
+  border-color: var(--text-primary, #f8fafc);
   font-weight: 600;
 }
 
@@ -316,14 +320,21 @@
   background-color: rgba(239, 68, 68, 0.1);
 }
 
-.todayFooterBtn {
-  color: var(--accent-focus, #8b85ff);
-  font-weight: 600;
+.footerRight {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 
-.todayFooterBtn:hover {
-  color: #ffffff;
-  background-color: var(--accent-dim, rgba(108, 99, 255, 0.2));
+.quickDateFooterBtn {
+  color: var(--text-secondary, #cbd5e1);
+  font-weight: 500;
+}
+
+.quickDateFooterBtn:hover {
+  color: var(--text-primary, #f8fafc);
+  background-color: var(--bg-control-hover, #303036);
 }
 
 @media (prefers-reduced-motion: reduce) {

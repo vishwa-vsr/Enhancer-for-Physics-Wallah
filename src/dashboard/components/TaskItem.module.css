@@ -97,22 +97,25 @@
 }
 
 .taskDescriptionClamped {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  max-height: 44px;
   overflow: hidden;
-  white-space: pre-line;
+}
+
+.taskDescriptionFaded {
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
 }
 
 .taskDescriptionExpanded {
-  white-space: pre-wrap;
-  max-height: 180px;
+  max-height: 220px;
   overflow-y: auto;
   padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
 }
 
 .taskDescriptionExpanded::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .taskDescriptionExpanded::-webkit-scrollbar-track {
@@ -120,19 +123,38 @@
 }
 
 .taskDescriptionExpanded::-webkit-scrollbar-thumb {
-  background-color: var(--border-subtle, rgba(255, 255, 255, 0.15));
-  border-radius: 999px;
+  background-color: var(--border-subtle);
+  border-radius: 6px;
 }
 
-.noteLink {
-  color: var(--accent-primary, #6c63ff);
-  text-decoration: underline;
-  word-break: break-all;
-  cursor: pointer;
+.taskDescriptionExpanded::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
 }
 
-.noteLink:hover {
-  filter: brightness(1.15);
+:global(body.hide-dashboard-scrollbars) .taskDescriptionExpanded {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+:global(body.hide-dashboard-scrollbars) .taskDescriptionExpanded::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.checklistBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.checklistBadgeDone {
+  color: #10b981;
 }
 
 .taskMeta {

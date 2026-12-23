@@ -160,6 +160,40 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.groupHeaderCollapsed {
+  margin-bottom: 0;
+}
+
+.groupToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  border-radius: var(--radius-sm);
+}
+
+.groupToggleBtn:hover .groupChevron {
+  color: var(--text-primary);
+}
+
+.groupChevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transform: rotate(0deg);
+  transition:
+    transform var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.groupChevronExpanded {
+  transform: rotate(90deg);
+}
+
 .taskList {
   display: flex;
   flex-direction: column;
@@ -185,6 +219,42 @@
   font-weight: 500;
   color: var(--text-muted);
   line-height: 1.4;
+}
+
+.groupHeaderAction {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rescheduleBtn {
+  background: transparent;
+  border: none;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.groupHeader .rescheduleBtn {
+  margin-right: -7px;
+}
+
+.rescheduleBtn:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-control-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .groupChevron,
+  .rescheduleBtn {
+    transition: none;
+  }
 }
 
 /* Board View (Todoist-style Kanban columns) */
@@ -294,10 +364,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 4px 12px 4px;
+  padding: 6px 0 12px 4px;
   flex-shrink: 0;
   background-color: var(--bg-main);
   z-index: 5;
+}
+
+:global(body:not(.hide-dashboard-scrollbars)) .boardColumnHeader {
+  padding-right: 6px;
 }
 
 .boardColumnCards {

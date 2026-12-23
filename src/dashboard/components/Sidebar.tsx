@@ -11,6 +11,8 @@ import {
   viewportMode,
   closeMobileSidebar,
   setSidebarCollapsed,
+  getLocalDateStr,
+  isTaskPendingForToday,
 } from '../store';
 import { Subject, Chapter } from '../types';
 import { StudyIcon } from '@shared/components/StudyIcons';
@@ -50,7 +52,10 @@ export const Sidebar = ({
     }
   }, [isMobile, isMobileOpen]);
 
-  // Accurate counts for Tasks (all pending dated tasks) and Inbox views
+  // Accurate counts for Today (overdue + due today), Tasks (all pending dated), and Inbox views
+  const todayStr = getLocalDateStr();
+  const todayDayNum = new Date().getDate();
+  const todayCount = tasks.value.filter((t) => isTaskPendingForToday(t, todayStr)).length;
   const tasksCount = tasks.value.filter((t) => !t.completed && !!t.dueDate).length;
   const inboxCount = tasks.value.filter(
     (t) => !t.completed && (!t.subjectId || !t.chapterId),
@@ -112,6 +117,50 @@ export const Sidebar = ({
 
       {/* Navigation Quick Views */}
       <nav class={styles.navSection}>
+        <button
+          type="button"
+          class={`${styles.navItem} ${currentView.type === 'today_only' ? styles.navItemActive : ''}`}
+          onClick={() => {
+            activeView.value = { type: 'today_only' };
+            closeIfMobile();
+          }}
+          title={isCollapsed ? `Today${todayCount > 0 ? ` (${todayCount})` : ''}` : undefined}
+          aria-label={isCollapsed ? 'Today' : undefined}
+        >
+          <div class={styles.navLeft}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              width={16}
+              height={16}
+            >
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <text
+                x="12"
+                y="13.5"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill="currentColor"
+                stroke="none"
+                fontSize="10.5"
+                fontWeight="700"
+                fontFamily="inherit"
+              >
+                {todayDayNum}
+              </text>
+            </svg>
+            {!isCollapsed && <span>Today</span>}
+          </div>
+          {!isCollapsed && todayCount > 0 && <span class={styles.badge}>{todayCount}</span>}
+        </button>
+
         <button
           class={`${styles.navItem} ${currentView.type === 'today' ? styles.navItemActive : ''}`}
           onClick={() => {
