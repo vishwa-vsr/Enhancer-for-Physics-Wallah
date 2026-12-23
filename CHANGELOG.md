@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.1.3.0] - 2026-12-23
+
 ### Added
 
 - **Today Tab**: Added a **Today** tab at the top of the sidebar with today's date inside its icon. It opens by default and shows overdue tasks, tasks due today (including Inbox tasks), and tasks you finished today, while **Tasks** stays as it was.
@@ -19,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Settings Card Order**: Rearranged features inside their respective cards (**Smart Lecture Tools** and **Distraction Cleaners**).
 - **Neutral Calendar Colors**: Removed the blue/purple accent from the calendar pop-up (selected day, today's outline, month/year picks, and **Today**/**Tomorrow** buttons) so it uses neutral gray, black, and white instead.
 - **Chapter-Only Task Pills**: Task card pills now show only the chapter name (keeping the subject color) so long chapter names fit better.
-- **Enhancer Sidebar Tab**: Moved **Player**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar.
+- **Enhancer Sidebar Tab**: Moved **Player**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar, using a chevron icon that matches your theme color.
 - **Simpler Settings**: Removed the tabs from **Settings** so it opens as one clean page again.
 - **Player Tab**: Renamed **Playback** to **Player** with a play icon, and moved **Smart Lecture Tools** and **Auto-pause on Tab Switch** into it.
 - **Extra Controls & Video Speed**: Merged **Volume Scroll** into **Extra Controls**, and made **Video Speed** match the white text on other cards.
@@ -30,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - **Description Scrollbar**: Matched the scrollbar inside the **Description** editor, preview, and expanded card notes to the dashboard's thin dark scrollbar, and respected **Hide Dashboard Scrollbars**.
+- **Dashboard Scrollbar Jump**: Reserved scrollbar space in the dashboard so content no longer shifts sideways when scrollbars appear or disappear (and still hides cleanly when **Hide Dashboard Scrollbars** is on).
 - **Video-Only Shortcuts & Hiding**: Kept shortcuts, Hold Spacebar, and hiding rules only on video pages so they do not affect Home, Batches, Tests, or Notes (Promo Ad Skipper and Native PDF Viewer still work everywhere on PW).
 - **Cleanup on Leaving Videos**: Cleared hiding rules and player tools right away when you leave a lecture or close a test video solution.
 - **Hide Chat & Doubts Watcher**: Fixed a bug where hiding Live Chat or Doubts stopped the extension from noticing page changes.
