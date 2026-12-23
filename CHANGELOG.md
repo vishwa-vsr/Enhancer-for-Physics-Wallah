@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **Settings Card Order**: Rearranged features inside their respective cards (**Smart Lecture Tools** and **Distraction Cleaners**).
 - **Neutral Calendar Colors**: Removed the blue/purple accent from the calendar pop-up (selected day, today's outline, month/year picks, and **Today**/**Tomorrow** buttons) so it uses neutral gray, black, and white instead.
 - **Chapter-Only Task Pills**: Task card pills now show only the chapter name (keeping the subject color) so long chapter names fit better.
 - **Enhancer Sidebar Tab**: Moved **Player**, **Focus**, **Media**, and the **Enhancer for PW** switch into a new **Enhancer** tab at the top of the sidebar.

@@ -738,16 +738,6 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
       <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
       <div class={shared.settingsGroupCard}>
         <BoolFeatureRow
-          label="Auto-Skip Promo Ads"
-          sig={autoSkipPromoAds}
-          settingKey="autoSkipPromoAds"
-        />
-        <BoolFeatureRow
-          label="Block Recorded Poll Popups"
-          sig={blockRecordedPolls}
-          settingKey="blockRecordedPolls"
-        />
-        <BoolFeatureRow
           label="Timeline Slide Viewer (Fullscreen)"
           sig={enableSlideViewer}
           settingKey="enableSlideViewer"
@@ -855,6 +845,16 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           label="Auto-pause on Tab Switch"
           sig={autoPauseOnHide}
           settingKey="autoPauseOnHide"
+        />
+        <BoolFeatureRow
+          label="Auto-Skip Promo Ads"
+          sig={autoSkipPromoAds}
+          settingKey="autoSkipPromoAds"
+        />
+        <BoolFeatureRow
+          label="Block Recorded Poll Popups"
+          sig={blockRecordedPolls}
+          settingKey="blockRecordedPolls"
         />
       </div>
     </section>

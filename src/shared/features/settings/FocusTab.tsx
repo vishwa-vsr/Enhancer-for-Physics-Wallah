@@ -50,14 +50,14 @@ const DISTRACTION_TOGGLES: Array<{
   settingKey: keyof PopupSettings;
 }> = [
   { label: 'Instant Hide Button', sig: enableInstantHide, settingKey: 'enableInstantHide' },
-  { label: 'Hide Live Chat', sig: hideChat, settingKey: 'hideChat' },
-  { label: 'Hide Doubt Q&A', sig: hideDoubt, settingKey: 'hideDoubt' },
   { label: "Hide 'Ask AI'", sig: hideAskAI, settingKey: 'hideAskAI' },
+  { label: 'Hide Settings Icon', sig: hideSetting, settingKey: 'hideSetting' },
   { label: 'Hide Study Notes', sig: hideNotes, settingKey: 'hideNotes' },
+  { label: 'Hide Live Chat', sig: hideChat, settingKey: 'hideChat' },
   { label: 'Hide Note Timeline', sig: hideNoteTimeline, settingKey: 'hideNoteTimeline' },
+  { label: 'Hide Doubt Q&A', sig: hideDoubt, settingKey: 'hideDoubt' },
   { label: 'Hide Timeline Line', sig: hideTimeLine, settingKey: 'hideTimeLine' },
   { label: 'Hide Time Display', sig: hideTimeText, settingKey: 'hideTimeText' },
-  { label: 'Hide Settings Icon', sig: hideSetting, settingKey: 'hideSetting' },
 ];
 
 type FocusKeyType =
