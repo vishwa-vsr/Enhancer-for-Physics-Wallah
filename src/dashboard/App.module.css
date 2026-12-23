@@ -23,6 +23,7 @@
   padding: 6px 36px 40px 36px;
   scrollbar-width: thin;
   scrollbar-color: var(--border-subtle) transparent;
+  scrollbar-gutter: stable;
 }
 
 .scrollAreaBoard {
@@ -335,6 +336,7 @@
 :global(body.hide-dashboard-scrollbars) .boardContainer {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
+  scrollbar-gutter: auto;
 }
 
 :global(body.hide-dashboard-scrollbars) .scrollArea::-webkit-scrollbar,

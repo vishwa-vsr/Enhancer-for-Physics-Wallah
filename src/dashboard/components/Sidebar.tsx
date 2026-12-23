@@ -15,7 +15,6 @@ import {
 import { Subject, Chapter } from '../types';
 import { StudyIcon } from '@shared/components/StudyIcons';
 import { getLightShade } from '@shared/theme';
-import pwLogoImg from '../../icons/icon48.png';
 import styles from './Sidebar.module.css';
 
 interface SidebarProps {
@@ -50,11 +49,6 @@ export const Sidebar = ({
       asideRef.current?.focus();
     }
   }, [isMobile, isMobileOpen]);
-
-  const enhancerLogoUrl =
-    typeof chrome !== 'undefined' && chrome.runtime?.getURL
-      ? chrome.runtime.getURL('icons/icon48.png')
-      : pwLogoImg;
 
   // Accurate counts for Tasks (all pending dated tasks) and Inbox views
   const tasksCount = tasks.value.filter((t) => !t.completed && !!t.dueDate).length;
@@ -98,13 +92,17 @@ export const Sidebar = ({
           aria-label={isCollapsed ? 'Enhancer' : undefined}
         >
           <div class={styles.navLeft}>
-            <img
-              src={enhancerLogoUrl}
-              alt=""
+            {/* Chevrons copied from assets/logo.svg so fill follows theme/active color */}
+            <svg
+              aria-hidden="true"
+              viewBox="74 74 364 364"
+              fill="currentColor"
               width={16}
               height={16}
-              class={styles.enhancerLogo}
-            />
+            >
+              <path d="M 111 100 L 183 100 L 293 256 L 183 412 L 111 412 L 221 256 Z" />
+              <path d="M 219 100 L 291 100 L 401 256 L 291 412 L 219 412 L 329 256 Z" />
+            </svg>
             {!isCollapsed && <span>Enhancer</span>}
           </div>
         </button>
