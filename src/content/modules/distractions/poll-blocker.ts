@@ -25,6 +25,7 @@ let lastAutoDismissTime = 0;
 let lastSyncedPollSuppression: boolean | null = null;
 let lastTimeupdateScan = 0;
 let pendingPollCheck = false;
+let pollRetryTimer: ReturnType<typeof setTimeout> | null = null;
 const trackedVideos = new WeakSet<HTMLVideoElement>();
 const trackedTextTracks = new WeakSet<TextTrack>();
 
@@ -52,19 +53,11 @@ export function clearPollButtonFocus(): void {
   }
 }
 
-/**
- * Schedules multiple frames of focus clearing to beat React / HeadlessUI deferred focus restoration.
- */
 export function schedulePollButtonBlur(): void {
   clearPollButtonFocus();
-  if (typeof window === 'undefined') return;
-
-  if (typeof requestAnimationFrame !== 'undefined') {
+  if (typeof window !== 'undefined' && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(clearPollButtonFocus);
   }
-  setTimeout(clearPollButtonFocus, 50);
-  setTimeout(clearPollButtonFocus, 150);
-  setTimeout(clearPollButtonFocus, 300);
 }
 
 /**
@@ -116,11 +109,21 @@ function hasElementMutation(mutations: MutationRecord[]): boolean {
   return false;
 }
 
+function clearPollRetryTimer(): void {
+  if (pollRetryTimer !== null) {
+    clearTimeout(pollRetryTimer);
+    pollRetryTimer = null;
+  }
+}
+
 function scheduleImmediatePollCheck(): void {
   pendingPollCheck = true;
   handleRecordedPolls();
-  setTimeout(handleRecordedPolls, 50);
-  setTimeout(handleRecordedPolls, 150);
+  clearPollRetryTimer();
+  pollRetryTimer = setTimeout(() => {
+    pollRetryTimer = null;
+    handleRecordedPolls();
+  }, 150);
 }
 
 function bindTextTrackCueListener(track: TextTrack | null | undefined): void {
@@ -180,6 +183,7 @@ function syncPollObserverState(): void {
       pollObserver.disconnect();
       pollObserver = null;
     }
+    clearPollRetryTimer();
     return;
   }
 
@@ -349,12 +353,7 @@ export function initPollBlocker(): void {
         return;
       }
 
-      // Check immediately and retry at intervals to catch React rendering frames
-      pendingPollCheck = true;
-      handleRecordedPolls();
-      setTimeout(handleRecordedPolls, 50);
-      setTimeout(handleRecordedPolls, 150);
-      setTimeout(handleRecordedPolls, 300);
+      scheduleImmediatePollCheck();
     },
     { capture: true, passive: true },
   );

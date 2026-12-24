@@ -26,6 +26,7 @@ import {
 import { syncAutoHideBossClass } from '../ui/autohide';
 import {
   syncTimelineSlideActions,
+  scheduleTimelineSlideSync,
   removeAllSlideActions,
   cancelPendingSlideLoad,
   closeSlideViewer,
@@ -255,9 +256,7 @@ export function initWakeupTriggers(): void {
           target.closest('[class*="slide-in" i]') ||
           target.closest('[data-drawer-close]'))
       ) {
-        syncTimelineSlideActions();
-        setTimeout(syncTimelineSlideActions, 120);
-        setTimeout(syncTimelineSlideActions, 300);
+        scheduleTimelineSlideSync();
       }
     }
     if (areControlsHealthy()) return;

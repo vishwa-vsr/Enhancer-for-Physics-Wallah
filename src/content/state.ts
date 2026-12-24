@@ -66,9 +66,7 @@ function hasChromeStorage(): boolean {
   );
 }
 
-// Helper to safely access chrome storage without throwing context invalidated exceptions
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function safeGetSettings(callback: (result: Record<string, any>) => void): void {
+export function safeGetSettings(callback: (result: Record<string, unknown>) => void): void {
   if (!hasChromeStorage()) return;
   try {
     chrome.storage.local.get(CONTENT_STORAGE_KEYS, function (result) {
@@ -121,9 +119,7 @@ function consumeMatchingLocalWrite(key: string, newValue: unknown): boolean {
   return false;
 }
 
-// Helper to safely write chrome storage without throwing context invalidated exceptions
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function safeSetSettings(data: Record<string, any>): void {
+export function safeSetSettings(data: Record<string, unknown>): void {
   if (!hasChromeStorage()) return;
   for (const key of Object.keys(data)) {
     recordLocalWrite(key, data[key]);
@@ -266,8 +262,12 @@ export function initState(onLoaded?: () => void): void {
         continue;
       }
       if (key === 'preferredSpeed') {
-        if (result.preferredSpeed) {
-          state.currentSpeed = parseFloat(result.preferredSpeed);
+        const rawSpeed = result.preferredSpeed;
+        if (typeof rawSpeed === 'number' || typeof rawSpeed === 'string') {
+          const parsed = typeof rawSpeed === 'number' ? rawSpeed : parseFloat(rawSpeed);
+          if (Number.isFinite(parsed) && parsed > 0) {
+            state.currentSpeed = parsed;
+          }
         }
         continue;
       }

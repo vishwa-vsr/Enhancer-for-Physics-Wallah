@@ -16,7 +16,7 @@ export function initQualityController(): void {
   if (isListening) return;
   isListening = true;
 
-  // If the bridge boots asynchronously after content.js (e.g. fallback injection), replay settings
+  // Replay settings if the bridge boots after the content script
   window.addEventListener(PWC_REQUEST_BRIDGE_STATE_EVENT, () => {
     syncBridgeQualityState();
   });
@@ -53,16 +53,15 @@ function injectBridgeScriptTag(): void {
   }
 }
 
-// Fallback dynamic injection in case browser doesn't support world: MAIN or blocked
+// Fallback injection when the manifest world: MAIN script has not loaded
 export function ensureBridgeInjected(): void {
   if (document.documentElement?.dataset?.pwcBridgeLoaded === '1') return;
 
-  // Defer fallback check while loading so manifest world: MAIN script finishes setting its marker
   if (document.readyState === 'loading') {
     document.addEventListener(
       'DOMContentLoaded',
       () => {
-        setTimeout(injectBridgeScriptTag, 0);
+        queueMicrotask(injectBridgeScriptTag);
       },
       { once: true },
     );

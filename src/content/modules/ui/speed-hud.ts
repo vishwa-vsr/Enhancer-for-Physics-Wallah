@@ -171,7 +171,9 @@ export function setupUIEventListeners(container: HTMLElement): void {
     const pct = speedToSliderPercent(state.currentSpeed, state.snapPoints);
     slider.value = String(Math.round(pct * 10));
     releaseSliderFocus();
-    window.setTimeout(releaseSliderFocus, 0);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(releaseSliderFocus);
+    }
   };
 
   const resetTypedSpeed = () => {

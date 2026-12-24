@@ -33,7 +33,7 @@ export function RefreshModal() {
     };
   }, [isLoading.value, hasSeenRefreshPrompt.value, visible]);
 
-  // Clicking outside / backdrop closes it for now, but will show again until "Got it" is clicked
+  // Dismissing the backdrop hides the modal until "Got it" is clicked
   const handleCloseTemporary = () => {
     setVisible(false);
   };

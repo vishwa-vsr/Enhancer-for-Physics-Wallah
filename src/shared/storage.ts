@@ -81,7 +81,6 @@ export function saveSetting<K extends keyof PopupSettings>(key: K, value: PopupS
     chrome.storage.local.set({ [key]: value }, () => {
       const err = chrome.runtime?.lastError;
       if (err) {
-        // eslint-disable-next-line no-console
         console.warn('[PW Control] Failed to save setting:', err.message);
       }
     });
@@ -96,7 +95,6 @@ export function saveSettings(partial: Partial<PopupSettings>): void {
     chrome.storage.local.set(partial, () => {
       const err = chrome.runtime?.lastError;
       if (err) {
-        // eslint-disable-next-line no-console
         console.warn('[PW Control] Failed to save settings:', err.message);
       }
     });

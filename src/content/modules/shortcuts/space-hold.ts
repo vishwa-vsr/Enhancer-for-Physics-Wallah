@@ -289,9 +289,7 @@ export function initSpaceHold(): void {
 
     if (wasHoldActive) {
       isReleasingPointerHold = true;
-      setTimeout(() => {
-        restoreSpeedAfterPointerHold();
-      }, 0);
+      restoreSpeedAfterPointerHold();
       clearPointerReleaseTimer();
       pointerReleaseTimer = setTimeout(() => {
         pointerReleaseTimer = null;

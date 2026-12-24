@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Stricter Build Checks**: Builds now run the code checker first, including `src/background.js`. Checks that used to warn now fail the build, zero-delay timers are blocked, and normal warning, info, and error logs are allowed.
+- **GitHub Checks**: Added a GitHub workflow that runs the full build and safety tests on pushes to `main` and pull requests.
+- **Fewer Wait Timers**: Cut timers in `src/` from 65 to 53. Removed the three zero-delay timers in speed controls, quality setup, and hold-to-speed-up, and replaced stacked poll and timeline retries with single timers that cancel old runs.
+- **Cleaner Types & Notes**: Tightened settings and build-config types, removed all 9 rule-skip comments in `src/`, replaced the filename character check with a plain loop, and cleaned up stale comments.
+
+### Fixed
+
+- **Safety Tests**: Updated the page-watcher order check to read actual code instead of comments, fixed the test counter labels, and added tests for poll dismissal, timeline sync cancellation, per-file timer limits, rule-skip bans, `vite.config.ts` types, and rule file paths.
+
 ## [1.1.3.0] - 2026-12-23
 
 ### Added

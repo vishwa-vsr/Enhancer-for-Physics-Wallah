@@ -26,11 +26,16 @@ function copyExtensionAssetsPlugin(): Plugin {
         }
       };
 
-      // 1. Parse base manifest
+      interface ExtensionManifest {
+        action?: { default_popup?: string };
+        background?: { service_worker?: string; scripts?: string[] };
+        browser_specific_settings?: Record<string, unknown>;
+        [key: string]: unknown;
+      }
       const manifestSrc = resolve(srcDir, 'manifest.json');
-      let baseManifest: any = {};
+      let baseManifest: ExtensionManifest = {};
       if (fs.existsSync(manifestSrc)) {
-        baseManifest = JSON.parse(fs.readFileSync(manifestSrc, 'utf-8'));
+        baseManifest = JSON.parse(fs.readFileSync(manifestSrc, 'utf-8')) as ExtensionManifest;
         if (baseManifest.action) {
           baseManifest.action.default_popup = 'src/popup/index.html';
         }

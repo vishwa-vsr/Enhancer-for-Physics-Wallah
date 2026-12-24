@@ -7,12 +7,19 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
+const TOTAL_TESTS = 21;
+let currentTest = 0;
+function logTest(label) {
+  currentTest += 1;
+  console.log(`[Test ${currentTest}/${TOTAL_TESTS}] ${label}`);
+}
+
 console.log('--- Running Pre-Build Video Player Safety Tests ---');
 
 // ============================================================================
 // Layer 1: Source Code Static Guardrails
 // ============================================================================
-console.log('[Test 1/13] Checking observer.ts for dangerous watcher patterns...');
+logTest('Checking observer.ts for dangerous watcher patterns...');
 
 const observerPath = path.join(rootDir, 'src/content/modules/dom/observer.ts');
 const observerCode = fs.readFileSync(observerPath, 'utf8');
@@ -35,8 +42,10 @@ if (hasDangerousRootAttributes) {
 }
 
 // Guard 2: Ensure self-injected pwc elements are filtered before treating drawer as relevant
-const pwcFilterIdx = observerCode.indexOf('Skip mutations where only pwc elements were added');
-const timelineDrawerIdx = observerCode.indexOf('Always treat timeline drawer mounts');
+const pwcFilterIdx = observerCode.indexOf("id.startsWith('pwc-') || cls.includes('pwc-')");
+const timelineDrawerIdx = observerCode.indexOf(
+  "target.id === 'timeline-wrapper' || target.closest('#timeline-wrapper')",
+);
 
 if (pwcFilterIdx === -1 || timelineDrawerIdx === -1 || pwcFilterIdx > timelineDrawerIdx) {
   console.error(
@@ -94,7 +103,7 @@ console.log('PASS: Static watcher and settings guardrails passed.');
 // ============================================================================
 // Layer 2: Live Video Player Simulation in JSDOM
 // ============================================================================
-console.log('[Test 2/13] Simulating lecture video playback in JSDOM...');
+logTest('Simulating lecture video playback in JSDOM...');
 
 // Build content.js in-memory
 let contentBundle;
@@ -211,7 +220,7 @@ dom.window.close();
 // ============================================================================
 // Layer 3: Regression Checks for Timeline/Time Hiding & Speed Wheel Guards
 // ============================================================================
-console.log('[Test 3/13] Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
+logTest('Verifying hideTimeLine, hideTimeText, and speed wheel behavior...');
 
 const featureHtml = `<!DOCTYPE html>
 <html>
@@ -435,7 +444,7 @@ featureDom.window.close();
 // ============================================================================
 // Layer 4: Regression Checks for Native PDF Viewer Safety & Scoping
 // ============================================================================
-console.log('[Test 4/13] Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
+logTest('Verifying PDF URL allowlist, stale localStorage, double-fetch, and notes-only isolation...');
 
 const pdfBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/pdf.ts')],
@@ -631,7 +640,7 @@ notesContentDom.window.close();
 // ============================================================================
 // Layer 5: Popup SpeedTab Snap-Point Escape/Enter Regression Checks
 // ============================================================================
-console.log('[Test 5/13] Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
+logTest('Verifying SpeedTab snap-point Escape cancellation and single Enter save...');
 
 const cssModuleStubPlugin = {
   name: 'css-module-stub',
@@ -811,7 +820,7 @@ console.log('PASS: SpeedTab snap-point Escape cancellation and single Enter save
 // ============================================================================
 // Layer 6: Audio Booster Bypass, Skip-Silence Delay & Warning Persistence Tests
 // ============================================================================
-console.log('[Test 6/13] Verifying Volume Booster soft-clipper bypass, delay, and warning...');
+logTest('Verifying Volume Booster soft-clipper bypass, delay, and warning...');
 
 const audioGraphBuild = await esbuild.build({
   stdin: {
@@ -1048,7 +1057,7 @@ console.log('PASS: Volume Booster bypass, delay, and persistent warning tests pa
 // ============================================================================
 // Layer 7: Persistent Thin Progress Bar (Issue #57) Tests
 // ============================================================================
-console.log('[Test 7/13] Verifying persistent thin progress bar behavior across hidden modes...');
+logTest('Verifying persistent thin progress bar behavior across hidden modes...');
 
 const thinBarHtml = `<!DOCTYPE html>
 <html>
@@ -1279,7 +1288,7 @@ thinBarDom.window.close();
 // ============================================================================
 // Layer 8: Video Speed Toggle Switch & Independent Shortcuts Checks
 // ============================================================================
-console.log('[Test 8/13] Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
+logTest('Verifying videoSpeedEnabled toggle, reset to 1.0x, and independent shortcuts...');
 
 const vsHtml = `<!DOCTYPE html>
 <html>
@@ -1451,7 +1460,7 @@ vsDom.window.close();
 // ============================================================================
 // Layer 9: Custom Hold-to-Speed-Up Key (Issue #81) Tests
 // ============================================================================
-console.log('[Test 9/13] Verifying custom hold-to-speed-up key (default Space)...');
+logTest('Verifying custom hold-to-speed-up key (default Space)...');
 
 const shortcutsBuild = esbuild.buildSync({
   entryPoints: [path.join(rootDir, 'src/shared/shortcuts.ts')],
@@ -1748,7 +1757,7 @@ console.log('PASS: SpeedTab hold-key picker tests passed.');
 // ============================================================================
 // Layer 10: Strict Backup Validation, v1.1.1.2 Upgrade & Sanitization Tests
 // ============================================================================
-console.log('[Test 10/13] Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
+logTest('Verifying strict backup validation, legacy hideSpeed handling, and thin bar bounds...');
 
 const storageBuild = await esbuild.build({
   stdin: {
@@ -1849,7 +1858,7 @@ console.log('PASS: Strict backup validation, legacy hideSpeed, and sanitization 
 // ============================================================================
 // Layer 11: Content Fixes & Idle-When-Disabled Tests
 // ============================================================================
-console.log('[Test 11/13] Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
+logTest('Verifying Finish Time speed, Hold Space cancel, Skip Silence native speed, and idle guards...');
 
 const fixHtml = `<!DOCTYPE html>
 <html>
@@ -1974,7 +1983,7 @@ console.log('PASS: Finish Time, Hold Space cancel, Skip Silence native speed, an
 // ============================================================================
 // Layer 12: Volume Scroll Mouse vs Trackpad Detection & Direction Tests
 // ============================================================================
-console.log('[Test 12/13] Verifying Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation...');
+logTest('Verifying Volume Scroll scaled mouse sensitivity, direction, and trackpad isolation...');
 
 const volDom = new JSDOM(fixHtml, {
   url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
@@ -2062,7 +2071,7 @@ console.log('PASS: Volume Scroll scaled mouse sensitivity, direction, and trackp
 // ============================================================================
 // Layer 13: Dashboard DisplayMenu Grouping Dropdown Regression Tests
 // ============================================================================
-console.log('[Test 13/13] Verifying Dashboard DisplayMenu grouping selection, auto-close, and Escape order...');
+logTest('Verifying Dashboard DisplayMenu grouping selection, auto-close, and Escape order...');
 
 const displayMenuBuild = await esbuild.build({
   stdin: {
@@ -2223,7 +2232,7 @@ try {
 // ============================================================================
 // Layer 14: Non-Video Page Isolation & Video-Exit Cleanup Regression Checks
 // ============================================================================
-console.log('[Test 14/14] Verifying non-video page isolation, promo skip retention, and exit cleanup...');
+logTest('Verifying non-video page isolation, promo skip retention, and exit cleanup...');
 
 const nonVideoHtml = `<!DOCTYPE html>
 <html>
@@ -2391,7 +2400,7 @@ nvDom.window.close();
 // ============================================================================
 // Layer 15: Dashboard Enhancer Sidebar & Simplified Settings Navigation Tests
 // ============================================================================
-console.log('[Test 15/15] Verifying Dashboard Enhancer tab, session sub-tab memory, and simplified Settings...');
+logTest('Verifying Dashboard Enhancer tab, session sub-tab memory, and simplified Settings...');
 
 const dashAppBuild = await esbuild.build({
   stdin: {
@@ -2614,7 +2623,7 @@ console.log('PASS: Dashboard Enhancer tab, session sub-tab memory, and simplifie
 // ============================================================================
 // Layer 16: Playback Safety Guards (#77 / #90)
 // ============================================================================
-console.log('[Test 16/16] Verifying DRM try-first audio, worklet reuse, promo check, and quality off-guard...');
+logTest('Verifying DRM try-first audio, worklet reuse, promo check, and quality off-guard...');
 
 const safety16Build = await esbuild.build({
   stdin: {
@@ -2797,7 +2806,7 @@ console.log('PASS: DRM try-first audio, worklet reuse, promo check, and quality 
 // ============================================================================
 // Layer 17: Responsive Sidebar Preference Isolation Regression Check
 // ============================================================================
-console.log('[Test 17/17] Verifying resizing/mobile drawer never overwrites saved desktop sidebar preference...');
+logTest('Verifying resizing/mobile drawer never overwrites saved desktop sidebar preference...');
 
 const s17StoreBuild = await esbuild.build({
   entryPoints: [path.join(rootDir, 'src/dashboard/store.ts')],
@@ -2904,7 +2913,7 @@ console.log('PASS: Responsive sidebar preference isolation passed.');
 // ============================================================================
 // Layer 18: Dashboard Today Tab Filtering, Grouping & Display Isolation
 // ============================================================================
-console.log('[Test 18/18] Verifying Dashboard Today tab filtering, grouping, and display settings...');
+logTest('Verifying Dashboard Today tab filtering, grouping, and display settings...');
 
 const prev18LocalStorage = globalThis.localStorage;
 const s18Map = new Map();
@@ -3033,7 +3042,7 @@ console.log('PASS: Dashboard Today tab filtering, grouping, and display settings
 // ============================================================================
 // Layer 19: Dashboard Description Parser, Checklist & Toolbar Helpers
 // ============================================================================
-console.log('[Test 19/19] Verifying Dashboard Description parser, checklist toggle, and formatting...');
+logTest('Verifying Dashboard Description parser, checklist toggle, and formatting...');
 
 const s19DescBuild = await esbuild.build({
   entryPoints: [path.join(rootDir, 'src/dashboard/utils/description.ts')],
@@ -3145,5 +3154,256 @@ const s19DescBuild = await esbuild.build({
 }
 
 console.log('PASS: Dashboard Description parser, checklist toggle, and formatting passed.');
+
+// ============================================================================
+// Layer 20: Recorded Poll Auto-Dismiss, Focus Guard & Cancellable Slide Sync
+// ============================================================================
+logTest('Verifying poll auto-dismiss, focusin blur guard, and cancellable timeline sync...');
+
+{
+  const pollHtml = `<!DOCTYPE html>
+  <html>
+  <head><title>Physics Wallah - Watch</title></head>
+  <body>
+    <div id="video-player-container">
+      <div class="video-js">
+        <video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+        <div id="player-footer-controls">
+          <div id="footer-right-section">
+            <button id="record-poll-icon" aria-label="Poll">Poll</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+  </html>`;
+
+  const pDom = new JSDOM(pollHtml, {
+    url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
+    runScripts: 'dangerously',
+  });
+  const pWin = pDom.window;
+  let scheduledTimers = 0;
+  let clearedTimers = 0;
+  const origSetTimeout = pWin.setTimeout.bind(pWin);
+  const origClearTimeout = pWin.clearTimeout.bind(pWin);
+  pWin.setTimeout = (...args) => {
+    scheduledTimers += 1;
+    return origSetTimeout(...args);
+  };
+  pWin.clearTimeout = (id) => {
+    clearedTimers += 1;
+    return origClearTimeout(id);
+  };
+  pWin.HTMLMediaElement.prototype.play = () => Promise.resolve();
+  pWin.HTMLMediaElement.prototype.pause = () => {};
+  pWin.chrome = {
+    runtime: { id: 'poll-test-id', getURL: (p) => p },
+    storage: {
+      local: {
+        get: (_keys, cb) =>
+          cb({
+            extensionEnabled: true,
+            blockRecordedPolls: true,
+            enableSlideViewer: true,
+          }),
+        set: (_obj, cb) => cb && cb(),
+      },
+      onChanged: {
+        addListener: (fn) => {
+          pWin.__pwcOnChanged = fn;
+        },
+      },
+    },
+  };
+
+  pWin.eval(contentBundle);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  const pollBtn = pWin.document.getElementById('record-poll-icon');
+  let closeClicked = 0;
+  const drawer = pWin.document.createElement('div');
+  drawer.innerHTML =
+    '<div data-drawer-heading="true">Poll</div><button type="button" id="close-poll-wrapperIcon" aria-label="Close Poll" data-drawer-close="true">Close</button>';
+  pWin.document.body.appendChild(drawer);
+  const closeBtn = pWin.document.getElementById('close-poll-wrapperIcon');
+  closeBtn.addEventListener('click', () => {
+    closeClicked += 1;
+  });
+
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  if (closeClicked !== 1) {
+    console.error(`FAIL: Expected recorded poll close button to be clicked once, got ${closeClicked}!`);
+    process.exit(1);
+  }
+
+  // Simulate delayed React/HeadlessUI focus restoration back to the poll icon
+  pollBtn.focus();
+  pollBtn.dispatchEvent(new pWin.FocusEvent('focusin', { bubbles: true }));
+  if (pWin.document.activeElement === pollBtn) {
+    console.error('FAIL: Delayed focusin restoration on #record-poll-icon was not blurred!');
+    process.exit(1);
+  }
+
+  // Rapid timeline trigger clicks must cancel prior sync timers instead of stacking
+  scheduledTimers = 0;
+  clearedTimers = 0;
+  const timelineBtn = pWin.document.createElement('div');
+  timelineBtn.id = 'timeline-wrapper';
+  pWin.document.body.appendChild(timelineBtn);
+  timelineBtn.dispatchEvent(new pWin.Event('pointerdown', { bubbles: true }));
+  timelineBtn.dispatchEvent(new pWin.Event('pointerdown', { bubbles: true }));
+  timelineBtn.dispatchEvent(new pWin.Event('pointerdown', { bubbles: true }));
+  if (clearedTimers < 2 || scheduledTimers > 4) {
+    console.error('FAIL: Timeline slide sync stacked duplicate timers instead of cancelling!', {
+      scheduledTimers,
+      clearedTimers,
+    });
+    process.exit(1);
+  }
+
+  if (typeof pWin.__pwcOnChanged === 'function') {
+    pWin.__pwcOnChanged({ extensionEnabled: { newValue: false } }, 'local');
+  }
+  pDom.window.close();
+}
+
+console.log('PASS: Poll auto-dismiss, focusin blur guard, and cancellable timeline sync passed.');
+
+// ============================================================================
+// Layer 21: Deterministic Repo Guardrails (Timers, Disables, Stale Rule Paths)
+// ============================================================================
+logTest('Checking timer budgets, eslint-disable ban, vite config types, and rule paths...');
+
+{
+  const TIMER_BUDGET_BY_FILE = {
+    'src/content/engine-bridge.ts': 3,
+    'src/content/index.ts': 1,
+    'src/content/modules/audio/skip-silence.ts': 2,
+    'src/content/modules/distractions/poll-blocker.ts': 2,
+    'src/content/modules/distractions/promo-skipper.ts': 1,
+    'src/content/modules/dom/observer.ts': 2,
+    'src/content/modules/shortcuts/keyboard.ts': 4,
+    'src/content/modules/shortcuts/space-hold.ts': 3,
+    'src/content/modules/ui/autohide.ts': 1,
+    'src/content/modules/ui/player-banner.ts': 1,
+    'src/content/modules/ui/silence-hud.ts': 1,
+    'src/content/modules/ui/slide-viewer.ts': 6,
+    'src/content/modules/ui/speed-hud.ts': 3,
+    'src/content/modules/video/controller.ts': 4,
+    'src/content/modules/video/volume-scroll.ts': 1,
+    'src/dashboard/components/AddChapterModal.tsx': 1,
+    'src/dashboard/components/AddSubjectModal.tsx': 1,
+    'src/dashboard/components/AddTaskDialog.tsx': 3,
+    'src/dashboard/components/BackupModal.tsx': 1,
+    'src/dashboard/components/SettingsView.tsx': 2,
+    'src/dashboard/components/TaskItem.tsx': 2,
+    'src/popup/components/Footer.tsx': 1,
+    'src/popup/features/refresh/RefreshModal.tsx': 1,
+    'src/popup/features/review/ReviewModal.tsx': 1,
+    'src/shared/components/ConfirmDeleteButton.tsx': 1,
+    'src/shared/features/settings/FocusTab.tsx': 1,
+    'src/shared/features/settings/SpeedTab.tsx': 3,
+  };
+
+  function collectFiles(dir, extRe) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...collectFiles(full, extRe));
+      else if (extRe.test(entry.name)) out.push(full);
+    }
+    return out;
+  }
+
+  const srcFiles = collectFiles(path.join(rootDir, 'src'), /\.(ts|tsx|js)$/);
+  const timerViolations = [];
+  const disableViolations = [];
+
+  for (const fullPath of srcFiles) {
+    const rel = path.relative(rootDir, fullPath).split(path.sep).join('/');
+    const lines = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/);
+    let timerCount = 0;
+    let inBlock = false;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      const trim = line.trim();
+      if (line.includes('eslint-disable')) {
+        disableViolations.push(`${rel}:${i + 1}`);
+      }
+      if (inBlock) {
+        if (trim.includes('*/')) inBlock = false;
+        continue;
+      }
+      if (trim.startsWith('//')) continue;
+      if (trim.startsWith('/*')) {
+        if (!trim.includes('*/')) inBlock = true;
+        continue;
+      }
+      const codeOnly = line.replace(/\/\/.*$/, '');
+      const matches = codeOnly.match(
+        /\b(setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)\s*\(/g,
+      );
+      if (matches) timerCount += matches.length;
+    }
+    const allowed = TIMER_BUDGET_BY_FILE[rel] ?? 0;
+    if (timerCount > allowed) {
+      timerViolations.push(`${rel} has ${timerCount} timers (budget: ${allowed})`);
+    }
+  }
+
+  if (disableViolations.length > 0) {
+    console.error(
+      'FAIL: Found eslint-disable comments in src/!\n' +
+        'Fix the root cause or update .eslintrc.cjs instead of silencing checks:\n  - ' +
+        disableViolations.join('\n  - '),
+    );
+    process.exit(1);
+  }
+
+  if (timerViolations.length > 0) {
+    console.error(
+      'FAIL: New timer call(s) exceeded TIMER_BUDGET_BY_FILE!\n' +
+        'Prefer event listeners or MutationObserver over wait timers to avoid lag and leaks.\n' +
+        'If PW genuinely requires a delay, document why and update TIMER_BUDGET_BY_FILE in scripts/test-player-safety.mjs:\n  - ' +
+        timerViolations.join('\n  - '),
+    );
+    process.exit(1);
+  }
+
+  const viteConfig = fs.readFileSync(path.join(rootDir, 'vite.config.ts'), 'utf8');
+  if (/:\s*any\b|\bas\s+any\b/.test(viteConfig)) {
+    console.error(
+      'FAIL: vite.config.ts contains an explicit "any" type. Define a minimal interface instead.',
+    );
+    process.exit(1);
+  }
+
+  const rulesDir = path.join(rootDir, '.agents', 'rules');
+  if (fs.existsSync(rulesDir)) {
+    const staleRefs = [];
+    for (const entry of fs.readdirSync(rulesDir)) {
+      if (!entry.endsWith('.md')) continue;
+      const mdPath = path.join(rulesDir, entry);
+      const md = fs.readFileSync(mdPath, 'utf8');
+      for (const match of md.matchAll(/`(src\/[A-Za-z0-9_./-]+\.(?:ts|tsx|js|css|json))`/g)) {
+        const refPath = match[1];
+        if (!fs.existsSync(path.join(rootDir, refPath))) {
+          staleRefs.push(`.agents/rules/${entry} -> ${refPath}`);
+        }
+      }
+    }
+    if (staleRefs.length > 0) {
+      console.error(
+        'FAIL: .agents/rules/ references missing source file(s):\n  - ' +
+          staleRefs.join('\n  - '),
+      );
+      process.exit(1);
+    }
+  }
+}
+
+console.log('PASS: Repo guardrails (timers, eslint-disable ban, vite config, rule paths) passed.');
 
 console.log('--- All Safety Tests Passed Cleanly! ---\n');

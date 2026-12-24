@@ -60,7 +60,7 @@ export interface SettingsTabProps {
   layout?: 'popup' | 'dashboard';
 }
 
-// Segmented 4-point slider interpolation math (exact port from popup.js)
+// Segmented 4-point slider interpolation math
 function speedToSliderPercent(speed: number, points: number[]): number {
   const pts = points.length === 4 ? points : [1.0, 1.5, 2.0, 2.5];
   const s = speed;

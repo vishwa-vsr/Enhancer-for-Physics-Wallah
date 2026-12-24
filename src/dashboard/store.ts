@@ -200,7 +200,6 @@ export async function loadPlannerData(): Promise<void> {
       });
     }
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.error('Failed to load planner data:', err);
   }
 }
@@ -222,7 +221,6 @@ async function persistData(): Promise<void> {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.error('Failed to save planner data:', err);
   }
 }

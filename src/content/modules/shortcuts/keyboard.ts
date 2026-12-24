@@ -6,7 +6,7 @@ import { getActiveVideo, hasActiveVideoPlayer } from '../video/detector';
 import { isReservedPlayerKey } from '../../../shared/shortcuts';
 import { showShortcutBanner } from '../ui/player-banner';
 import {
-  syncTimelineSlideActions,
+  scheduleTimelineSlideSync,
   openActiveSlideViewer,
   closeSlideViewer,
   isSlideViewerOpen,
@@ -290,9 +290,7 @@ export function initKeyboardShortcuts(): void {
         consumeHandledShortcut(e);
         if (triggerPanel('notetimeline')) {
           showShortcutBanner('Note Timeline');
-          syncTimelineSlideActions();
-          setTimeout(syncTimelineSlideActions, 120);
-          setTimeout(syncTimelineSlideActions, 300);
+          scheduleTimelineSlideSync();
         }
         return;
       }

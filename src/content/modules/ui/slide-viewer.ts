@@ -147,13 +147,13 @@ export function getSanitizedLectureTitle(): string {
     raw = 'PW';
   }
 
-  // Strip forbidden filename characters on Windows/Linux/Mac: \ / : * ? " < > |
-  const clean = raw
-    // eslint-disable-next-line no-control-regex
-    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
-    .replace(/\s+/g, '_')
-    .replace(/_+/g, '_')
-    .trim();
+  let clean = '';
+  const forbidden = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    clean += ch.charCodeAt(0) < 32 || forbidden.has(ch) ? '_' : ch;
+  }
+  clean = clean.replace(/\s+/g, '_').replace(/_+/g, '_').trim();
 
   return clean.slice(0, 45) || 'PW';
 }
@@ -186,7 +186,6 @@ function extractSlideNumber(card: HTMLElement, fallbackIndex: number): number {
 // 1-Click download helper supporting both data URIs and external CDN URLs
 export function downloadSlideImage(imageUrl: string, filename: string): void {
   if (!imageUrl) {
-    // eslint-disable-next-line no-console
     console.warn('[PW Control] No image URL found to download.');
     return;
   }
@@ -214,7 +213,6 @@ export function downloadSlideImage(imageUrl: string, filename: string): void {
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
     })
     .catch((err) => {
-      // eslint-disable-next-line no-console
       console.warn('[PW Control] Fetch download failed, falling back to direct anchor:', err);
       const a = document.createElement('a');
       a.href = imageUrl;
@@ -497,8 +495,24 @@ export function isSlideLoading(): boolean {
   return isPendingSlideLoad;
 }
 
-// Cancel any active polling timer waiting for slide cards to load
+let timelineSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function scheduleTimelineSlideSync(): void {
+  syncTimelineSlideActions();
+  if (timelineSyncTimer !== null) {
+    clearTimeout(timelineSyncTimer);
+  }
+  timelineSyncTimer = setTimeout(() => {
+    timelineSyncTimer = null;
+    syncTimelineSlideActions();
+  }, 200);
+}
+
 export function cancelPendingSlideLoad(): void {
+  if (timelineSyncTimer !== null) {
+    clearTimeout(timelineSyncTimer);
+    timelineSyncTimer = null;
+  }
   if (pendingSlideTimer) {
     clearInterval(pendingSlideTimer);
     pendingSlideTimer = null;
@@ -871,7 +885,7 @@ function updateModalSlideView(): void {
   const currentItem = cachedSlides[currentSlideIndex];
   if (!currentItem) return;
 
-  // Refresh latest image URL from DOM in case it lazy-loaded
+  // Refresh latest image URL from DOM if it lazy-loaded
   const liveUrl = extractSlideImageUrl(currentItem.element) || currentItem.imageUrl;
   currentItem.imageUrl = liveUrl;
 
