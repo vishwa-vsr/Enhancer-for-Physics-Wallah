@@ -3380,6 +3380,60 @@ logTest('Checking timer budgets, eslint-disable ban, vite config types, and rule
     process.exit(1);
   }
 
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const declaredDeps = new Set([
+    ...Object.keys(pkg.dependencies || {}),
+    ...Object.keys(pkg.devDependencies || {}),
+  ]);
+  const nodeBuiltins = new Set([
+    'fs',
+    'path',
+    'url',
+    'crypto',
+    'os',
+    'child_process',
+    'util',
+    'events',
+    'stream',
+    'http',
+    'https',
+    'assert',
+  ]);
+  const importScanFiles = [
+    ...collectFiles(path.join(rootDir, 'src'), /\.(ts|tsx|js|mjs)$/),
+    ...collectFiles(path.join(rootDir, 'scripts'), /\.(js|mjs)$/),
+    path.join(rootDir, 'vite.config.ts'),
+  ];
+  const undeclaredImports = [];
+  for (const fullPath of importScanFiles) {
+    const rel = path.relative(rootDir, fullPath).split(path.sep).join('/');
+    const txt = fs.readFileSync(fullPath, 'utf8');
+    for (const match of txt.matchAll(/\bimport\s+(?:[\s\S]*?\s+from\s+)?['"]([^'".][^'"]*)['"]/g)) {
+      const raw = match[1];
+      if (
+        nodeBuiltins.has(raw) ||
+        raw.startsWith('node:') ||
+        raw.startsWith('@shared/') ||
+        raw.startsWith('@popup/') ||
+        raw.startsWith('@dashboard/')
+      ) {
+        continue;
+      }
+      const pkgName = raw.startsWith('@') ? raw.split('/').slice(0, 2).join('/') : raw.split('/')[0];
+      if (!declaredDeps.has(pkgName)) {
+        undeclaredImports.push(`${rel} -> ${pkgName}`);
+      }
+    }
+  }
+  if (undeclaredImports.length > 0) {
+    console.error(
+      'FAIL: Found import(s) of packages missing from package.json!\n' +
+        'Add them to dependencies or devDependencies so clean installs and CI pass:\n  - ' +
+        undeclaredImports.join('\n  - '),
+    );
+    process.exit(1);
+  }
+
   const rulesDir = path.join(rootDir, '.agents', 'rules');
   if (fs.existsSync(rulesDir)) {
     const staleRefs = [];
@@ -3404,6 +3458,6 @@ logTest('Checking timer budgets, eslint-disable ban, vite config types, and rule
   }
 }
 
-console.log('PASS: Repo guardrails (timers, eslint-disable ban, vite config, rule paths) passed.');
+console.log('PASS: Repo guardrails (timers, eslint-disable ban, vite config, declared imports, rule paths) passed.');
 
 console.log('--- All Safety Tests Passed Cleanly! ---\n');
