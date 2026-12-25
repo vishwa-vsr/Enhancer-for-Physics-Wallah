@@ -1,6 +1,6 @@
 # Privacy Policy for Enhancer for Physics Wallah
 
-**Effective Date:** December 23, 2026  
+**Effective Date:** December 25, 2026  
 **Latest Version:** 1.1.3.0  
 **Official Web Version:** [https://enhancerforpw.vercel.app/privacy](https://enhancerforpw.vercel.app/privacy)
 
@@ -18,11 +18,11 @@ At **Enhancer for Physics Wallah** (also known as **PW Control**), we believe yo
 
 ---
 
-## 2. Real-Time Audio Processing (Skip Silence)
+## 2. Real-Time Audio Processing (Skip Silence, Volume Booster & Ear Protection)
 
-The **Skip Silence** feature dynamically fast-forwards through pauses and silence during lectures.
+The **Skip Silence**, **Volume Booster**, and **Ear Protection** features adjust lecture playback and volume in real time.
 
-- **How it works:** The extension measures the volume level of the lecture video in real time to detect quiet moments and adjust playback speed.
+- **How it works:** The extension processes the lecture video's audio live in your browser to detect quiet pauses, boost low volume (up to 500%), or soften sudden loud spikes.
 - **No Recording or Storage:** Lecture audio and video are **never** recorded, saved, downloaded, or uploaded to any server. Audio analysis occurs entirely in temporary browser memory and is discarded instantly.
 - **No Microphone Access:** The extension **never** accesses, activates, or listens to your computer microphone.
 
@@ -30,14 +30,16 @@ The **Skip Silence** feature dynamically fast-forwards through pauses and silenc
 
 ## 3. Local Storage on Your Device
 
-The extension only uses the standard browser local storage API (`chrome.storage.local`) to save your interface preferences and planner data directly on your own device:
+The extension only uses your browser's built-in local storage (`chrome.storage.local` and the extension's own `localStorage`) to save your preferences and planner data directly on your own device:
 
-- Preferred playback speed and custom speed presets.
-- Focus mode visibility choices (e.g., hiding live chat, notes, doubts, or batch details).
-- UI theme selection (Dark Mode / Light Mode).
-- Skip Silence settings (silence speed, silence threshold, minimum pause duration, and auto-calibration preference).
+- Preferred playback speed, custom speed presets, hold-to-speed key, and Constant Video Quality preference (`720p`, `480p`, `360p`, `240p`, or `Auto`).
+- Focus mode visibility choices (e.g., hiding live chat, notes, doubts, or batch details), auto-hide/auto-pause preferences, thin progress bar settings, and custom keyboard shortcuts.
+- Optional lecture tools preferences (Auto-Skip Promo Ads, Block Recorded Polls, Timeline Slide Viewer shortcut, and Native Browser PDF Viewer toggle).
+- UI theme selection (Dark Mode / Light Mode) and scrollbar preferences.
+- Audio preferences: Skip Silence settings (silence speed, threshold, minimum pause duration, auto-calibration, mute, and Low CPU mode), Volume Booster level, and Ear Protection toggle.
 - Accumulated "Time Saved" study counter.
-- Study planner and to-do list data (tasks, subject tags, chapter names, due dates, and completion status).
+- Study planner and to-do list data (tasks, subject tags, chapter names, due dates, completion status, and collapsible section states).
+- Local housekeeping flags: extension install date, optional review prompt status/next-show time, and first-time refresh notice flag.
 
 **All stored settings remain strictly on your local device.** They are never uploaded to any remote server or shared with any third party.
 
@@ -47,6 +49,7 @@ The extension only uses the standard browser local storage API (`chrome.storage.
 
 All your settings, preferences, and saved time records stay exclusively on your local computer.
 
+- **How to Export or Reset Your Data:** Inside the Dashboard **Settings** page, you can export a backup file (or copy it) containing your chosen settings, subjects/chapters, tasks, or labels at any time. You can also reset settings back to defaults from inside the extension.
 - **How to Delete Stored Data:** You can instantly delete all data stored by this extension at any time by simply uninstalling the extension or clearing your browser's extension data/cache.
 - **No Residual Server Data:** Because we do not upload or store your data on external servers, there is no remote data left behind when you delete or uninstall the extension.
 

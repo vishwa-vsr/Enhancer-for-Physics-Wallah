@@ -4,14 +4,16 @@ node_modules/
 /backup/
 /docs/
 /pages/
+/banners/
 assets/skip silence/
 assets/ae assets/
 assets/440-280.png
 assets/ChatGPT Image*
 assets/Comp*
-!assets/Comp 2.png
-!assets/Comp 3.png
-!assets/Comp 4.png
+!assets/comp 1.png
+!assets/comp 2.png
+!assets/comp 3.png
+!assets/comp 4.png
 assets/girl*
 assets/imgi_*
 assets/pw.live-*
@@ -28,8 +30,7 @@ assets/pw.live-*
 Thumbs.db
 .DS_Store
 PW-videoplayer.html
-assets/store_listing.md
-store_listing.md
+CHROMEWEBSTORE.md
 pip/
 skip-Silence/
 .agents/feedback_checkpoint.json
