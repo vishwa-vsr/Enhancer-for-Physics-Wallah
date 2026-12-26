@@ -42,6 +42,12 @@ const VIDEO_QUALITY_OPTIONS = [
   { value: 'auto', label: 'Auto (PW Default)' },
 ];
 
+const BOOSTER_MARKERS = [100, 200, 300, 400, 500];
+
+function boosterLevelToPercent(level: number): number {
+  return ((level - VOLUME_BOOSTER_MIN) / (VOLUME_BOOSTER_MAX - VOLUME_BOOSTER_MIN)) * 100;
+}
+
 function SubToggleRow({
   label,
   sig,
@@ -84,10 +90,16 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
     saveSetting('skipSilenceTimeSaved', 0);
   };
 
-  const handleVolumeBoostChange = (rawLevel: number) => {
+  const applyVolumeBoostLevel = (rawLevel: number) => {
     const sanitized = sanitizeVolumeBoosterLevel(rawLevel, VOLUME_BOOSTER_MIN);
+    if (volumeBoosterLevel.value === sanitized) return;
     volumeBoosterLevel.value = sanitized;
     saveSetting('volumeBoosterLevel', sanitized);
+  };
+
+  const handleToggleVolumeBooster = (val: boolean) => {
+    volumeBoosterEnabled.value = val;
+    saveSetting('volumeBoosterEnabled', val);
   };
 
   const videoQualitySection = (
@@ -141,38 +153,107 @@ export function SilenceTab({ layout = 'popup' }: SettingsTabProps) {
         </FeatureRow>
 
         <div class={shared.settingRowGroup}>
-          <FeatureRow
-            label="Enable Volume Booster"
-            sublabel={
-              volumeBoosterEnabled.value
-                ? volumeBoosterLevel.value > VOLUME_BOOSTER_MIN
-                  ? `Boosting audio to ${volumeBoosterLevel.value}%`
-                  : 'Normal volume (100%)'
-                : 'Amplify quiet lectures up to 500%'
-            }
-          >
-            <Toggle
-              checked={volumeBoosterEnabled.value}
-              onChange={(val) => {
-                volumeBoosterEnabled.value = val;
-                saveSetting('volumeBoosterEnabled', val);
-              }}
-              ariaLabel="Toggle Volume Booster"
-            />
-          </FeatureRow>
+          <div class={styles.boosterHeader}>
+            <div class={styles.boosterTitleGroup}>
+              <label
+                class={styles.boosterTitle}
+                onClick={() => handleToggleVolumeBooster(!volumeBoosterEnabled.value)}
+              >
+                Volume Booster
+              </label>
+              {volumeBoosterEnabled.value ? (
+                <span
+                  class={`${styles.boosterValue} ${
+                    volumeBoosterLevel.value > VOLUME_BOOSTER_WARNING_THRESHOLD
+                      ? styles.boosterValueWarning
+                      : ''
+                  }`}
+                >
+                  {volumeBoosterLevel.value}%
+                </span>
+              ) : (
+                <span class={styles.boosterSublabel}>Amplify quiet lectures up to 500%</span>
+              )}
+            </div>
+            <div class={styles.boosterControlsGroup}>
+              {volumeBoosterEnabled.value && (
+                <button
+                  type="button"
+                  class={shared.resetSpeedBtn}
+                  onClick={() => applyVolumeBoostLevel(VOLUME_BOOSTER_MIN)}
+                  title="Reset volume boost to 100%"
+                  aria-label="Reset volume boost"
+                >
+                  <ResetIcon size={14} strokeWidth={2.2} className={shared.resetIcon} />
+                </button>
+              )}
+              <Toggle
+                checked={volumeBoosterEnabled.value}
+                onChange={handleToggleVolumeBooster}
+                ariaLabel="Toggle Volume Booster"
+              />
+            </div>
+          </div>
 
           <CollapsibleSubOption isOpen={volumeBoosterEnabled.value}>
-            <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Boost Level</span>
-              <Stepper
-                className={shared.stepperCard}
-                value={volumeBoosterLevel.value}
-                min={VOLUME_BOOSTER_MIN}
-                max={VOLUME_BOOSTER_MAX}
-                step={VOLUME_BOOSTER_STEP}
-                unit=""
-                onChange={handleVolumeBoostChange}
-              />
+            <div class={styles.boosterSliderPanel}>
+              <div class={styles.boosterSliderWrapper}>
+                <div class={shared.sliderTrackContainer}>
+                  <div class={shared.sliderTrackBar} />
+                  <div class={styles.boosterDotsLayer} aria-hidden="true">
+                    {BOOSTER_MARKERS.map((marker) => {
+                      const isActive = volumeBoosterLevel.value === marker;
+                      return (
+                        <span
+                          key={marker}
+                          class={`${styles.boosterDot} ${isActive ? styles.boosterDotActive : ''}`}
+                          style={{ left: `${boosterLevelToPercent(marker)}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="range"
+                    class={shared.rangeSlider}
+                    min={VOLUME_BOOSTER_MIN}
+                    max={VOLUME_BOOSTER_MAX}
+                    step={VOLUME_BOOSTER_STEP}
+                    value={volumeBoosterLevel.value}
+                    onInput={(e) => {
+                      applyVolumeBoostLevel(Number((e.target as HTMLInputElement).value));
+                    }}
+                    onChange={(e) => {
+                      applyVolumeBoostLevel(Number((e.target as HTMLInputElement).value));
+                    }}
+                    aria-label="Volume Booster Slider"
+                    aria-valuetext={`${volumeBoosterLevel.value}%`}
+                  />
+                </div>
+                <div class={styles.boosterTicksRow}>
+                  {BOOSTER_MARKERS.map((marker, i) => {
+                    const isActive = volumeBoosterLevel.value === marker;
+                    const edgeClass =
+                      i === 0
+                        ? styles.boosterTickStart
+                        : i === BOOSTER_MARKERS.length - 1
+                          ? styles.boosterTickEnd
+                          : '';
+                    return (
+                      <button
+                        key={marker}
+                        type="button"
+                        class={`${styles.boosterTickLabel} ${edgeClass} ${
+                          isActive ? styles.boosterTickLabelActive : ''
+                        }`}
+                        style={{ left: `${boosterLevelToPercent(marker)}%` }}
+                        onClick={() => applyVolumeBoostLevel(marker)}
+                      >
+                        {marker}%
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             {volumeBoosterLevel.value > VOLUME_BOOSTER_WARNING_THRESHOLD && (

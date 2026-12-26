@@ -993,12 +993,14 @@ globalThis.window = sWin;
 globalThis.document = sDoc;
 globalThis.HTMLElement = sWin.HTMLElement;
 globalThis.HTMLInputElement = sWin.HTMLInputElement;
+const savedBoosterSettings = [];
 globalThis.chrome = {
   runtime: { id: 'silence-test-id' },
   storage: {
     local: {
       get: (_keys, cb) => cb({ volumeBoosterEnabled: true, volumeBoosterLevel: 350 }),
-      set: (_obj, cb) => {
+      set: (obj, cb) => {
+        savedBoosterSettings.push(obj);
         if (cb) cb();
       },
     },
@@ -1021,19 +1023,76 @@ try {
   const statusText = mount.textContent || '';
   if (
     !statusText.includes('High boost levels may sound harsh') ||
-    statusText.includes('Enable Ear Protection above to tame sudden shouting')
+    statusText.includes('Enable Ear Protection above to tame sudden shouting') ||
+    !mount.querySelector('.boosterValueWarning')
   ) {
-    console.error('FAIL: SilenceTab high-boost warning missing or still makes misleading Ear Protection promise!', {
+    console.error('FAIL: SilenceTab high-boost warning text/amber value missing or misleading!', {
       statusText,
+      hasWarningValue: Boolean(mount.querySelector('.boosterValueWarning')),
     });
     process.exit(1);
   }
 
-  // Dropping below threshold hides the warning immediately
+  // Dropping to threshold hides the warning message and amber color immediately
   volumeBoosterLevel.value = 300;
   await new Promise((resolve) => setTimeout(resolve, 20));
-  if ((mount.textContent || '').includes('High boost levels may sound harsh')) {
-    console.error('FAIL: SilenceTab high-boost warning should hide at 300!');
+  if (
+    (mount.textContent || '').includes('High boost levels may sound harsh') ||
+    mount.querySelector('.boosterValueWarning')
+  ) {
+    console.error('FAIL: SilenceTab high-boost warning text/amber value should hide at 300!');
+    process.exit(1);
+  }
+
+  // Verify new Volume Booster slider, markers, value text, and Reset button
+  const boosterSlider = mount.querySelector('input[aria-label="Volume Booster Slider"]');
+  const boosterMarkerButtons = Array.from(mount.querySelectorAll('button')).filter((b) =>
+    ['100%', '200%', '300%', '400%', '500%'].includes((b.textContent || '').trim()),
+  );
+  const resetBoosterBtn = mount.querySelector('button[aria-label="Reset volume boost"]');
+  if (
+    !boosterSlider ||
+    boosterSlider.getAttribute('min') !== '100' ||
+    boosterSlider.getAttribute('max') !== '500' ||
+    boosterSlider.getAttribute('step') !== '10' ||
+    boosterSlider.getAttribute('aria-valuetext') !== '300%' ||
+    boosterMarkerButtons.length !== 5 ||
+    !resetBoosterBtn
+  ) {
+    console.error('FAIL: SilenceTab Volume Booster slider, markers, or Reset button invalid!', {
+      hasSlider: Boolean(boosterSlider),
+      markers: boosterMarkerButtons.map((b) => b.textContent),
+      hasReset: Boolean(resetBoosterBtn),
+    });
+    process.exit(1);
+  }
+
+  // Clicking a marker jumps straight to that boost level and saves it
+  const marker200 = boosterMarkerButtons.find((b) => (b.textContent || '').trim() === '200%');
+  marker200.click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if (
+    volumeBoosterLevel.value !== 200 ||
+    !savedBoosterSettings.some((entry) => entry.volumeBoosterLevel === 200)
+  ) {
+    console.error('FAIL: Clicking 200% marker did not update/save Volume Booster level!', {
+      level: volumeBoosterLevel.value,
+      savedBoosterSettings,
+    });
+    process.exit(1);
+  }
+
+  // Clicking Reset returns boost to 100% and saves it
+  resetBoosterBtn.click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  if (
+    volumeBoosterLevel.value !== 100 ||
+    !savedBoosterSettings.some((entry) => entry.volumeBoosterLevel === 100)
+  ) {
+    console.error('FAIL: Clicking Reset volume boost did not reset to 100%!', {
+      level: volumeBoosterLevel.value,
+      savedBoosterSettings,
+    });
     process.exit(1);
   }
 
@@ -1049,6 +1108,254 @@ try {
   globalThis.document = prevDocument;
   globalThis.HTMLElement = prevHTMLElement;
   globalThis.HTMLInputElement = prevHTMLInputElement;
+  globalThis.chrome = prevChrome;
+}
+
+// Verify in-player Volume Booster slider math, mute preservation, sync, and cleanup
+const vbHudBuild = await esbuild.build({
+  stdin: {
+    contents: `
+      import { state } from './src/content/state';
+      import {
+        VOLUME_BOOST_CONTROL_ID,
+        VOLUME_BOOST_HOST_CLASS,
+        volumeBoostToSliderValue,
+        sliderValueToVolumeAndBoost,
+        stepVolumeAndBoost,
+        injectVolumeBoostControl,
+        removeVolumeBoostControl,
+      } from './src/content/modules/ui/volume-boost-hud';
+      export {
+        state,
+        VOLUME_BOOST_CONTROL_ID,
+        VOLUME_BOOST_HOST_CLASS,
+        volumeBoostToSliderValue,
+        sliderValueToVolumeAndBoost,
+        stepVolumeAndBoost,
+        injectVolumeBoostControl,
+        removeVolumeBoostControl,
+      };
+    `,
+    resolveDir: rootDir,
+    loader: 'ts',
+  },
+  bundle: true,
+  write: false,
+  target: 'chrome90',
+  format: 'cjs',
+  tsconfig: path.join(rootDir, 'tsconfig.json'),
+});
+
+const vbDom = new JSDOM(
+  '<!DOCTYPE html><html><body><div class="video-js"><video></video><div id="footer-left-section"><div id="volume-btn-icon"><button type="button" aria-label="Mute"></button><input type="range" min="0" max="100" value="100" aria-label="Volume" /></div></div></div></body></html>',
+  { url: 'https://www.pw.live/watch/123' },
+);
+const vbWin = vbDom.window;
+const vbDoc = vbWin.document;
+const vbSaved = [];
+
+const prevVbEvent = globalThis.Event;
+const prevVbNode = globalThis.Node;
+const prevVbElement = globalThis.Element;
+globalThis.window = vbWin;
+globalThis.document = vbDoc;
+globalThis.HTMLElement = vbWin.HTMLElement;
+globalThis.HTMLInputElement = vbWin.HTMLInputElement;
+globalThis.Event = vbWin.Event;
+globalThis.Node = vbWin.Node;
+globalThis.Element = vbWin.Element;
+globalThis.chrome = {
+  runtime: { id: 'vb-hud-test-id' },
+  storage: {
+    local: {
+      get: (_keys, cb) => cb({}),
+      set: (obj, cb) => {
+        vbSaved.push(obj);
+        if (cb) cb();
+      },
+    },
+    onChanged: { addListener: () => {} },
+  },
+};
+
+try {
+  const vbMod = { exports: {} };
+  new Function('exports', 'module', vbHudBuild.outputFiles[0].text)(vbMod.exports, vbMod);
+  const {
+    state: vbState,
+    VOLUME_BOOST_CONTROL_ID,
+    VOLUME_BOOST_HOST_CLASS,
+    volumeBoostToSliderValue,
+    sliderValueToVolumeAndBoost,
+    stepVolumeAndBoost,
+    injectVolumeBoostControl,
+    removeVolumeBoostControl,
+  } = vbMod.exports;
+
+  // Mapping math: 0..500 is normal 0..100%, 500..1000 is boost 100..500%
+  if (
+    volumeBoostToSliderValue(0.5, 100, false) !== 250 ||
+    volumeBoostToSliderValue(1, 300, false) !== 750 ||
+    volumeBoostToSliderValue(1, 500, false) !== 1000 ||
+    volumeBoostToSliderValue(1, 350, true) !== 0 ||
+    volumeBoostToSliderValue(0.6, 350, false) !== 300
+  ) {
+    console.error('FAIL: volumeBoostToSliderValue math incorrect!');
+    process.exit(1);
+  }
+  const midBoost = sliderValueToVolumeAndBoost(750, true);
+  const clampedUnsupported = sliderValueToVolumeAndBoost(900, false);
+  const steppedUp = stepVolumeAndBoost(0.95, 100, false, 1, true);
+  const steppedIntoBoost = stepVolumeAndBoost(1, 100, false, 1, true);
+  const steppedDownOutOfBoost = stepVolumeAndBoost(1, 110, false, -1, true);
+  if (
+    midBoost.volume !== 1 ||
+    midBoost.boostLevel !== 300 ||
+    clampedUnsupported.volume !== 1 ||
+    clampedUnsupported.boostLevel !== 100 ||
+    steppedUp.volume !== 1 ||
+    steppedUp.boostLevel !== 100 ||
+    steppedIntoBoost.boostLevel !== 110 ||
+    steppedDownOutOfBoost.boostLevel !== 100
+  ) {
+    console.error('FAIL: sliderValueToVolumeAndBoost or stepVolumeAndBoost math incorrect!', {
+      midBoost,
+      clampedUnsupported,
+      steppedUp,
+      steppedIntoBoost,
+      steppedDownOutOfBoost,
+    });
+    process.exit(1);
+  }
+
+  const video = vbDoc.querySelector('video');
+  Object.defineProperty(video, 'volume', { value: 1, writable: true });
+  Object.defineProperty(video, 'muted', { value: false, writable: true });
+  const host = vbDoc.getElementById('volume-btn-icon');
+
+  // When Volume Booster is OFF, native PW slider stays untouched
+  vbState.extensionEnabled = true;
+  vbState.volumeBoosterEnabled = false;
+  vbState.volumeBoosterLevel = 350;
+  injectVolumeBoostControl();
+  if (vbDoc.getElementById(VOLUME_BOOST_CONTROL_ID) || host.classList.contains(VOLUME_BOOST_HOST_CLASS)) {
+    console.error('FAIL: In-player Volume Booster injected while volumeBoosterEnabled is false!');
+    process.exit(1);
+  }
+
+  // When ON at 350%, slider injects in boosted state (yellow dot) with no trailing text pill
+  vbState.volumeBoosterEnabled = true;
+  injectVolumeBoostControl();
+  const control = vbDoc.getElementById(VOLUME_BOOST_CONTROL_ID);
+  const slider = control?.querySelector('.pwc-vb-slider');
+  const fill = control?.querySelector('.pwc-vb-fill');
+  if (
+    !control ||
+    !host.classList.contains(VOLUME_BOOST_HOST_CLASS) ||
+    control.dataset.boosted !== 'true' ||
+    control.querySelector('.pwc-vb-pill') !== null ||
+    slider?.getAttribute('aria-valuetext') !== '350%' ||
+    !fill
+  ) {
+    console.error('FAIL: In-player Volume Booster initial boosted state invalid!', {
+      boosted: control?.dataset.boosted,
+      valueText: slider?.getAttribute('aria-valuetext'),
+      hasPill: Boolean(control?.querySelector('.pwc-vb-pill')),
+    });
+    process.exit(1);
+  }
+
+  // Crossing the middle 100% line flips boosted state (purple dot at 100%, yellow dot at 110%)
+  slider.value = '500';
+  slider.dispatchEvent(new vbWin.Event('input', { bubbles: true }));
+  const boostedAt100 = control.dataset.boosted;
+  slider.value = '513';
+  slider.dispatchEvent(new vbWin.Event('input', { bubbles: true }));
+  const boostedAt110 = control.dataset.boosted;
+  if (boostedAt100 !== 'false' || boostedAt110 !== 'true' || vbState.volumeBoosterLevel !== 110) {
+    console.error('FAIL: Dot did not flip to boosted right after crossing 100%!', {
+      boostedAt100,
+      boostedAt110,
+      level: vbState.volumeBoosterLevel,
+    });
+    process.exit(1);
+  }
+  // Restore 350% before mute preservation check
+  slider.value = '813';
+  slider.dispatchEvent(new vbWin.Event('input', { bubbles: true }));
+
+  // Muting shows 0% on the slider while preserving boost level for unmute
+  video.muted = true;
+  video.dispatchEvent(new vbWin.Event('volumechange'));
+  if (
+    slider.getAttribute('aria-valuetext') !== 'Muted' ||
+    fill.style.width !== '0%' ||
+    control.dataset.boosted !== 'false' ||
+    vbState.volumeBoosterLevel !== 350
+  ) {
+    console.error('FAIL: Muting did not preserve boost level or zero slider!', {
+      valueText: slider.getAttribute('aria-valuetext'),
+      width: fill.style.width,
+      boosted: control.dataset.boosted,
+      boost: vbState.volumeBoosterLevel,
+    });
+    process.exit(1);
+  }
+  video.muted = false;
+  video.dispatchEvent(new vbWin.Event('volumechange'));
+  if (slider.getAttribute('aria-valuetext') !== '350%' || control.dataset.boosted !== 'true') {
+    console.error('FAIL: Unmuting did not restore 350% boost state!');
+    process.exit(1);
+  }
+
+  // Dragging below 500 lowers volume to 50% and drops/saves boost back to 100%, and pointerup releases drag/focus
+  slider.dispatchEvent(new vbWin.Event('pointerdown', { bubbles: true }));
+  slider.value = '250';
+  slider.dispatchEvent(new vbWin.Event('input', { bubbles: true }));
+  vbWin.dispatchEvent(new vbWin.Event('pointerup'));
+  if (
+    video.volume !== 0.5 ||
+    vbState.volumeBoosterLevel !== 100 ||
+    !vbSaved.some((entry) => entry.volumeBoosterLevel === 100) ||
+    slider.getAttribute('aria-valuetext') !== '50%' ||
+    host.classList.contains('pwc-vb-dragging') ||
+    vbDoc.activeElement === slider
+  ) {
+    console.error('FAIL: Dragging below 100% or releasing drag failed!', {
+      vol: video.volume,
+      boost: vbState.volumeBoosterLevel,
+      vbSaved,
+      valueText: slider.getAttribute('aria-valuetext'),
+      stillDragging: host.classList.contains('pwc-vb-dragging'),
+      stillFocused: vbDoc.activeElement === slider,
+    });
+    process.exit(1);
+  }
+
+  // Window blur mid-drag (e.g. Alt+Tab) must also unlock dragging and blur the slider
+  slider.focus();
+  slider.dispatchEvent(new vbWin.Event('pointerdown', { bubbles: true }));
+  vbWin.dispatchEvent(new vbWin.Event('blur'));
+  if (host.classList.contains('pwc-vb-dragging') || vbDoc.activeElement === slider) {
+    console.error('FAIL: Window blur mid-drag did not release Volume Booster slider!');
+    process.exit(1);
+  }
+
+  // Turning off removes control and restores PW's native volume area
+  removeVolumeBoostControl();
+  if (vbDoc.getElementById(VOLUME_BOOST_CONTROL_ID) || host.classList.contains(VOLUME_BOOST_HOST_CLASS)) {
+    console.error('FAIL: removeVolumeBoostControl did not clean up cleanly!');
+    process.exit(1);
+  }
+} finally {
+  vbDom.window.close();
+  globalThis.window = prevWindow;
+  globalThis.document = prevDocument;
+  globalThis.HTMLElement = prevHTMLElement;
+  globalThis.HTMLInputElement = prevHTMLInputElement;
+  globalThis.Event = prevVbEvent;
+  globalThis.Node = prevVbNode;
+  globalThis.Element = prevVbElement;
   globalThis.chrome = prevChrome;
 }
 

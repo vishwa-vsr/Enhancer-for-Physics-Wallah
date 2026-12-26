@@ -6,8 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **In-Player Volume Booster**: Extended PW's volume bar to `500%` when boost is on (yellow dot past `100%`, synced with the popup).
+
 ### Changed
 
+- **Volume Booster Slider**: Replaced the `-` and `+` buttons with a `100%`–`500%` slider, clickable markers, and a `100%` reset button.
 - **Stricter Build Checks**: Builds now run the code checker first, including `src/background.js`. Checks that used to warn now fail the build, zero-delay timers are blocked, and normal warning, info, and error logs are allowed.
 - **GitHub Checks**: Added a GitHub workflow that runs the full build and safety tests on pushes to `main` and pull requests.
 - **Fewer Wait Timers**: Cut timers in `src/` from 65 to 53. Removed the three zero-delay timers in speed controls, quality setup, and hold-to-speed-up, and replaced stacked poll and timeline retries with single timers that cancel old runs.

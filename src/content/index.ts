@@ -26,6 +26,10 @@ import {
 } from './modules/ui/slide-viewer';
 import { injectSkipSilenceButton, updateSkipSilenceUI } from './modules/ui/silence-hud';
 import {
+  injectVolumeBoostControl,
+  removeVolumeBoostControl,
+} from './modules/ui/volume-boost-hud';
+import {
   ssInit,
   ssDestroy,
   isSSEngineRunning,
@@ -106,6 +110,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
         cancelPendingSlideLoad();
         closeSlideViewer({ closeSidebar: true });
         hideVolumeHudImmediately();
+        removeVolumeBoostControl();
         stopDomObserver();
       } else {
         startDomObserver();
@@ -120,6 +125,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncAutoHide();
       syncVolumeBalancer();
       syncVolumeBooster();
+      injectVolumeBoostControl();
       syncSkipSilenceLookaheadDelay();
       syncNativePdfViewer();
       syncPollSuppressionClass();
@@ -251,6 +257,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     ) {
       ensureAudioPipelineIfNeeded();
       syncVolumeBooster();
+      injectVolumeBoostControl();
     }
     if (changedKeys.includes('snapPoints')) {
       updatePlayerTicks(currentState.snapPoints);

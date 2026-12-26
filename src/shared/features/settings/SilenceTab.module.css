@@ -43,8 +43,173 @@
   gap: 8px;
 }
 
+.boosterHeader {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  background: var(--card-main-bg, var(--bg-card));
+  border-bottom: 1px solid var(--divider-color);
+  transition: background-color var(--transition-fast);
+}
+
+.boosterHeader:has(+ [aria-hidden='true']:last-child) {
+  border-bottom: none;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.boosterHeader:hover {
+  background-color: var(--card-main-bg-hover, var(--bg-card-hover));
+}
+
+.boosterTitleGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.boosterTitle {
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.boosterSublabel {
+  flex-basis: 100%;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.boosterValue {
+  font-family: 'Inter', var(--font-sans);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--accent-primary);
+  letter-spacing: -0.02em;
+  transition: color var(--transition-fast);
+}
+
+.boosterValueWarning {
+  color: var(--warning-text);
+}
+
+.boosterControlsGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.boosterSliderPanel {
+  padding: 10px 14px;
+  background: var(--card-sub-bg, var(--bg-control));
+  width: 100%;
+  box-sizing: border-box;
+  animation: pwcSubBoxFadeIn 180ms ease-out forwards;
+}
+
+.boosterSliderWrapper {
+  position: relative;
+  padding: 0 2px;
+}
+
+.boosterDotsLayer {
+  position: absolute;
+  left: 8px;
+  width: calc(100% - 16px);
+  top: 50%;
+  transform: translateY(-50%);
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.boosterDot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--text-muted);
+  opacity: 0.65;
+  transform: translate(-50%, -50%);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.boosterDotActive {
+  background: var(--accent-primary);
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.25);
+}
+
+.boosterTicksRow {
+  position: relative;
+  width: calc(100% - 16px);
+  margin: 4px 8px 0 8px;
+  height: 16px;
+}
+
+.boosterTickLabel {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: 'Inter', var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--transition-fast);
+}
+
+.boosterTickStart {
+  transform: translateX(-8px);
+}
+
+.boosterTickEnd {
+  transform: translateX(calc(-100% + 8px));
+}
+
+.boosterTickLabel:hover,
+.boosterTickLabelActive {
+  color: var(--accent-primary);
+}
+
 .boosterWarningRow {
-  padding: 8px 14px 10px 14px;
+  padding: 0 14px 10px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boosterHeader,
+  .boosterValue,
+  .boosterSliderPanel,
+  .boosterDot,
+  .boosterTickLabel {
+    transition: none;
+    animation: none;
+  }
 }
 
 .ssTimeSavedValue {

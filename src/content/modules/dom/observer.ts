@@ -12,6 +12,11 @@ import { applyDistractorsState, applySettingsHTML, classMap } from '../distracti
 import { injectSpeedControl } from '../ui/speed-hud';
 import { injectSkipSilenceButton } from '../ui/silence-hud';
 import {
+  injectVolumeBoostControl,
+  isVolumeBoostControlHealthy,
+  removeVolumeBoostControl,
+} from '../ui/volume-boost-hud';
+import {
   exitCollapsedState,
   injectInstantHideButton,
   isInstantHideButtonHealthy,
@@ -75,6 +80,7 @@ function cleanupLeftVideoPage(): void {
     cancelPendingSlideLoad();
     closeSlideViewer({ closeSidebar: true });
     hideVolumeHudImmediately();
+    removeVolumeBoostControl();
     exitCollapsedState();
     clearControlsTray();
     removeAllSlideActions();
@@ -102,7 +108,8 @@ export function areControlsHealthy(): boolean {
       !document.getElementById('pwc-ss-container') &&
       !document.getElementById('pwc-finish-time-badge') &&
       !document.getElementById('pwc-instant-hide-btn') &&
-      !document.getElementById(THIN_PROGRESS_BAR_ID)
+      !document.getElementById(THIN_PROGRESS_BAR_ID) &&
+      isVolumeBoostControlHealthy()
     );
   }
 
@@ -143,6 +150,7 @@ export function areControlsHealthy(): boolean {
   }
 
   if (!isThinProgressBarHealthy()) return false;
+  if (!isVolumeBoostControlHealthy()) return false;
 
   return areTrayControlsOrdered(tray);
 }
@@ -290,6 +298,7 @@ export function monitor(): void {
     isModifyingDOM = true;
     try {
       clearControlsTray();
+      removeVolumeBoostControl();
       removeAllSlideActions();
       removeThinProgressBar();
       applyDistractorsState();
@@ -329,6 +338,7 @@ export function monitor(): void {
     try {
       injectFinishTimeBadge();
       injectSkipSilenceButton();
+      injectVolumeBoostControl();
       injectSpeedControl();
       injectInstantHideButton();
       syncTimelineSlideActions();
