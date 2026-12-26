@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  createChromeMock,
+  createDom,
+  getBridgeBundle,
+  getContentBundle,
+  loadCjs,
+  tick,
+  withJsdomGlobals,
+} from './helpers.mjs';
+
+test('PDF URL allowlist accepts valid HTTPS PDFs/base64 and blocks unsafe URLs', () => {
+  const { extractPdfUrlFromNotesUrl } = loadCjs('src/shared/pdf.ts');
+
+  const pwPdf =
+    'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/4043a0c4-faa9-4c4a-9445-08ab030723ff.pdf';
+  const cdnPdf = 'https://d2bps9p1kiy4ka.cloudfront.net/lecture/notes.pdf?Signature=abc';
+  const base64Pdf = Buffer.from(pwPdf, 'utf8').toString('base64');
+
+  assert.equal(
+    extractPdfUrlFromNotesUrl('https://www.pw.live/study-v2/notes?pdf=https://example.com'),
+    null,
+  );
+  assert.equal(
+    extractPdfUrlFromNotesUrl('https://www.pw.live/study-v2/notes?pdf=http://static.pw.live/file.pdf'),
+    null,
+  );
+  assert.equal(
+    extractPdfUrlFromNotesUrl('https://www.pw.live/study-v2/notes?pdf=https://evil-pw.live/file'),
+    null,
+  );
+  assert.equal(
+    extractPdfUrlFromNotesUrl(
+      `https://www.pw.live/study-v2/notes?pdf=${pwPdf}&permissions=eyJkb3dubG9hZCI6dHJ1ZSwicHJpbnQiOnRydWV9`,
+    ),
+    pwPdf,
+  );
+  assert.equal(
+    extractPdfUrlFromNotesUrl(`https://www.pw.live/study-v2/notes?pdf=${cdnPdf}`),
+    cdnPdf,
+  );
+  assert.equal(
+    extractPdfUrlFromNotesUrl(`https://www.pw.live/study-v2/notes?pdf=${encodeURIComponent(base64Pdf)}`),
+    pwPdf,
+  );
+  assert.equal(
+    extractPdfUrlFromNotesUrl('https://www.pw.live/study-v2/notes?pdf=https://static.pw.live/viewer'),
+    'https://static.pw.live/viewer',
+  );
+});
+
+test('engine-bridge clears stale PDF flag, scopes fetch wrapper to notes, and avoids clobbering', async () => {
+  const bridgeBundle = getBridgeBundle();
+  const openedUrls = [];
+  const navigationErrors = [];
+  let underlyingFetchCalls = 0;
+
+  const { dom, jsdomErrors } = createDom('<!DOCTYPE html><html><body></body></html>', {
+    url: 'https://www.pw.live/study-v2/notes?contentId=abc123',
+    runScripts: true,
+    onJsdomError: (err) => {
+      if (String(err?.message || '').includes('Not implemented: navigation')) {
+        navigationErrors.push(String(err.message));
+      }
+    },
+  });
+
+  try {
+    const win = dom.window;
+    win.localStorage.setItem('pwc_native_pdf_viewer', 'true');
+    win.open = (u) => {
+      openedUrls.push(String(u));
+      return null;
+    };
+    const origFetch = () => {
+      underlyingFetchCalls += 1;
+      return Promise.resolve({ ok: true });
+    };
+    win.fetch = origFetch;
+    win.eval(bridgeBundle);
+
+    assert.equal(win.localStorage.getItem('pwc_native_pdf_viewer'), null);
+    assert.equal(navigationErrors.length, 0);
+    assert.equal(win.fetch, origFetch, 'window.fetch must stay untouched while nativePdfViewer is off');
+
+    win.dispatchEvent(new win.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: true } }));
+    win.open('/study-v2/notes?pdf=https://static.pw.live/lecture.pdf');
+    win.open('/study-v2/notes?pdf=https://example.com');
+    assert.deepEqual(openedUrls, [
+      'https://static.pw.live/lecture.pdf',
+      '/study-v2/notes?pdf=https://example.com',
+    ]);
+
+    let pendingSettled = false;
+    const redirectPromise = win.fetch('https://static.pw.live/admin/test-notes.pdf');
+    assert.equal(typeof redirectPromise?.then, 'function');
+    redirectPromise.then(
+      () => { pendingSettled = true; },
+      () => { pendingSettled = true; },
+    );
+    await tick(10);
+    assert.equal(pendingSettled, false, 'Redirected PDF fetch should stay pending');
+    assert.equal(navigationErrors.length, 1);
+    assert.equal(underlyingFetchCalls, 0);
+
+    win.dispatchEvent(new win.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: false } }));
+    assert.equal(win.fetch, origFetch);
+
+    win.dispatchEvent(new win.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: true } }));
+    win.history.pushState({}, '', '/watch/?batchSlug=test-batch');
+    assert.equal(win.fetch, origFetch, 'window.fetch must restore when leaving notes');
+    win.history.pushState({}, '', '/study-v2/notes?contentId=abc123');
+    assert.notEqual(win.fetch, origFetch, 'window.fetch must re-wrap on SPA return to notes');
+    win.dispatchEvent(new win.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: false } }));
+    assert.equal(win.fetch, origFetch);
+
+    win.dispatchEvent(new win.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: true } }));
+    const prevWrappedFetch = win.fetch;
+    const thirdPartyFetch = (...args) => prevWrappedFetch(...args);
+    win.fetch = thirdPartyFetch;
+    win.dispatchEvent(new win.CustomEvent('PWC_SET_NATIVE_PDF_VIEWER', { detail: { enabled: false } }));
+    assert.equal(win.fetch, thirdPartyFetch, 'Disabling must not overwrite another script fetch wrapper');
+
+    await win.fetch('https://static.pw.live/admin/test-notes.pdf');
+    assert.equal(navigationErrors.length, 1);
+    assert.equal(underlyingFetchCalls, 1);
+
+    const unexpectedErrors = jsdomErrors.filter(
+      (err) => !String(err?.message || '').includes('Not implemented: navigation'),
+    );
+    assert.deepEqual(unexpectedErrors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('video player features stay asleep on notes pages when no player is present', async () => {
+  const { dom, jsdomErrors } = createDom('<!DOCTYPE html><html><body><div id="root"></div></body></html>', {
+    url: 'https://www.pw.live/study-v2/notes?pdf=https://static.pw.live/notes.pdf',
+    runScripts: true,
+  });
+  try {
+    const win = dom.window;
+    const mock = createChromeMock({ extensionEnabled: true, nativePdfViewer: false });
+    win.chrome = mock.chrome;
+    win.eval(getContentBundle());
+    await tick(40);
+    assert.equal(win.document.getElementById('pwc-speed-control'), null);
+    assert.equal(win.document.getElementById('pwc-engine-bridge-script'), null);
+    assert.equal(win.document.getElementById('pwc-controls-tray'), null);
+    assert.equal(win.document.documentElement.classList.contains('pwc-hide-timeline'), false);
+    assert.deepEqual(jsdomErrors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('strict backup validation, legacy hideSpeed import, and thin bar bounds', async () => {
+  const mock = createChromeMock(
+    { preferredSpeed: 1.5, installDate: 123456, hideSpeed: true },
+    { manifestVersion: '1.1.1.3' },
+  );
+  const { dom } = createDom('<!doctype html><html><body></body></html>');
+
+  await withJsdomGlobals(dom, { chrome: mock.chrome }, async () => {
+    const { validateSettingsString, exportSettings, importSettings, sanitizeThinBarHeight } =
+      loadCjs({
+        stdin: {
+          contents: `
+            export * from './src/shared/storage';
+            export { sanitizeThinBarHeight } from './src/shared/colors';
+          `,
+        },
+      });
+
+    const exported = await exportSettings();
+    assert.equal(exported.version, '1.1.1.3');
+    assert.equal(exported.settings.preferredSpeed, 1.5);
+    assert.equal('installDate' in exported.settings, false);
+
+    const badCases = [
+      [JSON.stringify({ preferredSpeed: '1.5' }), 'preferredSpeed'],
+      [JSON.stringify({ holdSpaceSpeedUp: 'false' }), 'holdSpaceSpeedUp'],
+      [JSON.stringify({ holdSpaceSpeed: 0 }), 'holdSpaceSpeed'],
+      [JSON.stringify({ snapPoints: [2.0, 1.5, 2.5, 3.0] }), 'snapPoints'],
+      [JSON.stringify({ holdSpeedKey: 'c' }), 'c'],
+      [JSON.stringify({ hideSpeed: 'true' }), 'hideSpeed'],
+    ];
+    for (const [raw, expectedHint] of badCases) {
+      const res = validateSettingsString(raw);
+      assert.equal(res.valid, false, `Expected invalid backup to fail: ${raw}`);
+      assert.ok(
+        (res.error || '').toLowerCase().includes(expectedHint.toLowerCase()),
+        `Expected error for ${raw} to mention "${expectedHint}", got "${res.error}"`,
+      );
+    }
+
+    const legacyRes = validateSettingsString(
+      JSON.stringify({ version: '1.1.1.2', settings: { hideSpeed: true, preferredSpeed: 1.7 } }),
+    );
+    assert.equal(legacyRes.valid, true);
+    assert.equal(legacyRes.count, 1);
+    assert.equal(legacyRes.settings.preferredSpeed, 1.7);
+    assert.equal('hideSpeed' in legacyRes.settings, false);
+    assert.equal('videoSpeedEnabled' in legacyRes.settings, false);
+
+    await importSettings(legacyRes.settings);
+    assert.ok(mock.removes.includes('hideSpeed'), 'importSettings should remove legacy hideSpeed key');
+
+    const onlyLegacy = validateSettingsString(JSON.stringify({ hideSpeed: true }));
+    assert.equal(onlyLegacy.valid, false);
+    assert.ok((onlyLegacy.error || '').includes('hideSpeed'));
+
+    assert.equal(sanitizeThinBarHeight(null), 3);
+    assert.equal(sanitizeThinBarHeight(false), 3);
+    assert.equal(sanitizeThinBarHeight(''), 3);
+    assert.equal(sanitizeThinBarHeight('   '), 3);
+    assert.equal(sanitizeThinBarHeight(NaN), 3);
+    assert.equal(sanitizeThinBarHeight(0), 1);
+    assert.equal(sanitizeThinBarHeight(-5), 1);
+    assert.equal(sanitizeThinBarHeight(99), 8);
+    assert.equal(sanitizeThinBarHeight(6), 6);
+  });
+});

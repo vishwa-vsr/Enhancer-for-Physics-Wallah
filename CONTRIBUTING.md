@@ -34,10 +34,10 @@ This runs the player safety tests, checks TypeScript types, and builds the exten
 
 ```bash
 npm run dev         # Start Vite dev server to preview the popup and study planner UI
-npm test            # Run player safety and regression tests (scripts/test-player-safety.mjs)
+npm test            # Run player safety and regression tests (scripts/tests/*.test.mjs)
 npm run build       # Run npm test, tsc --noEmit, and full Vite production build
 npm run build:fast  # Run Vite build without tests or typechecking (quick local iteration)
-npm run lint        # Run ESLint across src/
+npm run lint        # Run ESLint across src/ and vite.config.ts
 npm run format      # Format TS, TSX, CSS, and HTML files in src/ with Prettier
 npm run package     # Build all targets and create release zips in dist/
 ```
@@ -115,7 +115,7 @@ In `src/popup/features/focus/FocusTab.tsx`, add an entry to `DISTRACTION_TOGGLES
 
 ## Testing and Debugging
 
-1. **Automated checks:** Run `npm test` (or `npm run build`) and `npm run lint`. The test suite in `scripts/test-player-safety.mjs` checks DOM observer safety rules, storage key sync, timeline/speed scroll behavior, PDF URL filtering, and popup snap-point input handling.
+1. **Automated checks:** Run `npm test` (or `npm run build`) and `npm run lint`. The test suite in `scripts/tests/` checks DOM observer safety rules, storage key sync, timeline/speed scroll behavior, PDF URL filtering, and popup snap-point input handling.
 2. **Manual testing on Physics Wallah:** Open any lecture on `pw.live`. Free demo lectures and trial videos work without a paid batch.
 3. **Reloading after edits:** Run `npm run build`, click **Reload** on the extension card in `chrome://extensions` (or `about:debugging`), and refresh the `pw.live` tab.
 4. **Inspecting logs and UI:**

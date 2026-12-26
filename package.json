@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node scripts/test-player-safety.mjs",
+    "test": "node --test scripts/tests/*.test.mjs",
     "build": "npm run lint && npm test && tsc --noEmit && vite build",
     "build:fast": "vite build",
     "zip": "node scripts/zip.js",
     "package": "npm run build && npm run zip",
-    "lint": "eslint src --ext .ts,.tsx,.js",
+    "lint": "eslint src vite.config.ts --ext .ts,.tsx,.js",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,html}\""
   },
   "dependencies": {
