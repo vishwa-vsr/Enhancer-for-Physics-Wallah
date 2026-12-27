@@ -59,14 +59,15 @@ All your settings, preferences, and saved time records stay exclusively on your 
 
 The extension only activates on official Physics Wallah lecture portals (`pw.live`, `penpencil.co`, `penpencil.xyz`, and `pwnet.in`).
 
-- It runs solely to attach the custom video control bar (speed slider, Skip Silence visualizer) and apply Focus Mode decluttering.
+- It runs solely to provide the custom video control bar (speed slider, Skip Silence visualizer), Volume Booster, Ear Protection, Focus Mode decluttering, Thin Progress Bar, Auto-Skip Promo Ads, Block Recorded Polls, Timeline Slide Viewer, and optional Native Browser PDF Viewer (which checks notes-page PDF requests only when turned on).
+- Slide image downloads fetch the selected image directly to your device only when you click download.
 - It does not run on or monitor any other websites you visit.
 
 ---
 
 ## 6. Voluntary Feedback & Uninstall Surveys
 
-- **Feedback Link:** The popup menu includes an optional link to a Google Form where you can submit feedback or feature requests.
+- **Feedback Link:** The popup menu and dashboard include an optional link to a Google Form where you can submit feedback or feature requests.
 - **Uninstall Survey:** When you uninstall the extension, your browser may open an optional exit survey hosted on Google Forms to help us understand why you removed it.
 - **Voluntary Participation:** Filling out these forms is completely optional. Any information submitted on Google Forms is governed by [Google's Privacy Policy](https://policies.google.com/privacy). The extension itself does not transmit any form data automatically.
 
@@ -87,7 +88,7 @@ We may update this Privacy Policy from time to time to reflect improvements, fea
 
 ## 9. Contact & Open Source
 
-This extension is completely open-source. If you have any questions, suggestions, or concerns regarding this Privacy Policy or your privacy while using the extension, please feel free to reach out to us:
+This extension is completely open-source under the MIT License. If you have any questions, suggestions, or concerns regarding this Privacy Policy or your privacy while using the extension, please feel free to reach out to us:
 
 - ✉️ **Email:** [extensionsfeedback@gmail.com](mailto:extensionsfeedback@gmail.com)
 - 🔗 **GitHub Repository & Issues:** [https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah)

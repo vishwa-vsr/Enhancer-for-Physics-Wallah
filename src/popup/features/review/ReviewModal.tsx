@@ -65,9 +65,9 @@ export function ReviewModal() {
 
   const handleLeaveReview = () => {
     let url =
-      'https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj/reviews';
+      'https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj/reviews';
     if (navigator.userAgent.includes('Firefox')) {
-      url = 'https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/reviews/';
+      url = 'https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/reviews/';
     } else if (navigator.userAgent.includes('Edg/')) {
       url =
         'https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan';

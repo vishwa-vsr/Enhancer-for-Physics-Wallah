@@ -102,9 +102,9 @@ export const Footer = () => {
       return 'https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan';
     }
     if (userAgent.includes('Firefox')) {
-      return 'https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/';
+      return 'https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/';
     }
-    return 'https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?authuser=0&hl=en-GB';
+    return 'https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj';
   };
 
   const getShareUrl = () => {
@@ -113,9 +113,9 @@ export const Footer = () => {
       return 'https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan?utm_source=share';
     }
     if (userAgent.includes('Firefox')) {
-      return 'https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/?utm_source=share';
+      return 'https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/?utm_source=share';
     }
-    return 'https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=share';
+    return 'https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=share';
   };
 
   const handleShare = async (e: Event) => {

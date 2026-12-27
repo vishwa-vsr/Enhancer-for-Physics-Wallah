@@ -220,12 +220,12 @@ const COMMUNITY_AND_STORE_LINKS: LinkItem[] = [
   },
   {
     title: 'Chrome Web Store',
-    url: 'https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj',
+    url: 'https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj',
     icon: ChromeIcon,
   },
   {
     title: 'Firefox Add-ons',
-    url: 'https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/',
+    url: 'https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/',
     icon: FirefoxIcon,
   },
   {

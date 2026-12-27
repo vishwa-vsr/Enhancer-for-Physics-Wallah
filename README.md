@@ -5,9 +5,9 @@
   Fixing everything PW's player somehow fumbled: lock 720p video quality (goodbye potato mode), auto-skip silence, customizable shortcuts, an icon and cursor hider, and more.
 
   <p align="center">
-    <a href="https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github"><img src="https://developer.chrome.com/static/docs/webstore/branding/image/206x58-chrome-web-bcb82d15b2486.png" alt="Available in the Chrome Web Store" height="46"></a>
+    <a href="https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github"><img src="https://developer.chrome.com/static/docs/webstore/branding/image/206x58-chrome-web-bcb82d15b2486.png" alt="Available in the Chrome Web Store" height="46"></a>
     &nbsp;&nbsp;
-    <a href="https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/"><img src="https://blog.mozilla.org/addons/files/2020/04/get-the-addon-fx-apr-2020.svg" alt="Get the Add-on for Firefox" height="46"></a>
+    <a href="https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/"><img src="https://blog.mozilla.org/addons/files/2020/04/get-the-addon-fx-apr-2020.svg" alt="Get the Add-on for Firefox" height="46"></a>
     &nbsp;&nbsp;
     <a href="https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan"><img src="https://developer.microsoft.com/store/badges/images/English_get-it-from-MS.png" alt="Get it from Microsoft Edge" height="46"></a>
   </p>
@@ -27,8 +27,8 @@ Install directly from your browser's store:
 
 | Store Link | Active Users | Rating & Reviews |
 | :--- | :--- | :--- |
-| [**Chrome Web Store**](https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) | [![Chrome Web Store Users](https://img.shields.io/chrome-web-store/users/ibepglcdcaanmkledmpgfapaffkhbadj?style=flat&logo=google-chrome&logoColor=white&color=blue&label=Users)](https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) | [![Chrome Web Store Rating](https://img.shields.io/chrome-web-store/rating/ibepglcdcaanmkledmpgfapaffkhbadj?style=flat&logo=google-chrome&logoColor=white&color=brightgreen&label=Rating)](https://chromewebstore.google.com/detail/pw-control/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) |
-| [**Firefox Add-ons**](https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Users](https://img.shields.io/amo/users/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=orange&label=Users)](https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Rating](https://img.shields.io/amo/rating/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=brightgreen&label=Rating)](https://addons.mozilla.org/en-US/firefox/addon/enhancer-for-physics-wallah/) |
+| [**Chrome Web Store**](https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) | [![Chrome Web Store Users](https://img.shields.io/chrome-web-store/users/ibepglcdcaanmkledmpgfapaffkhbadj?style=flat&logo=google-chrome&logoColor=white&color=blue&label=Users)](https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) | [![Chrome Web Store Rating](https://img.shields.io/chrome-web-store/rating/ibepglcdcaanmkledmpgfapaffkhbadj?style=flat&logo=google-chrome&logoColor=white&color=brightgreen&label=Rating)](https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github) |
+| [**Firefox Add-ons**](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Users](https://img.shields.io/amo/users/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=orange&label=Users)](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Rating](https://img.shields.io/amo/rating/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=brightgreen&label=Rating)](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) |
 | [**Microsoft Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Users](https://img.shields.io/badge/dynamic/json?style=flat&logo=microsoft-edge&logoColor=white&color=0078D7&label=Users&query=%24.activeInstallCount&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fcnoboofnelihfmnjfbpbelpfdmogfaan)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Rating](https://img.shields.io/badge/dynamic/json?style=flat&logo=microsoft-edge&logoColor=white&color=brightgreen&label=Rating&suffix=%2F5&query=%24.averageRating&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fcnoboofnelihfmnjfbpbelpfdmogfaan)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) |
 
 Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
@@ -59,7 +59,7 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 ### Lecture finish time
 
 - Shows the real clock time when your lecture will finish, updating as speed changes.
-- Switch between a short clock format (`10:45 AM`) and a detailed format (`Ends at 10:45 AM (28m left)`).
+- Switch between a short clock format (`10:45 AM`) and a detailed format (`Ends at 10:45 AM • 28m left`).
 - Shows how far behind live you are during live streams.
 
 ### Focus mode and lecture tools
@@ -67,7 +67,7 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 - Optional Instant Hide button on the toolbar hides sidebars, chat, and controls; move your mouse or tap to bring them back.
 - Auto-hide player controls and cursor after inactivity.
 - Auto-pause pauses playback when you switch tabs or minimize, and resumes when you come back.
-- Hide individual items you do not want to see: Live Chat, Doubt Q&A, Ask AI, Study Notes, Note Timeline, Timeline Line, Time Display, Settings Icon, and the Speed Widget.
+- Hide individual items you do not want to see: Live Chat, Doubt Q&A, Ask AI, Study Notes, Note Timeline, Timeline Line, Time Display, and Settings Icon.
 - Extra lecture tools: Auto-Skip Promo Ads, Block Recorded Poll Popups, Timeline Slide Viewer (`Shift + T` for fullscreen slides), and Native Browser PDF Viewer for opening notes and DPPs directly in your browser.
 
 <p align="center">
