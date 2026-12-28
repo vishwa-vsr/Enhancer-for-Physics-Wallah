@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **Open DPP in New Tab ([#71](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/71))**: Added an **Open DPP in New Tab** switch under **Player → Smart Lecture Tools** to open DPPs in a new tab.
 - **In-Player Volume Booster**: Extended PW's volume bar to `500%` when boost is on (yellow dot past `100%`, synced with the popup).
 
 ### Changed

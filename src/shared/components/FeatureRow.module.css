@@ -41,6 +41,19 @@
   line-height: 1.35;
 }
 
+.featureBadge {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: #3b82f6;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+:global(body.light-theme) .featureBadge {
+  color: #2563eb;
+}
+
 .featureSublabel {
   font-size: var(--font-size-xs);
   color: var(--text-muted);

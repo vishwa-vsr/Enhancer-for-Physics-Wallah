@@ -37,6 +37,7 @@ import {
   enableSlideViewer,
   keySlideViewer,
   nativePdfViewer,
+  openDppInNewTab,
   lectureTimeEnabled,
   showFinishTime,
   finishTimeFormat,
@@ -765,6 +766,12 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           sublabel="Bypass PW PDF viewer & open notes directly in browser"
           sig={nativePdfViewer}
           settingKey="nativePdfViewer"
+        />
+        <BoolFeatureRow
+          label="Open DPP in New Tab"
+          badge="New"
+          sig={openDppInNewTab}
+          settingKey="openDppInNewTab"
         />
         <FeatureRow label="Lecture Finish Time">
           <div class={styles.finishTimeControls}>

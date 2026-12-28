@@ -9,18 +9,20 @@ export type BoolSignal = { value: boolean };
 export function BoolFeatureRow({
   label,
   sublabel,
+  badge,
   sig,
   settingKey,
   ariaLabel,
 }: {
   label: string;
   sublabel?: string;
+  badge?: string;
   sig: BoolSignal;
   settingKey: keyof PopupSettings;
   ariaLabel?: string;
 }) {
   return (
-    <FeatureRow label={label} sublabel={sublabel}>
+    <FeatureRow label={label} sublabel={sublabel} badge={badge}>
       <Toggle
         checked={sig.value}
         onChange={(v) => {

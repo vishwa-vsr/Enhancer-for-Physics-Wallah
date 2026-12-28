@@ -3,6 +3,12 @@
 // Directly interacts with Video.js, VHS, and stream quality levels
 
 import {
+  PW_OPEN_DPP_NEW_TAB_EVENT,
+  PW_OPEN_DPP_NEW_TAB_REQUEST_EVENT,
+  PW_OPEN_DPP_URL_EVENT,
+  shouldInterceptDppNavigation,
+} from '../shared/dpp';
+import {
   LEGACY_PW_NATIVE_PDF_STORAGE_KEY,
   PW_NATIVE_PDF_EVENT,
   PW_NATIVE_PDF_REQUEST_EVENT,
@@ -834,15 +840,111 @@ import {
     }
   });
 
+  // ===== Open DPP in New Tab Interception (Issue #71) =====
+  let isOpenDppNewTabEnabled = false;
+  let lastDispatchedDppUrl = '';
+  let lastDispatchedDppAt = 0;
+
+  interface NavigationNavigateEventLike extends Event {
+    readonly hashChange?: boolean;
+    readonly downloadRequest?: string | null;
+    readonly formData?: FormData | null;
+    readonly navigationType?: string;
+    readonly destination?: { readonly url?: string };
+  }
+
+  interface NavigationApiLike {
+    addEventListener?: (
+      type: string,
+      listener: (event: NavigationNavigateEventLike) => void,
+    ) => void;
+  }
+
+  const navigationApi = (window as unknown as { navigation?: NavigationApiLike }).navigation;
+  const hasNavigationApi = typeof navigationApi?.addEventListener === 'function';
+
+  function isSameTabOpenTarget(target?: string): boolean {
+    const normalized = (target || '').trim().toLowerCase();
+    return (
+      normalized === '' ||
+      normalized === '_self' ||
+      normalized === '_top' ||
+      normalized === '_parent'
+    );
+  }
+
+  function dispatchOpenDppUrl(targetUrl: string): void {
+    const now = Date.now();
+    if (targetUrl === lastDispatchedDppUrl && now - lastDispatchedDppAt < 500) {
+      return;
+    }
+    lastDispatchedDppUrl = targetUrl;
+    lastDispatchedDppAt = now;
+    try {
+      window.dispatchEvent(new CustomEvent(PW_OPEN_DPP_URL_EVENT, { detail: { url: targetUrl } }));
+    } catch {
+      // Ignored
+    }
+  }
+
+  window.addEventListener(PW_OPEN_DPP_NEW_TAB_EVENT, (event: Event) => {
+    const customEvt = event as CustomEvent<{ enabled?: boolean }>;
+    if (customEvt && customEvt.detail !== undefined) {
+      isOpenDppNewTabEnabled = !!customEvt.detail.enabled;
+    }
+  });
+
+  // Primary interception on Chromium (102+): catches location.href/assign/replace, pushState, and link clicks cleanly
+  if (hasNavigationApi && navigationApi?.addEventListener) {
+    try {
+      navigationApi.addEventListener('navigate', (event: NavigationNavigateEventLike) => {
+        if (!isOpenDppNewTabEnabled) return;
+        if (event.hashChange || event.downloadRequest || event.formData) return;
+        if (event.navigationType === 'traverse' || event.navigationType === 'reload') return;
+        if (!event.cancelable) return;
+        const destUrl = event.destination?.url;
+        if (!destUrl) return;
+        const targetDppUrl = shouldInterceptDppNavigation(destUrl, window.location.href);
+        if (!targetDppUrl) return;
+        event.preventDefault();
+        dispatchOpenDppUrl(targetDppUrl);
+      });
+    } catch {
+      // Ignored: navigation listener unavailable
+    }
+  }
+
+  // Catch plain left-clicks on real <a href="/practice-v2/dpp/..."> links across all browsers
+  document.addEventListener(
+    'click',
+    (event: MouseEvent) => {
+      if (!isOpenDppNewTabEnabled) return;
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest('a[href]');
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (!isSameTabOpenTarget(anchor.getAttribute('target') || undefined)) return;
+      const targetDppUrl = shouldInterceptDppNavigation(anchor.href, window.location.href);
+      if (!targetDppUrl) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dispatchOpenDppUrl(targetDppUrl);
+    },
+    true,
+  );
+
   // Request current state if the bridge loaded after the content script (e.g. Firefox)
   try {
     window.dispatchEvent(new CustomEvent(PW_NATIVE_PDF_REQUEST_EVENT));
+    window.dispatchEvent(new CustomEvent(PW_OPEN_DPP_NEW_TAB_REQUEST_EVENT));
     window.dispatchEvent(new CustomEvent('PWC_REQUEST_BRIDGE_STATE'));
   } catch {
     // Ignored
   }
 
-  // Intercept PW opening /study-v2/notes?pdf=... in a new tab so it loads the raw PDF directly
+  // Intercept PW opening /study-v2/notes?pdf=... or same-tab DPP quiz URLs
   try {
     if (typeof window.open === 'function') {
       const origWindowOpen = window.open;
@@ -853,10 +955,20 @@ import {
         features?: string,
       ): Window | null {
         const ctx = this ?? window;
-        if (isNativePdfViewerEnabled && url !== undefined && url !== null) {
-          const directPdf = extractPdfUrlFromNotesUrl(String(url), window.location.origin);
-          if (directPdf) {
-            return origWindowOpen.call(ctx, directPdf, target, features);
+        if (url !== undefined && url !== null) {
+          const urlStr = String(url);
+          if (isOpenDppNewTabEnabled && isSameTabOpenTarget(target)) {
+            const targetDppUrl = shouldInterceptDppNavigation(urlStr, window.location.href);
+            if (targetDppUrl) {
+              dispatchOpenDppUrl(targetDppUrl);
+              return null;
+            }
+          }
+          if (isNativePdfViewerEnabled) {
+            const directPdf = extractPdfUrlFromNotesUrl(urlStr, window.location.origin);
+            if (directPdf) {
+              return origWindowOpen.call(ctx, directPdf, target, features);
+            }
           }
         }
         return origWindowOpen.call(ctx, url, target, features);
@@ -866,10 +978,23 @@ import {
     // Ignored: window.open non-configurable
   }
 
-  // Intercept client-side SPA navigations to /study-v2/notes?pdf=...
+  // Intercept client-side SPA navigations (and fall back for DPP quizzes when Navigation API is absent)
   function wrapHistoryMethod(methodName: 'pushState' | 'replaceState'): void {
     const original = history[methodName];
     history[methodName] = function (this: History, ...args: unknown[]) {
+      if (
+        isOpenDppNewTabEnabled &&
+        !hasNavigationApi &&
+        args.length >= 3 &&
+        args[2] !== undefined &&
+        args[2] !== null
+      ) {
+        const targetDppUrl = shouldInterceptDppNavigation(String(args[2]), window.location.href);
+        if (targetDppUrl) {
+          dispatchOpenDppUrl(targetDppUrl);
+          return undefined;
+        }
+      }
       const result = original.apply(this, args as Parameters<History['pushState']>);
       syncNativePdfForCurrentUrl();
       return result;

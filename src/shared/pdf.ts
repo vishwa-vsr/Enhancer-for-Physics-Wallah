@@ -10,7 +10,7 @@ export function isPwNotesViewerPath(pathname: string): boolean {
   return NOTES_VIEWER_PATHS.has(normalized);
 }
 
-function isOfficialPwHostname(hostname: string): boolean {
+export function isOfficialPwHostname(hostname: string): boolean {
   const host = hostname.toLowerCase();
   return OFFICIAL_PW_HOST_SUFFIXES.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }

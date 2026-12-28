@@ -43,6 +43,7 @@ export const blockRecordedPolls = signal(DEFAULT_SETTINGS.blockRecordedPolls);
 export const enableSlideViewer = signal(DEFAULT_SETTINGS.enableSlideViewer);
 export const keySlideViewer = signal(DEFAULT_SETTINGS.keySlideViewer);
 export const nativePdfViewer = signal(DEFAULT_SETTINGS.nativePdfViewer);
+export const openDppInNewTab = signal(DEFAULT_SETTINGS.openDppInNewTab);
 export const autoPauseOnHide = signal(DEFAULT_SETTINGS.autoPauseOnHide);
 
 // ===== Shortcut signals =====
@@ -178,6 +179,7 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['blockRecordedPolls', blockRecordedPolls, false],
   ['enableSlideViewer', enableSlideViewer, true],
   ['nativePdfViewer', nativePdfViewer, false],
+  ['openDppInNewTab', openDppInNewTab, false],
   ['autoPauseOnHide', autoPauseOnHide, false],
   ['enableHotkeys', enableHotkeys, false],
   ['speedScrollEnabled', speedScrollEnabled, true],
