@@ -1,5 +1,5 @@
 import { ComponentChildren } from 'preact';
-import { useState, useEffect, useRef } from 'preact/hooks';
+import { useState, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import styles from './SelectDropdown.module.css';
 
@@ -126,8 +126,8 @@ export const SelectDropdown = ({
     }
   }, [isOpen, placement, align, size]);
 
-  // Close on outside pointerdown or Escape key, handle scrolling & resizing
-  useEffect(() => {
+  // Attach close listeners synchronously before paint so Escape/pointerdown cannot slip past to parent popovers
+  useLayoutEffect(() => {
     if (!isOpen) return;
 
     updateCoords();
