@@ -392,8 +392,24 @@ function initNotesOnlyMode(watchNavigation: boolean): void {
   window.addEventListener('hashchange', maybeUpgradeToPlayer);
 }
 
+function isEmbeddedByPw(): boolean {
+  // ancestorOrigins is missing in some browsers, so fall back to the referrer
+  const parent = window.location.ancestorOrigins?.[0] ?? document.referrer;
+  try {
+    return /(^|\.)(pw\.live|penpencil\.co|penpencil\.xyz|pwnet\.in)$/.test(new URL(parent).hostname);
+  } catch {
+    return false;
+  }
+}
+
 // Entry point initialization
 function init(): void {
+  // YouTube frames have no <video> yet at document_start, so handle them before that guard
+  if (/(^|\.)youtube(-nocookie)?\.com$/.test(window.location.hostname)) {
+    if (window.top !== window.self && isEmbeddedByPw()) bootPlayerFeatures(false);
+    return;
+  }
+
   const hasVideo = Boolean(document.querySelector('video'));
   const onNotesViewer = isPwNotesViewerPath(window.location.pathname);
 
