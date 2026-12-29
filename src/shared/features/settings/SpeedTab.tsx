@@ -8,6 +8,11 @@ import { ColorPicker } from '@shared/components/ColorPicker';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
 import { ResetIcon } from '@shared/components/ResetIcon';
 import { THIN_BAR_COLOR_PRESETS, THIN_BAR_MAX_HEIGHT, THIN_BAR_MIN_HEIGHT } from '@shared/colors';
+import {
+  DARK_OVERLAY_MAX_OPACITY,
+  DARK_OVERLAY_MIN_OPACITY,
+  DARK_OVERLAY_STEP,
+} from '@shared/overlay';
 import { saveSetting } from '@shared/storage';
 import { TIME_DISPLAY_OPTIONS, type TimeDisplayMode } from '@shared/time-display';
 import { clamp, sanitizeSnapPoints } from '@shared/utils';
@@ -45,6 +50,8 @@ import {
   thinProgressBarAlwaysVisible,
   thinProgressBarHeight,
   thinProgressBarColor,
+  removeDarkOverlay,
+  darkOverlayOpacity,
   findConflictingShortcut,
 } from '@shared/settingsStore';
 import { BoolFeatureRow } from './BoolFeatureRow';
@@ -707,6 +714,33 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
                 onChange={(hex) => {
                   thinProgressBarColor.value = hex;
                   saveSetting('thinProgressBarColor', hex);
+                }}
+              />
+            </div>
+          </CollapsibleSubOption>
+        </div>
+        <div class={shared.settingRowGroup}>
+          <BoolFeatureRow
+            label="Remove Dark Overlay"
+            sublabel="Adjust how dark the video edges look when controls show"
+            badge="New"
+            sig={removeDarkOverlay}
+            settingKey="removeDarkOverlay"
+          />
+          <CollapsibleSubOption isOpen={removeDarkOverlay.value}>
+            <div class={shared.featureConfigRow}>
+              <span class={shared.configLabel}>Overlay Darkness</span>
+              <Stepper
+                className={shared.stepperCard}
+                value={darkOverlayOpacity.value}
+                min={DARK_OVERLAY_MIN_OPACITY}
+                max={DARK_OVERLAY_MAX_OPACITY}
+                step={DARK_OVERLAY_STEP}
+                unit="%"
+                onChange={(v) => {
+                  const rounded = Math.round(v);
+                  darkOverlayOpacity.value = rounded;
+                  saveSetting('darkOverlayOpacity', rounded);
                 }}
               />
             </div>

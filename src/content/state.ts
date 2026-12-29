@@ -13,6 +13,7 @@ import {
 } from '../shared/shortcuts';
 import { clamp, sanitizeSnapPoints } from '../shared/utils';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '../shared/colors';
+import { sanitizeDarkOverlayOpacity } from '../shared/overlay';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../shared/audio';
 import {
   DEFAULT_TIME_DISPLAY_MODE,
@@ -209,6 +210,9 @@ const CUSTOM_KEY_APPLIERS: Record<string, (raw: unknown) => void> = {
   },
   thinProgressBarColor: (raw) => {
     state.thinProgressBarColor = sanitizeHexColor(raw);
+  },
+  darkOverlayOpacity: (raw) => {
+    state.darkOverlayOpacity = sanitizeDarkOverlayOpacity(raw);
   },
   skipSilenceSilenceSpeed: (raw) => {
     state.skipSilenceSilenceSpeed = parseFloatWithFallback(raw, 6.0);

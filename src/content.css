@@ -1268,7 +1268,11 @@ div:has(> #footer-right-section > #pwc-controls-tray)
     :has(.player-footer, [role='dialog'], [aria-modal='true'], [class*='drawer' i])
   )
   > div:first-child {
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.7) 100%);
+  background: linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, var(--pwc-overlay-alpha-main, 0.7)) 100%
+  );
 }
 
 .pwc-autohide-boss:not(.pwc-collapsed-state):not(.pwc-autohide-inactive)
@@ -2214,4 +2218,34 @@ html.pwc-pw-dark-mode [class*='menuOption-'] [class*='leftOptions-'] img {
 
 html.pwc-pw-dark-mode [class*='menuOption-'] [class*='optionTitle-'] {
   color: #000 !important;
+}
+
+/* Remove Dark Overlay (Issue #58): scale top/bottom player control edge fades */
+html.pwc-remove-dark-overlay .player-header {
+  background: linear-gradient(
+    rgba(0, 0, 0, var(--pwc-overlay-alpha-main, 0.7)) 0%,
+    transparent 100%
+  ) !important;
+}
+
+html.pwc-remove-dark-overlay .player-footer {
+  background: linear-gradient(
+    transparent 0%,
+    rgba(0, 0, 0, var(--pwc-overlay-alpha-main, 0.7)) 100%
+  ) !important;
+}
+
+html.pwc-remove-dark-overlay .vjs-control-bar {
+  background-image: linear-gradient(
+    rgba(23, 23, 23, 0) 0%,
+    rgba(0, 0, 0, var(--pwc-overlay-alpha-vjs, 0.4)) 100%
+  ) !important;
+}
+
+html.pwc-remove-dark-overlay .vjs-title {
+  background-image: linear-gradient(
+    0deg,
+    rgba(23, 23, 23, 0) 0%,
+    rgba(0, 0, 0, var(--pwc-overlay-alpha-vjs, 0.4)) 100%
+  ) !important;
 }

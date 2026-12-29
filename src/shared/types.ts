@@ -1,4 +1,5 @@
 import { THIN_BAR_DEFAULT_COLOR, THIN_BAR_DEFAULT_HEIGHT } from './colors';
+import { DARK_OVERLAY_DEFAULT_OPACITY } from './overlay';
 import { DEFAULT_TIME_DISPLAY_MODE, type TimeDisplayMode } from './time-display';
 
 export type { TimeDisplayMode };
@@ -68,6 +69,8 @@ export interface PopupSettings extends HideSettings {
   thinProgressBarAlwaysVisible: boolean;
   thinProgressBarHeight: number;
   thinProgressBarColor: string;
+  removeDarkOverlay: boolean;
+  darkOverlayOpacity: number;
   keySpeedUp: string;
   keySlowDown: string;
   keyReset: string;
@@ -163,6 +166,8 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   thinProgressBarAlwaysVisible: false,
   thinProgressBarHeight: THIN_BAR_DEFAULT_HEIGHT,
   thinProgressBarColor: THIN_BAR_DEFAULT_COLOR,
+  removeDarkOverlay: false,
+  darkOverlayOpacity: DARK_OVERLAY_DEFAULT_OPACITY,
   keySpeedUp: 'h',
   keySlowDown: 'j',
   keyReset: 'l',

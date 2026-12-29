@@ -5,73 +5,12 @@ import test from 'node:test';
 import {
   createDom,
   loadCjs,
+  parseCssRules as parseSharedCssRules,
   rootDir,
   withJsdomGlobals,
 } from './helpers.mjs';
 
-function splitTopLevelSelectors(selectorText) {
-  const parts = [];
-  let depth = 0;
-  let start = 0;
-  for (let idx = 0; idx < selectorText.length; idx += 1) {
-    const ch = selectorText[idx];
-    if (ch === '(') depth += 1;
-    else if (ch === ')' && depth > 0) depth -= 1;
-    else if (ch === ',' && depth === 0) {
-      const part = selectorText.slice(start, idx).replace(/\s+/g, ' ').trim();
-      if (part) parts.push(part);
-      start = idx + 1;
-    }
-  }
-  const tail = selectorText.slice(start).replace(/\s+/g, ' ').trim();
-  if (tail) parts.push(tail);
-  return parts;
-}
-
-function expandSimpleIsSelectors(selector) {
-  const idx = selector.indexOf(':is(');
-  if (idx === -1) return [selector];
-  const open = idx + 3;
-  let depth = 1;
-  let j = open + 1;
-  while (j < selector.length && depth > 0) {
-    if (selector[j] === '(') depth += 1;
-    else if (selector[j] === ')') depth -= 1;
-    j += 1;
-  }
-  const before = selector.slice(0, idx);
-  const inner = selector.slice(open + 1, j - 1);
-  const after = selector.slice(j);
-  return splitTopLevelSelectors(inner).flatMap((part) =>
-    expandSimpleIsSelectors(`${before}${part}${after}`.replace(/\s+/g, ' ').trim()),
-  );
-}
-
-function parseCssRules(cssText) {
-  const withoutComments = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [];
-  let i = 0;
-  while (i < withoutComments.length) {
-    const braceStart = withoutComments.indexOf('{', i);
-    if (braceStart === -1) break;
-    const selectorText = withoutComments.slice(i, braceStart).trim();
-    let depth = 1;
-    let j = braceStart + 1;
-    while (j < withoutComments.length && depth > 0) {
-      if (withoutComments[j] === '{') depth += 1;
-      else if (withoutComments[j] === '}') depth -= 1;
-      j += 1;
-    }
-    const body = withoutComments.slice(braceStart + 1, j - 1).trim();
-    if (!selectorText.startsWith('@')) {
-      const selectors = splitTopLevelSelectors(selectorText).flatMap(expandSimpleIsSelectors);
-      const normalizedBody = body.replace(/\s+/g, ' ').trim().toLowerCase();
-      rules.push({ selectors, body: normalizedBody });
-    }
-    i = j;
-  }
-  return rules;
-}
+const parseCssRules = (cssText) => parseSharedCssRules(cssText, { expandIs: true });
 
 function hasRuleWithDecl(rules, selector, prop, expectedValue) {
   const normalizedSelector = selector.replace(/\s+/g, ' ').trim();

@@ -19,6 +19,7 @@ import {
   sanitizeSpeedShortcut,
 } from '@shared/shortcuts';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '@shared/colors';
+import { sanitizeDarkOverlayOpacity } from '@shared/overlay';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '@shared/audio';
 import { clamp, sanitizeSnapPoints } from '@shared/utils';
 
@@ -71,6 +72,8 @@ export const thinProgressBar = signal(DEFAULT_SETTINGS.thinProgressBar);
 export const thinProgressBarAlwaysVisible = signal(DEFAULT_SETTINGS.thinProgressBarAlwaysVisible);
 export const thinProgressBarHeight = signal(DEFAULT_SETTINGS.thinProgressBarHeight);
 export const thinProgressBarColor = signal(DEFAULT_SETTINGS.thinProgressBarColor);
+export const removeDarkOverlay = signal(DEFAULT_SETTINGS.removeDarkOverlay);
+export const darkOverlayOpacity = signal(DEFAULT_SETTINGS.darkOverlayOpacity);
 
 // ===== Focus shortcuts signals (Issue #14) =====
 export const enableFocusShortcuts = signal(DEFAULT_SETTINGS.enableFocusShortcuts);
@@ -192,6 +195,7 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['timeDisplayEnabled', timeDisplayEnabled, true],
   ['thinProgressBar', thinProgressBar, false],
   ['thinProgressBarAlwaysVisible', thinProgressBarAlwaysVisible, false],
+  ['removeDarkOverlay', removeDarkOverlay, false],
   ['enableFocusShortcuts', enableFocusShortcuts, false],
   ['enableKeyChat', enableKeyChat, true],
   ['enableKeyTimeline', enableKeyTimeline, true],
@@ -275,6 +279,9 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
   thinProgressBarColor: (val) => {
     thinProgressBarColor.value = sanitizeHexColor(val);
   },
+  darkOverlayOpacity: (val) => {
+    darkOverlayOpacity.value = sanitizeDarkOverlayOpacity(val);
+  },
   installDate: (val) => {
     installDate.value = (val as number) || 0;
   },
@@ -336,6 +343,7 @@ export function initSettingsStore(): Promise<void> {
       'volumeBoosterLevel',
       'thinProgressBarHeight',
       'thinProgressBarColor',
+      'darkOverlayOpacity',
       'installDate',
       'reviewPromptStatus',
       'reviewPromptNextShowTime',
