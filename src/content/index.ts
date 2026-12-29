@@ -67,6 +67,7 @@ import { hideVolumeHudImmediately } from './modules/ui/volume-hud';
 import { isPwNotesViewerPath } from '../shared/pdf';
 import { syncNativePdfViewer } from './modules/pdf/native-pdf-viewer';
 import { syncOpenDppNewTab } from './modules/dpp/open-dpp-new-tab';
+import { syncPwDarkMode } from './modules/ui/dark-mode';
 import { ContentState, HideSettings } from './types';
 
 function bootPlayerFeatures(applyInitialImmediately = false): void {
@@ -76,6 +77,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
   const applyInitialState = (currentState: ContentState) => {
     syncNativePdfViewer();
     syncOpenDppNewTab();
+    syncPwDarkMode();
     handlePromoAds();
     handleRecordedPolls();
     syncPollSuppressionClass();
@@ -131,6 +133,7 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       syncSkipSilenceLookaheadDelay();
       syncNativePdfViewer();
       syncOpenDppNewTab();
+      syncPwDarkMode();
       syncPollSuppressionClass();
       syncBridgeQualityState();
       syncThinProgressBar();
@@ -196,6 +199,10 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
 
     if (changedKeys.includes('openDppInNewTab')) {
       syncOpenDppNewTab();
+    }
+
+    if (changedKeys.includes('pwDarkMode')) {
+      syncPwDarkMode();
     }
 
     if (changedKeys.includes('skipSilenceEnabled')) {

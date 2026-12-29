@@ -48,6 +48,7 @@ export interface PopupSettings extends HideSettings {
   keySlideViewer: string;
   nativePdfViewer: boolean;
   openDppInNewTab: boolean;
+  pwDarkMode: boolean;
 
   // Shortcut & control settings
   enableHotkeys: boolean;
@@ -145,6 +146,7 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   keySlideViewer: 't',
   nativePdfViewer: false,
   openDppInNewTab: false,
+  pwDarkMode: false,
 
   enableHotkeys: false,
   speedScrollEnabled: true,

@@ -1984,3 +1984,79 @@ html.pwc-light-theme .pwc-slide-number-input:focus {
     transition: none !important;
   }
 }
+
+/* PW Dark Mode (base invert filter; inspired by FireHead90544/PWUtils) */
+html.pwc-pw-dark-mode {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Avoid inverting PW's dark /watch loading screen before #video-player-container mounts */
+html.pwc-pw-dark-mode.pwc-pw-watch-page:not(:has(#video-player-container)),
+html.pwc-pw-dark-mode.pwc-pw-watch-page:not(:has(#video-player-container)) :is(img, video) {
+  filter: none;
+}
+
+/* Keep modal/drawer dimming backdrops dark (overrides inline --overlay-modal-bg on html) */
+html.pwc-pw-dark-mode,
+html.pwc-pw-dark-mode [data-color-scheme='light'] {
+  --overlay-modal-bg: rgba(255, 255, 255, 0.75) !important;
+}
+
+/* Keep images, videos, already-dark PW subtrees, and injected extension UI in natural colors.
+   Split ID vs class/tag selectors so :is() never boosts tag specificity above later resets. */
+html.pwc-pw-dark-mode img,
+html.pwc-pw-dark-mode video,
+html.pwc-pw-dark-mode [class*='headerContainerInfinity-'],
+html.pwc-pw-dark-mode .video-player-app,
+html.pwc-pw-dark-mode .vjs-modal-dialog,
+html.pwc-pw-dark-mode .dark-theme,
+html.pwc-pw-dark-mode .pwc-slide-actions-badge,
+html.pwc-pw-dark-mode #mfe-shell-top-navigation,
+html.pwc-pw-dark-mode #video-player-container,
+html.pwc-pw-dark-mode #timeline-wrapper :is([id^='timeline-']:not(#timeline-wrapper), [data-slide-id]),
+html.pwc-pw-dark-mode #doubts-wrapper [id^='doubts-'],
+html.pwc-pw-dark-mode #comments-wrapper [style*='background-image'],
+html.pwc-pw-dark-mode #pwc-controls-tray,
+html.pwc-pw-dark-mode #pwc-instant-hide-btn,
+html.pwc-pw-dark-mode #pwc-player-banner,
+html.pwc-pw-dark-mode #pwc-thin-progress-bar,
+html.pwc-pw-dark-mode #pwc-slide-viewer-modal,
+html.pwc-pw-dark-mode #pwc-vb-control {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Prevent double-flipping inside already-restored containers and extension UI */
+html.pwc-pw-dark-mode :is(#video-player-container, .video-player-app)
+  :is(
+    img,
+    video,
+    .vjs-modal-dialog,
+    #pwc-controls-tray,
+    #pwc-instant-hide-btn,
+    #pwc-player-banner,
+    #pwc-thin-progress-bar,
+    #pwc-slide-viewer-modal,
+    .pwc-slide-actions-badge,
+    #pwc-vb-control
+  ),
+html.pwc-pw-dark-mode :is(#mfe-shell-top-navigation, [class*='headerContainerInfinity-'], .dark-theme)
+  :is(img, video),
+html.pwc-pw-dark-mode .dark-theme .dark-theme,
+html.pwc-pw-dark-mode #timeline-wrapper :is([id^='timeline-'], [data-slide-id])
+  :is(img, video, .pwc-slide-actions-badge),
+html.pwc-pw-dark-mode #doubts-wrapper [id^='doubts-'] :is(img, video),
+html.pwc-pw-dark-mode #comments-wrapper [style*='background-image'] :is(img, video),
+html.pwc-pw-dark-mode :is(#pwc-controls-tray, #pwc-slide-viewer-modal, .pwc-slide-actions-badge, #pwc-player-banner, #pwc-vb-control)
+  :is(img, video),
+html.pwc-pw-dark-mode video:fullscreen {
+  filter: none;
+}
+
+/* Force left sidebar icons and labels to crisp white (overrides PW purple/blue & grayscale filter) */
+html.pwc-pw-dark-mode [class*='menuOption-'] [class*='leftOptions-'] img {
+  filter: brightness(0);
+}
+
+html.pwc-pw-dark-mode [class*='menuOption-'] [class*='optionTitle-'] {
+  color: #000 !important;
+}

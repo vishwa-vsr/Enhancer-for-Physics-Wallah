@@ -49,6 +49,7 @@ import {
 } from '../ui/toast';
 import { ensureAudioPipelineIfNeeded } from '../audio/audio-graph';
 import { redirectIfPwNotesPage } from '../pdf/native-pdf-viewer';
+import { syncPwDarkMode } from '../ui/dark-mode';
 import { isUserTyping } from '../shortcuts/keyboard';
 
 let isModifyingDOM = false;
@@ -195,6 +196,7 @@ export function checkUrlChange(): void {
 
 export function onLectureChanged(): void {
   redirectIfPwNotesPage();
+  syncPwDarkMode();
   clearVideoCache();
   setActiveVideoElement(null);
   resetDistractionCaches();

@@ -44,6 +44,7 @@ export const enableSlideViewer = signal(DEFAULT_SETTINGS.enableSlideViewer);
 export const keySlideViewer = signal(DEFAULT_SETTINGS.keySlideViewer);
 export const nativePdfViewer = signal(DEFAULT_SETTINGS.nativePdfViewer);
 export const openDppInNewTab = signal(DEFAULT_SETTINGS.openDppInNewTab);
+export const pwDarkMode = signal(DEFAULT_SETTINGS.pwDarkMode);
 export const autoPauseOnHide = signal(DEFAULT_SETTINGS.autoPauseOnHide);
 
 // ===== Shortcut signals =====
@@ -180,6 +181,7 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['enableSlideViewer', enableSlideViewer, true],
   ['nativePdfViewer', nativePdfViewer, false],
   ['openDppInNewTab', openDppInNewTab, false],
+  ['pwDarkMode', pwDarkMode, false],
   ['autoPauseOnHide', autoPauseOnHide, false],
   ['enableHotkeys', enableHotkeys, false],
   ['speedScrollEnabled', speedScrollEnabled, true],

@@ -129,3 +129,4 @@ Want to fix a bug or add a feature? Check [CONTRIBUTING.md](CONTRIBUTING.md) for
 
 - Licensed under the [MIT License](LICENSE).
 - Skip Silence audio ideas were inspired by [vantezzen/skip-silence](https://github.com/vantezzen/skip-silence).
+- PW Dark Mode base approach was inspired by [FireHead90544/PWUtils](https://github.com/FireHead90544/PWUtils) by Rudransh Joshi.

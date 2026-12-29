@@ -38,6 +38,7 @@ import {
   keySlideViewer,
   nativePdfViewer,
   openDppInNewTab,
+  pwDarkMode,
   lectureTimeEnabled,
   showFinishTime,
   finishTimeFormat,
@@ -772,6 +773,12 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           badge="New"
           sig={openDppInNewTab}
           settingKey="openDppInNewTab"
+        />
+        <BoolFeatureRow
+          label="PW Dark Mode"
+          badge="Beta"
+          sig={pwDarkMode}
+          settingKey="pwDarkMode"
         />
         <FeatureRow label="Lecture Finish Time">
           <div class={styles.finishTimeControls}>
