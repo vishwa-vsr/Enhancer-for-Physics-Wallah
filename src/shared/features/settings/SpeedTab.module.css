@@ -10,7 +10,7 @@
 }
 
 .hudSectionCollapsed {
-  padding: 10px 14px;
+  padding: 10px 14px 0 14px;
 }
 
 .hudHeader {
@@ -27,7 +27,7 @@
 
 .hudHeaderCollapsed {
   min-height: 22px;
-  margin-bottom: 0;
+  margin-bottom: 10px;
 }
 
 .hudTitleGroup {
@@ -296,24 +296,32 @@
   box-sizing: border-box;
   padding: 10px 14px 11px 14px;
   border-top: 1px solid var(--divider-color);
-  background: var(--card-main-bg, var(--bg-card));
+  background: var(--card-sub-bg, var(--bg-control));
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 
 .hudFooterRow:hover {
-  background-color: var(--card-main-bg-hover, var(--bg-card-hover));
+  background-color: var(--card-sub-bg-hover, var(--bg-control-hover));
 }
 
 .hudFooterTitle {
   font-size: var(--font-size-base);
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   cursor: pointer;
   user-select: none;
 }
 
-/* === Shortcuts & Controls Card === */
+.hudExtras {
+  margin: 0 -14px;
+  width: calc(100% + 28px);
+  border-top: 1px solid var(--divider-color);
+  display: flex;
+  flex-direction: column;
+}
+
+/* === Speed Shortcut Controls === */
 .hotkeysEditor {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

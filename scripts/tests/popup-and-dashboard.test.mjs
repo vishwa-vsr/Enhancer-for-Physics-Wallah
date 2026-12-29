@@ -76,6 +76,14 @@ test('SpeedTab loads saved snap points, cancels on Escape, saves once on Enter, 
       // Expected Player tab controls are present
       assert.ok(mount.querySelector('input[aria-label="Toggle Always Expand Speed Bar"]'));
       assert.ok(mount.querySelector('input[aria-label="Toggle Scroll to Adjust Speed"]'));
+      const speedControlsCard = mount.querySelector('[aria-label="Speed Controls Settings"]');
+      assert.ok(speedControlsCard, 'Speed Controls card must be present');
+      assert.ok(speedControlsCard.querySelector('input[aria-label="Toggle Speed Keyboard Shortcuts"]'));
+      assert.ok(speedControlsCard.querySelector('input[aria-label="Toggle Hold to Speed Up"]'));
+      assert.deepEqual(
+        [...mount.querySelectorAll('section[aria-label]')].map((el) => el.getAttribute('aria-label')),
+        ['Speed Controls Settings', 'Smart Lecture Tools', 'PW Tools', 'Extra Controls'],
+      );
       assert.ok(mount.querySelector('[aria-label="Smart Lecture Tools"]'));
       assert.ok((mount.textContent || '').includes('Scroll to Adjust Volume'));
       assert.ok((mount.textContent || '').includes('Auto-pause on Tab Switch'));
@@ -92,6 +100,16 @@ test('SpeedTab loads saved snap points, cancels on Escape, saves once on Enter, 
       ]);
       const hiddenParent = pt1Input.closest('[aria-hidden="true"]');
       assert.ok(hiddenParent, 'Video Speed sub-options should collapse when switched OFF');
+      assert.equal(
+        mount.querySelector('input[aria-label="Toggle Speed Keyboard Shortcuts"]').closest('[aria-hidden="true"]'),
+        null,
+        'Speed Keyboard Shortcuts must stay visible when Video Speed is OFF',
+      );
+      assert.equal(
+        mount.querySelector('input[aria-label="Toggle Hold to Speed Up"]').closest('[aria-hidden="true"]'),
+        null,
+        'Hold to Speed Up must stay visible when Video Speed is OFF',
+      );
     } finally {
       render(null, mount);
     }
@@ -266,15 +284,46 @@ test('Dashboard Enhancer tab, sub-tab memory, collapsed label, and simplified Se
         'Player,Focus,Media',
       );
       assert.ok(mount.querySelector('[aria-label="Toggle Enhancer for PW"]'));
+      const smartToolsCard = mount.querySelector('[aria-label="Smart Lecture Tools"]');
+      assert.ok(smartToolsCard, 'Smart Lecture Tools must live on the Player tab');
       assert.ok(
-        mount.querySelector('[aria-label="Smart Lecture Tools"]'),
-        'Smart Lecture Tools must live on the Player tab',
+        smartToolsCard.textContent.includes('Scroll to Adjust Volume'),
+        'Scroll to Adjust Volume must live in Smart Lecture Tools',
       );
+      const extraControlsCard = mount.querySelector('[aria-label="Extra Controls"]');
+      assert.ok(extraControlsCard, 'Extra Controls must live on the Player tab');
+      for (const label of [
+        'Auto-pause on Tab Switch',
+        'Auto-Skip Promo Ads',
+        'Block Recorded Poll Popups',
+        'Thin Progress Bar',
+      ]) {
+        assert.ok(extraControlsCard.textContent.includes(label), `${label} must live in Extra Controls`);
+        assert.ok(
+          !smartToolsCard.textContent.includes(label),
+          `${label} must not stay in Smart Lecture Tools`,
+        );
+      }
+      assert.ok(
+        !extraControlsCard.textContent.includes('Scroll to Adjust Volume'),
+        'Scroll to Adjust Volume must not stay in Extra Controls',
+      );
+      const pwToolsCard = mount.querySelector('[aria-label="PW Tools"]');
+      assert.ok(pwToolsCard, 'PW Tools must live on the Player tab');
+      for (const label of ['Native Browser PDF Viewer', 'Open DPP in New Tab', 'PW Dark Mode']) {
+        assert.ok(pwToolsCard.textContent.includes(label), `${label} must live in PW Tools`);
+        assert.ok(
+          !smartToolsCard.textContent.includes(label),
+          `${label} must not stay in Smart Lecture Tools`,
+        );
+      }
 
-      // Switch to Focus tab (Smart Lecture Tools absent), navigate to Tasks, return -> Focus stays active
+      // Switch to Focus tab (Player cards absent), navigate to Tasks, return -> Focus stays active
       mount.querySelectorAll('[role="tab"]')[1].click();
       await waitFor(() => activeEnhancerTab.value === 'focus');
       assert.equal(mount.querySelector('[aria-label="Smart Lecture Tools"]'), null);
+      assert.equal(mount.querySelector('[aria-label="PW Tools"]'), null);
+      assert.equal(mount.querySelector('[aria-label="Extra Controls"]'), null);
       const tasksBtn = [...mount.querySelectorAll('aside button')].find((b) =>
         (b.textContent || '').trim().startsWith('Tasks'),
       );

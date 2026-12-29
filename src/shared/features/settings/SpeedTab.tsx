@@ -308,9 +308,9 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
     }
   };
 
-  const speedWidgetSection = (
-    <section class={shared.sectionGroup} aria-label="Speed Widget Settings">
-      <h2 class={shared.sectionTitle}>Speed Widget</h2>
+  const speedControlsSection = (
+    <section class={shared.sectionGroup} aria-label="Speed Controls Settings">
+      <h2 class={shared.sectionTitle}>Speed Controls</h2>
       <section class={`${styles.hudSection} ${!isVideoSpeedOn ? styles.hudSectionCollapsed : ''}`}>
         <div class={`${styles.hudHeader} ${!isVideoSpeedOn ? styles.hudHeaderCollapsed : ''}`}>
           <div class={styles.hudTitleGroup}>
@@ -527,131 +527,256 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
             </div>
           </div>
         </CollapsibleSubOption>
+
+        <div class={styles.hudExtras}>
+          <div class={shared.settingRowGroup}>
+            <FeatureRow label="Speed Keyboard Shortcuts">
+              <Toggle
+                checked={enableHotkeys.value}
+                onChange={(v) => {
+                  enableHotkeys.value = v;
+                  saveSetting('enableHotkeys', v);
+                }}
+                ariaLabel="Toggle Speed Keyboard Shortcuts"
+              />
+            </FeatureRow>
+            <CollapsibleSubOption isOpen={enableHotkeys.value}>
+              <div class={styles.hotkeysEditor}>
+                <div class={styles.inputRow}>
+                  <span class={styles.inputLabel}>Speed Up</span>
+                  <ShortcutInput
+                    value={keySpeedUp.value}
+                    onChange={(v) => {
+                      keySpeedUp.value = v;
+                      saveSetting('keySpeedUp', v);
+                    }}
+                    validate={validateSpeedKey('keySpeedUp')}
+                    onNotice={showHotkeyNotice}
+                    title="Speed Up shortcut key (Backspace to clear, default: H)"
+                    ariaLabel="Speed Up Hotkey"
+                  />
+                </div>
+                <div class={styles.inputRow}>
+                  <span class={styles.inputLabel}>Slow Down</span>
+                  <ShortcutInput
+                    value={keySlowDown.value}
+                    onChange={(v) => {
+                      keySlowDown.value = v;
+                      saveSetting('keySlowDown', v);
+                    }}
+                    validate={validateSpeedKey('keySlowDown')}
+                    onNotice={showHotkeyNotice}
+                    title="Slow Down shortcut key (Backspace to clear, default: J)"
+                    ariaLabel="Slow Down Hotkey"
+                  />
+                </div>
+                <div class={styles.inputRow}>
+                  <span class={styles.inputLabel}>Reset Speed</span>
+                  <ShortcutInput
+                    value={keyReset.value}
+                    onChange={(v) => {
+                      keyReset.value = v;
+                      saveSetting('keyReset', v);
+                    }}
+                    validate={validateSpeedKey('keyReset')}
+                    onNotice={showHotkeyNotice}
+                    title="Reset Speed shortcut key (Backspace to clear, default: L)"
+                    ariaLabel="Reset Speed Hotkey"
+                  />
+                </div>
+              </div>
+              {hotkeyNotice && (
+                <div class={shared.hotkeyNotice} role="status" aria-live="polite">
+                  {hotkeyNotice}
+                </div>
+              )}
+            </CollapsibleSubOption>
+          </div>
+
+          <div class={shared.settingRowGroup}>
+            <FeatureRow label={`Hold ${formatHoldSpeedKey(holdSpeedKey.value)} to Speed Up`}>
+              <Toggle
+                checked={holdSpaceSpeedUp.value}
+                onChange={(v) => {
+                  holdSpaceSpeedUp.value = v;
+                  saveSetting('holdSpaceSpeedUp', v);
+                }}
+                ariaLabel="Toggle Hold to Speed Up"
+              />
+            </FeatureRow>
+            <CollapsibleSubOption isOpen={holdSpaceSpeedUp.value}>
+              <div class={shared.featureConfigRow}>
+                <span class={shared.configLabel}>Hold Key</span>
+                <div class={styles.holdKeyInputWrap}>
+                  <ShortcutInput
+                    value={holdSpeedKey.value}
+                    allowSpace
+                    onChange={(v) => {
+                      const next = sanitizeHoldSpeedKey(v);
+                      holdSpeedKey.value = next;
+                      saveSetting('holdSpeedKey', next);
+                    }}
+                    validate={validateHoldKey}
+                    onNotice={showHoldKeyNotice}
+                    title="Key to hold for temporary speed boost (Backspace resets to Space, default: Space)"
+                    ariaLabel="Hold to Speed Up Key"
+                  />
+                </div>
+              </div>
+              {holdKeyNotice && (
+                <div class={shared.hotkeyNotice} role="status" aria-live="polite">
+                  {holdKeyNotice}
+                </div>
+              )}
+              <div class={shared.featureConfigRow}>
+                <span class={shared.configLabel}>Speed Up Rate</span>
+                <Stepper
+                  className={shared.stepperCard}
+                  value={holdSpaceSpeed.value}
+                  min={1.1}
+                  max={4.0}
+                  step={0.1}
+                  unit="x"
+                  onChange={(v) => {
+                    holdSpaceSpeed.value = v;
+                    saveSetting('holdSpaceSpeed', v);
+                  }}
+                />
+              </div>
+            </CollapsibleSubOption>
+          </div>
+        </div>
       </section>
     </section>
   );
 
   const extraControlsSection = (
-    <section class={shared.sectionGroup}>
+    <section class={shared.sectionGroup} aria-label="Extra Controls">
       <h2 class={shared.sectionTitle}>Extra Controls</h2>
       <div class={shared.settingsGroupCard}>
+        <BoolFeatureRow
+          label="Auto-pause on Tab Switch"
+          sig={autoPauseOnHide}
+          settingKey="autoPauseOnHide"
+        />
+        <BoolFeatureRow
+          label="Auto-Skip Promo Ads"
+          sig={autoSkipPromoAds}
+          settingKey="autoSkipPromoAds"
+        />
+        <BoolFeatureRow
+          label="Block Recorded Poll Popups"
+          sig={blockRecordedPolls}
+          settingKey="blockRecordedPolls"
+        />
         <div class={shared.settingRowGroup}>
-          <FeatureRow label="Speed Keyboard Shortcuts">
-            <Toggle
-              checked={enableHotkeys.value}
-              onChange={(v) => {
-                enableHotkeys.value = v;
-                saveSetting('enableHotkeys', v);
-              }}
-              ariaLabel="Toggle Speed Keyboard Shortcuts"
-            />
-          </FeatureRow>
-          <CollapsibleSubOption isOpen={enableHotkeys.value}>
-            <div class={styles.hotkeysEditor}>
-              <div class={styles.inputRow}>
-                <span class={styles.inputLabel}>Speed Up</span>
-                <ShortcutInput
-                  value={keySpeedUp.value}
-                  onChange={(v) => {
-                    keySpeedUp.value = v;
-                    saveSetting('keySpeedUp', v);
-                  }}
-                  validate={validateSpeedKey('keySpeedUp')}
-                  onNotice={showHotkeyNotice}
-                  title="Speed Up shortcut key (Backspace to clear, default: H)"
-                  ariaLabel="Speed Up Hotkey"
-                />
-              </div>
-              <div class={styles.inputRow}>
-                <span class={styles.inputLabel}>Slow Down</span>
-                <ShortcutInput
-                  value={keySlowDown.value}
-                  onChange={(v) => {
-                    keySlowDown.value = v;
-                    saveSetting('keySlowDown', v);
-                  }}
-                  validate={validateSpeedKey('keySlowDown')}
-                  onNotice={showHotkeyNotice}
-                  title="Slow Down shortcut key (Backspace to clear, default: J)"
-                  ariaLabel="Slow Down Hotkey"
-                />
-              </div>
-              <div class={styles.inputRow}>
-                <span class={styles.inputLabel}>Reset Speed</span>
-                <ShortcutInput
-                  value={keyReset.value}
-                  onChange={(v) => {
-                    keyReset.value = v;
-                    saveSetting('keyReset', v);
-                  }}
-                  validate={validateSpeedKey('keyReset')}
-                  onNotice={showHotkeyNotice}
-                  title="Reset Speed shortcut key (Backspace to clear, default: L)"
-                  ariaLabel="Reset Speed Hotkey"
-                />
-              </div>
-            </div>
-            {hotkeyNotice && (
-              <div class={shared.hotkeyNotice} role="status" aria-live="polite">
-                {hotkeyNotice}
-              </div>
-            )}
-          </CollapsibleSubOption>
-        </div>
-
-        <div class={shared.settingRowGroup}>
-          <FeatureRow label={`Hold ${formatHoldSpeedKey(holdSpeedKey.value)} to Speed Up`}>
-            <Toggle
-              checked={holdSpaceSpeedUp.value}
-              onChange={(v) => {
-                holdSpaceSpeedUp.value = v;
-                saveSetting('holdSpaceSpeedUp', v);
-              }}
-              ariaLabel="Toggle Hold to Speed Up"
-            />
-          </FeatureRow>
-          <CollapsibleSubOption isOpen={holdSpaceSpeedUp.value}>
+          <BoolFeatureRow
+            label="Thin Progress Bar"
+            sublabel="Show a slim progress strip along the bottom of the video"
+            sig={thinProgressBar}
+            settingKey="thinProgressBar"
+          />
+          <CollapsibleSubOption isOpen={thinProgressBar.value}>
             <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Hold Key</span>
-              <div class={styles.holdKeyInputWrap}>
-                <ShortcutInput
-                  value={holdSpeedKey.value}
-                  allowSpace
-                  onChange={(v) => {
-                    const next = sanitizeHoldSpeedKey(v);
-                    holdSpeedKey.value = next;
-                    saveSetting('holdSpeedKey', next);
-                  }}
-                  validate={validateHoldKey}
-                  onNotice={showHoldKeyNotice}
-                  title="Key to hold for temporary speed boost (Backspace resets to Space, default: Space)"
-                  ariaLabel="Hold to Speed Up Key"
-                />
-              </div>
+              <span class={shared.configLabel}>Always Keep Visible</span>
+              <Toggle
+                checked={thinProgressBarAlwaysVisible.value}
+                onChange={(v) => {
+                  thinProgressBarAlwaysVisible.value = v;
+                  saveSetting('thinProgressBarAlwaysVisible', v);
+                }}
+                ariaLabel="Toggle Always Keep Thin Progress Bar Visible"
+              />
             </div>
-            {holdKeyNotice && (
-              <div class={shared.hotkeyNotice} role="status" aria-live="polite">
-                {holdKeyNotice}
-              </div>
-            )}
             <div class={shared.featureConfigRow}>
-              <span class={shared.configLabel}>Speed Up Rate</span>
+              <span class={shared.configLabel}>Bar Height</span>
               <Stepper
                 className={shared.stepperCard}
-                value={holdSpaceSpeed.value}
-                min={1.1}
-                max={4.0}
-                step={0.1}
-                unit="x"
+                value={thinProgressBarHeight.value}
+                min={THIN_BAR_MIN_HEIGHT}
+                max={THIN_BAR_MAX_HEIGHT}
+                step={1}
+                unit="px"
                 onChange={(v) => {
-                  holdSpaceSpeed.value = v;
-                  saveSetting('holdSpaceSpeed', v);
+                  const rounded = Math.round(v);
+                  thinProgressBarHeight.value = rounded;
+                  saveSetting('thinProgressBarHeight', rounded);
+                }}
+              />
+            </div>
+            <div class={shared.featureConfigRow}>
+              <span class={shared.configLabel}>Played Color</span>
+              <ColorPicker
+                size="sm"
+                align="right"
+                value={thinProgressBarColor.value}
+                presets={THIN_BAR_COLOR_PRESETS}
+                onChange={(hex) => {
+                  thinProgressBarColor.value = hex;
+                  saveSetting('thinProgressBarColor', hex);
                 }}
               />
             </div>
           </CollapsibleSubOption>
         </div>
+      </div>
+    </section>
+  );
 
+  const smartLectureToolsSection = (
+    <section class={shared.sectionGroup} aria-label="Smart Lecture Tools">
+      <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
+      <div class={shared.settingsGroupCard}>
+        <BoolFeatureRow
+          label="Timeline Slide Viewer (Fullscreen)"
+          sig={enableSlideViewer}
+          settingKey="enableSlideViewer"
+        />
+        <CollapsibleSubOption isOpen={enableSlideViewer.value}>
+          <div class={shared.featureConfigRow}>
+            <span class={shared.configLabel}>Current Slide in Fullscreen</span>
+            <div class={shared.rowControls}>
+              <span class={styles.modifierBadge}>Shift +</span>
+              <ShortcutInput
+                className={shared.focusShortcutInput}
+                value={keySlideViewer.value}
+                onChange={(key) => {
+                  keySlideViewer.value = key;
+                  saveSetting('keySlideViewer', key);
+                }}
+                title="Shortcut to open current slide in fullscreen (default: T)"
+                ariaLabel="Current Slide in Fullscreen Shortcut Key"
+              />
+            </div>
+          </div>
+        </CollapsibleSubOption>
+        <FeatureRow label="Lecture Finish Time">
+          <div class={styles.finishTimeControls}>
+            <SelectDropdown
+              size="sm"
+              options={FINISH_TIME_FORMAT_OPTIONS}
+              value={finishTimeFormat.value === 'full' ? 'full' : 'clock'}
+              onChange={(val) => {
+                const format = val as FinishTimeFormat;
+                finishTimeFormat.value = format;
+                saveSetting('finishTimeFormat', format);
+              }}
+              ariaLabel="Lecture Finish Time Format"
+            />
+            <Toggle
+              checked={lectureTimeEnabled.value}
+              onChange={(v) => {
+                lectureTimeEnabled.value = v;
+                saveSetting('lectureTimeEnabled', v);
+                showFinishTime.value = v;
+                saveSetting('showFinishTime', v);
+                showLiveCatchUp.value = v;
+                saveSetting('showLiveCatchUp', v);
+              }}
+              ariaLabel="Toggle Lecture Finish Time"
+            />
+          </div>
+        </FeatureRow>
         <div class={shared.settingRowGroup}>
           <BoolFeatureRow
             label="Scroll to Adjust Volume"
@@ -735,33 +860,10 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
     </section>
   );
 
-  const smartLectureToolsSection = (
-    <section class={shared.sectionGroup} aria-label="Smart Lecture Tools">
-      <h2 class={shared.sectionTitle}>Smart Lecture Tools</h2>
+  const pwToolsSection = (
+    <section class={shared.sectionGroup} aria-label="PW Tools">
+      <h2 class={shared.sectionTitle}>PW Tools</h2>
       <div class={shared.settingsGroupCard}>
-        <BoolFeatureRow
-          label="Timeline Slide Viewer (Fullscreen)"
-          sig={enableSlideViewer}
-          settingKey="enableSlideViewer"
-        />
-        <CollapsibleSubOption isOpen={enableSlideViewer.value}>
-          <div class={shared.featureConfigRow}>
-            <span class={shared.configLabel}>Current Slide in Fullscreen</span>
-            <div class={shared.rowControls}>
-              <span class={styles.modifierBadge}>Shift +</span>
-              <ShortcutInput
-                className={shared.focusShortcutInput}
-                value={keySlideViewer.value}
-                onChange={(key) => {
-                  keySlideViewer.value = key;
-                  saveSetting('keySlideViewer', key);
-                }}
-                title="Shortcut to open current slide in fullscreen (default: T)"
-                ariaLabel="Current Slide in Fullscreen Shortcut Key"
-              />
-            </div>
-          </div>
-        </CollapsibleSubOption>
         <BoolFeatureRow
           label="Native Browser PDF Viewer"
           sublabel="Bypass PW PDF viewer & open notes directly in browser"
@@ -780,96 +882,6 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           sig={pwDarkMode}
           settingKey="pwDarkMode"
         />
-        <FeatureRow label="Lecture Finish Time">
-          <div class={styles.finishTimeControls}>
-            <SelectDropdown
-              size="sm"
-              options={FINISH_TIME_FORMAT_OPTIONS}
-              value={finishTimeFormat.value === 'full' ? 'full' : 'clock'}
-              onChange={(val) => {
-                const format = val as FinishTimeFormat;
-                finishTimeFormat.value = format;
-                saveSetting('finishTimeFormat', format);
-              }}
-              ariaLabel="Lecture Finish Time Format"
-            />
-            <Toggle
-              checked={lectureTimeEnabled.value}
-              onChange={(v) => {
-                lectureTimeEnabled.value = v;
-                saveSetting('lectureTimeEnabled', v);
-                showFinishTime.value = v;
-                saveSetting('showFinishTime', v);
-                showLiveCatchUp.value = v;
-                saveSetting('showLiveCatchUp', v);
-              }}
-              ariaLabel="Toggle Lecture Finish Time"
-            />
-          </div>
-        </FeatureRow>
-        <BoolFeatureRow
-          label="Thin Progress Bar"
-          sublabel="Show a slim progress strip along the bottom of the video"
-          sig={thinProgressBar}
-          settingKey="thinProgressBar"
-        />
-        <CollapsibleSubOption isOpen={thinProgressBar.value}>
-          <div class={shared.featureConfigRow}>
-            <span class={shared.configLabel}>Always Keep Visible</span>
-            <Toggle
-              checked={thinProgressBarAlwaysVisible.value}
-              onChange={(v) => {
-                thinProgressBarAlwaysVisible.value = v;
-                saveSetting('thinProgressBarAlwaysVisible', v);
-              }}
-              ariaLabel="Toggle Always Keep Thin Progress Bar Visible"
-            />
-          </div>
-          <div class={shared.featureConfigRow}>
-            <span class={shared.configLabel}>Bar Height</span>
-            <Stepper
-              className={shared.stepperCard}
-              value={thinProgressBarHeight.value}
-              min={THIN_BAR_MIN_HEIGHT}
-              max={THIN_BAR_MAX_HEIGHT}
-              step={1}
-              unit="px"
-              onChange={(v) => {
-                const rounded = Math.round(v);
-                thinProgressBarHeight.value = rounded;
-                saveSetting('thinProgressBarHeight', rounded);
-              }}
-            />
-          </div>
-          <div class={shared.featureConfigRow}>
-            <span class={shared.configLabel}>Played Color</span>
-            <ColorPicker
-              size="sm"
-              align="right"
-              value={thinProgressBarColor.value}
-              presets={THIN_BAR_COLOR_PRESETS}
-              onChange={(hex) => {
-                thinProgressBarColor.value = hex;
-                saveSetting('thinProgressBarColor', hex);
-              }}
-            />
-          </div>
-        </CollapsibleSubOption>
-        <BoolFeatureRow
-          label="Auto-pause on Tab Switch"
-          sig={autoPauseOnHide}
-          settingKey="autoPauseOnHide"
-        />
-        <BoolFeatureRow
-          label="Auto-Skip Promo Ads"
-          sig={autoSkipPromoAds}
-          settingKey="autoSkipPromoAds"
-        />
-        <BoolFeatureRow
-          label="Block Recorded Poll Popups"
-          sig={blockRecordedPolls}
-          settingKey="blockRecordedPolls"
-        />
       </div>
     </section>
   );
@@ -878,19 +890,23 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
     return (
       <div class={shared.dashboardColumnsGrid}>
         <div class={shared.dashboardColumn}>
-          {speedWidgetSection}
+          {speedControlsSection}
+          {pwToolsSection}
+        </div>
+        <div class={shared.dashboardColumn}>
+          {smartLectureToolsSection}
           {extraControlsSection}
         </div>
-        <div class={shared.dashboardColumn}>{smartLectureToolsSection}</div>
       </div>
     );
   }
 
   return (
     <div class={shared.tabStack}>
-      {speedWidgetSection}
-      {extraControlsSection}
+      {speedControlsSection}
       {smartLectureToolsSection}
+      {pwToolsSection}
+      {extraControlsSection}
     </div>
   );
 }
