@@ -353,12 +353,6 @@
   flex-shrink: 0;
 }
 
-.finishTimeControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .modifierBadge {
   font-size: 12px;
   font-weight: 600;

@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **Time Display ([#75](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/75))**: Merged **Lecture Finish Time** and **Hide Time Display** into one **Time Display** menu and on/off switch under **Player → Smart Lecture Tools** (six presets, starts on `Default + Simple`, or switch off to leave PW's time row alone). Finish time moved to the bottom-left at the same size as the rest of the time row. Click it to cycle through the five visible presets, and narrow windows shrink the text so nothing gets cut off. On live classes, `Simple` and `Detailed` keep PW's time, falling behind shows `| -Xm behind` next to **Go Live**, `None` hides the red dot and **Go Live** too, and hovering lights up the time as one strip. Old settings and backups convert automatically.
 - **PW Tools Card**: Put **Native Browser PDF Viewer**, **Open DPP in New Tab**, and **PW Dark Mode** in a new **PW Tools** card under **Player**.
 - **Speed Controls Card**: Renamed **Speed Widget** to **Speed Controls** and moved **Speed Keyboard Shortcuts** and **Hold Space to Speed Up** into it. **Always Expand Speed Bar** and **Scroll to Adjust Speed** now use the softer sub-setting shade.
 - **Smart Lecture Tools & Extra Controls**: Moved **Scroll to Adjust Volume** to **Smart Lecture Tools**. Moved **Auto-pause on Tab Switch**, **Auto-Skip Promo Ads**, **Block Recorded Poll Popups**, and **Thin Progress Bar** to **Extra Controls**, and placed **Extra Controls** at the bottom.

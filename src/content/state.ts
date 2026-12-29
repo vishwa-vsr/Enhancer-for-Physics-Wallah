@@ -14,6 +14,13 @@ import {
 import { clamp, sanitizeSnapPoints } from '../shared/utils';
 import { sanitizeHexColor, sanitizeThinBarHeight } from '../shared/colors';
 import { VOLUME_BOOSTER_DEFAULT, sanitizeVolumeBoosterLevel } from '../shared/audio';
+import {
+  DEFAULT_TIME_DISPLAY_MODE,
+  LEGACY_TIME_DISPLAY_KEYS,
+  isTimeDisplayMode,
+  migrateLegacyTimeDisplay,
+  sanitizeTimeDisplayMode,
+} from '../shared/time-display';
 
 export { sanitizeSnapPoints };
 
@@ -69,14 +76,29 @@ function hasChromeStorage(): boolean {
 export function safeGetSettings(callback: (result: Record<string, unknown>) => void): void {
   if (!hasChromeStorage()) return;
   try {
-    chrome.storage.local.get(CONTENT_STORAGE_KEYS, function (result) {
-      try {
-        if (chrome.runtime && chrome.runtime.id) {
-          callback(result);
+    chrome.storage.local.get(
+      [...CONTENT_STORAGE_KEYS, ...LEGACY_TIME_DISPLAY_KEYS],
+      function (result) {
+        try {
+          if (chrome.runtime && chrome.runtime.id) {
+            callback(result);
+          }
+        } catch (_e) {
+          // Ignored: extension context invalidated
         }
-      } catch (_e) {
-        // Ignored: extension context invalidated
-      }
+      },
+    );
+  } catch (_err) {
+    // Ignored: chrome runtime unavailable
+  }
+}
+
+function safeRemoveSettings(keys: readonly string[]): void {
+  if (!hasChromeStorage() || typeof chrome.storage.local.remove !== 'function') return;
+  try {
+    chrome.storage.local.remove([...keys], function () {
+      const _lastError = chrome.runtime.lastError;
+      void _lastError;
     });
   } catch (_err) {
     // Ignored: chrome runtime unavailable
@@ -179,8 +201,8 @@ const CUSTOM_KEY_APPLIERS: Record<string, (raw: unknown) => void> = {
   autoHideDelay: (raw) => {
     state.autoHideDelay = parseFloatWithFallback(raw, 0.8);
   },
-  finishTimeFormat: (raw) => {
-    state.finishTimeFormat = raw === 'full' ? 'full' : 'clock';
+  timeDisplayMode: (raw) => {
+    state.timeDisplayMode = sanitizeTimeDisplayMode(raw, DEFAULT_TIME_DISPLAY_MODE);
   },
   thinProgressBarHeight: (raw) => {
     state.thinProgressBarHeight = sanitizeThinBarHeight(raw);
@@ -282,6 +304,22 @@ export function initState(onLoaded?: () => void): void {
         continue;
       }
       applySingleSetting(key, result[key]);
+    }
+
+    if (result.timeDisplayMode === undefined || !isTimeDisplayMode(result.timeDisplayMode)) {
+      const migrated = migrateLegacyTimeDisplay(result);
+      if (migrated !== undefined) {
+        state.timeDisplayMode = migrated;
+        const updates: Record<string, unknown> = { timeDisplayMode: migrated };
+        if (result.timeDisplayEnabled === undefined) {
+          state.timeDisplayEnabled = true;
+          updates.timeDisplayEnabled = true;
+        }
+        safeSetSettings(updates);
+        safeRemoveSettings(LEGACY_TIME_DISPLAY_KEYS);
+      } else {
+        state.timeDisplayMode = DEFAULT_TIME_DISPLAY_MODE;
+      }
     }
 
     const resolvedSpeedKeys = resolveSafeSpeedShortcuts(result, [

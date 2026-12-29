@@ -1,12 +1,12 @@
 import type {
-  FinishTimeFormat,
   HideSettings,
   PopupSettings,
   ThemeMode,
+  TimeDisplayMode,
   VideoQuality,
 } from '../shared/types';
 
-export type { FinishTimeFormat, HideSettings, ThemeMode, VideoQuality };
+export type { HideSettings, ThemeMode, TimeDisplayMode, VideoQuality };
 
 export type SilenceState = 'idle' | 'speech' | 'silence';
 

@@ -11,6 +11,13 @@ import {
   formatHoldSpeedKey,
   isReservedPlayerKey,
 } from './shortcuts';
+import {
+  LEGACY_TIME_DISPLAY_KEYS,
+  TIME_DISPLAY_MODES,
+  isTimeDisplayMode,
+  migrateLegacyTimeDisplay,
+  type TimeDisplayMode,
+} from './time-display';
 
 const isChromeStorageAvailable =
   typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
@@ -64,14 +71,76 @@ export interface BackupValidationResult {
   };
 }
 
+const LEGACY_KEYS = [...LEGACY_TIME_DISPLAY_KEYS];
+const LEGACY_TIME_DISPLAY_KEY_SET = new Set<string>(LEGACY_TIME_DISPLAY_KEYS);
+
+function stripLegacyTimeDisplayKeys(target: Record<string, unknown>): void {
+  for (const key of LEGACY_TIME_DISPLAY_KEYS) {
+    delete target[key];
+  }
+}
+
+function normalizeLoadedTimeDisplay(raw: Record<string, unknown>): {
+  clean: Record<string, unknown>;
+  migrated?: { timeDisplayMode: TimeDisplayMode; timeDisplayEnabled?: true };
+} {
+  const clean: Record<string, unknown> = { ...raw };
+  stripLegacyTimeDisplayKeys(clean);
+
+  if (isTimeDisplayMode(raw.timeDisplayMode)) {
+    return { clean };
+  }
+
+  const migratedMode = migrateLegacyTimeDisplay(raw);
+  if (migratedMode === undefined) {
+    delete clean.timeDisplayMode;
+    return { clean };
+  }
+
+  const migrated: { timeDisplayMode: TimeDisplayMode; timeDisplayEnabled?: true } = {
+    timeDisplayMode: migratedMode,
+  };
+  clean.timeDisplayMode = migratedMode;
+  if (typeof raw.timeDisplayEnabled !== 'boolean') {
+    clean.timeDisplayEnabled = true;
+    migrated.timeDisplayEnabled = true;
+  }
+  return { clean, migrated };
+}
+
 export function loadSettings(): Promise<PopupSettings> {
   return new Promise((resolve) => {
     if (isChromeStorageAvailable) {
-      chrome.storage.local.get(Object.keys(DEFAULT_SETTINGS), (result) => {
-        resolve({ ...DEFAULT_SETTINGS, ...result } as PopupSettings);
+      const keysToRead = [...Object.keys(DEFAULT_SETTINGS), ...LEGACY_KEYS];
+      chrome.storage.local.get(keysToRead, (result) => {
+        const { clean, migrated } = normalizeLoadedTimeDisplay(
+          (result || {}) as Record<string, unknown>,
+        );
+        if (migrated) {
+          chrome.storage.local.set(migrated, () => {
+            const err = chrome.runtime?.lastError;
+            if (err) {
+              console.warn('[PW Control] Failed to migrate timeDisplayMode:', err.message);
+            }
+          });
+          if (typeof chrome.storage.local.remove === 'function') {
+            chrome.storage.local.remove(LEGACY_KEYS, () => {
+              // Best-effort cleanup of retired legacy keys
+            });
+          }
+        }
+        resolve({ ...DEFAULT_SETTINGS, ...clean } as PopupSettings);
       });
     } else {
-      resolve({ ...DEFAULT_SETTINGS, ...memoryStorage } as PopupSettings);
+      const { clean, migrated } = normalizeLoadedTimeDisplay(
+        { ...memoryStorage } as Record<string, unknown>,
+      );
+      if (migrated) {
+        const memRecord = memoryStorage as Record<string, unknown>;
+        Object.assign(memRecord, migrated);
+        stripLegacyTimeDisplayKeys(memRecord);
+      }
+      resolve({ ...DEFAULT_SETTINGS, ...clean } as PopupSettings);
     }
   });
 }
@@ -214,7 +283,6 @@ export async function exportSettings(options?: ExportOptions): Promise<ExportedS
 }
 
 const VALID_QUALITIES = new Set(['auto', '720p', '480p', '360p', '240p']);
-const VALID_FINISH_FORMATS = new Set(['clock', 'full']);
 const VALID_THEMES = new Set(['light', 'dark']);
 
 const NUMBER_RANGES: Partial<
@@ -316,6 +384,8 @@ export function validateSettingsString(input: string): {
   const sanitized: Partial<PopupSettings> = {};
   let count = 0;
   let legacyHideSpeedSeen = false;
+  let legacyTimeDisplaySeen = false;
+  const legacyTimeDisplay: Record<string, unknown> = {};
 
   for (const [key, val] of Object.entries(candidate)) {
     // Handle retired v1.1.1.2 hideSpeed key gracefully while keeping Video Speed ON
@@ -324,6 +394,23 @@ export function validateSettingsString(input: string): {
         return { valid: false, error: 'Invalid value for "hideSpeed": expected true or false.' };
       }
       legacyHideSpeedSeen = true;
+      continue;
+    }
+
+    // Handle retired time-display keys by validating them and migrating into timeDisplayMode
+    if (LEGACY_TIME_DISPLAY_KEY_SET.has(key)) {
+      if (key === 'finishTimeFormat') {
+        if (val !== 'clock' && val !== 'full') {
+          return {
+            valid: false,
+            error: 'Invalid value for "finishTimeFormat": expected "clock" or "full".',
+          };
+        }
+      } else if (typeof val !== 'boolean') {
+        return { valid: false, error: `Invalid value for "${key}": expected true or false.` };
+      }
+      legacyTimeDisplay[key] = val;
+      legacyTimeDisplaySeen = true;
       continue;
     }
 
@@ -410,14 +497,14 @@ export function validateSettingsString(input: string): {
       continue;
     }
 
-    if (key === 'finishTimeFormat') {
-      if (typeof val !== 'string' || !VALID_FINISH_FORMATS.has(val)) {
+    if (key === 'timeDisplayMode') {
+      if (!isTimeDisplayMode(val)) {
         return {
           valid: false,
-          error: 'Invalid value for "finishTimeFormat": expected "clock" or "full".',
+          error: `Invalid value for "timeDisplayMode": expected one of ${TIME_DISPLAY_MODES.join(', ')}.`,
         };
       }
-      sanitized.finishTimeFormat = val as PopupSettings['finishTimeFormat'];
+      sanitized.timeDisplayMode = val;
       count++;
       continue;
     }
@@ -470,6 +557,14 @@ export function validateSettingsString(input: string): {
         return { valid: false, error: check.error };
       }
       (sanitized as Record<string, unknown>)[key] = check.value;
+      count++;
+    }
+  }
+
+  if (sanitized.timeDisplayMode === undefined && legacyTimeDisplaySeen) {
+    const migrated = migrateLegacyTimeDisplay(legacyTimeDisplay);
+    if (migrated !== undefined) {
+      sanitized.timeDisplayMode = migrated;
       count++;
     }
   }
@@ -541,7 +636,7 @@ export async function importSettings(sanitizedSettings: Partial<PopupSettings>):
     });
     if (typeof chrome.storage.local.remove === 'function') {
       await new Promise<void>((resolve) => {
-        chrome.storage.local.remove('hideSpeed', () => resolve());
+        chrome.storage.local.remove(['hideSpeed', ...LEGACY_KEYS], () => resolve());
       });
     }
   } else {
@@ -765,7 +860,7 @@ export async function resetSettingsToDefault(): Promise<void> {
     });
     if (typeof chrome.storage.local.remove === 'function') {
       await new Promise<void>((resolve) => {
-        chrome.storage.local.remove('hideSpeed', () => resolve());
+        chrome.storage.local.remove(['hideSpeed', ...LEGACY_KEYS], () => resolve());
       });
     }
   } else {

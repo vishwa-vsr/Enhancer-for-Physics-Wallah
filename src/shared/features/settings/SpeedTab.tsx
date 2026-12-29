@@ -9,7 +9,7 @@ import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
 import { ResetIcon } from '@shared/components/ResetIcon';
 import { THIN_BAR_COLOR_PRESETS, THIN_BAR_MAX_HEIGHT, THIN_BAR_MIN_HEIGHT } from '@shared/colors';
 import { saveSetting } from '@shared/storage';
-import type { FinishTimeFormat } from '@shared/types';
+import { TIME_DISPLAY_OPTIONS, type TimeDisplayMode } from '@shared/time-display';
 import { clamp, sanitizeSnapPoints } from '@shared/utils';
 import {
   videoSpeedEnabled,
@@ -39,10 +39,8 @@ import {
   nativePdfViewer,
   openDppInNewTab,
   pwDarkMode,
-  lectureTimeEnabled,
-  showFinishTime,
-  finishTimeFormat,
-  showLiveCatchUp,
+  timeDisplayEnabled,
+  timeDisplayMode,
   thinProgressBar,
   thinProgressBarAlwaysVisible,
   thinProgressBarHeight,
@@ -52,11 +50,6 @@ import {
 import { BoolFeatureRow } from './BoolFeatureRow';
 import shared from './settingsShared.module.css';
 import styles from './SpeedTab.module.css';
-
-const FINISH_TIME_FORMAT_OPTIONS = [
-  { value: 'clock', label: 'Simple' },
-  { value: 'full', label: 'Detailed' },
-];
 
 export interface SettingsTabProps {
   layout?: 'popup' | 'dashboard';
@@ -750,30 +743,27 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
             </div>
           </div>
         </CollapsibleSubOption>
-        <FeatureRow label="Lecture Finish Time">
-          <div class={styles.finishTimeControls}>
+        <FeatureRow label="Time Display">
+          <div class={shared.rowControls}>
             <SelectDropdown
               size="sm"
-              options={FINISH_TIME_FORMAT_OPTIONS}
-              value={finishTimeFormat.value === 'full' ? 'full' : 'clock'}
+              options={TIME_DISPLAY_OPTIONS}
+              value={timeDisplayMode.value}
+              disabled={!timeDisplayEnabled.value}
               onChange={(val) => {
-                const format = val as FinishTimeFormat;
-                finishTimeFormat.value = format;
-                saveSetting('finishTimeFormat', format);
+                const mode = val as TimeDisplayMode;
+                timeDisplayMode.value = mode;
+                saveSetting('timeDisplayMode', mode);
               }}
-              ariaLabel="Lecture Finish Time Format"
+              ariaLabel="Time Display Mode"
             />
             <Toggle
-              checked={lectureTimeEnabled.value}
+              checked={timeDisplayEnabled.value}
               onChange={(v) => {
-                lectureTimeEnabled.value = v;
-                saveSetting('lectureTimeEnabled', v);
-                showFinishTime.value = v;
-                saveSetting('showFinishTime', v);
-                showLiveCatchUp.value = v;
-                saveSetting('showLiveCatchUp', v);
+                timeDisplayEnabled.value = v;
+                saveSetting('timeDisplayEnabled', v);
               }}
-              ariaLabel="Toggle Lecture Finish Time"
+              ariaLabel="Toggle Time Display"
             />
           </div>
         </FeatureRow>

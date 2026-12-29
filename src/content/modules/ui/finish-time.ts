@@ -1,38 +1,319 @@
-import { state } from '../../state';
-import { getActiveVideo, getCachedVideo } from '../video/detector';
+import { state, safeSetSettings } from '../../state';
+import { getActiveVideo, getCachedVideo, isVideoPageContext } from '../video/detector';
 import { getBaseNormalSpeed } from '../video/controller';
 import { getOuterPlayerContainer } from '../distractions/elements';
 import {
-  findControlsToolbar,
-  isInsideControlsTray,
-  placeControlInTray,
-  removeControlsTrayIfEmpty,
-} from './toast';
+  applyDistractorsState,
+  applySettingsHTML,
+  isLiveVideo,
+  shouldHideNativeTimeForCurrentVideo,
+} from '../distractions/focus-css';
+import {
+  getNextTimeDisplayMode,
+  isDetailedFinishTime,
+  shouldHideNativeTime,
+  shouldShowFinishTime,
+} from '../../../shared/time-display';
 
-// Helper to detect if the active video is a live stream
-export function isLiveVideo(video: HTMLVideoElement): boolean {
-  if (video.duration === Infinity) return true;
+export { isLiveVideo };
 
-  const player = video.closest('.video-js, [class*="video-player" i], #video-player-container');
-  if (player) {
+const TIME_DISPLAY_GROUP_CLASS = 'pwc-time-display-group';
+const TIME_DISPLAY_CLICKABLE_CLASS = 'pwc-time-display-clickable';
+const TIME_BADGE_VISIBLE_CLASS = 'pwc-time-badge-visible';
+const TIME_DISPLAY_EMPTY_CLASS = 'pwc-time-display-empty';
+const TIME_DISPLAY_CYCLE_TITLE = 'Click to change time display';
+const SCALE_CLASSES = ['pwc-time-compact', 'pwc-time-tight', 'pwc-time-xs'] as const;
+
+const boundCycleHosts = new WeakSet<Element>();
+let timeDisplayResizeObserver: ResizeObserver | null = null;
+let observedResizeContainer: Element | null = null;
+let trackedScaleHost: HTMLElement | null = null;
+let trackedInteractiveElements: HTMLElement[] = [];
+
+interface TimeDisplayTarget {
+  host: HTMLElement;
+  insertAfter: Element | null;
+  resizeContainer: Element | null;
+  isVjsFallback: boolean;
+  timeItemElements: HTMLElement[];
+  scopeToItems: boolean;
+}
+
+function isTimeDisplayFeatureActive(): boolean {
+  return state.extensionEnabled && state.timeDisplayEnabled;
+}
+
+function hasVisibleHostButton(host: HTMLElement): boolean {
+  const buttons = host.querySelectorAll('button');
+  for (let i = 0; i < buttons.length; i++) {
+    const btn = buttons[i];
     if (
-      player.classList.contains('vjs-live') ||
-      player.classList.contains('vjs-liveui') ||
-      player.classList.contains('vjs-live-streaming') ||
-      player.querySelector('.vjs-live-display, .vjs-live-control') !== null
+      btn.hidden ||
+      btn.hasAttribute('hidden') ||
+      btn.getAttribute('aria-hidden') === 'true' ||
+      btn.style.display === 'none' ||
+      btn.style.visibility === 'hidden'
     ) {
-      return true;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+function updateScaleClasses(el: HTMLElement, width: number): void {
+  if (width <= 0) return;
+  el.classList.toggle('pwc-time-compact', width <= 720);
+  el.classList.toggle('pwc-time-tight', width <= 520);
+  el.classList.toggle('pwc-time-xs', width <= 400);
+}
+
+function disconnectResizeObserver(): void {
+  if (timeDisplayResizeObserver) {
+    timeDisplayResizeObserver.disconnect();
+    timeDisplayResizeObserver = null;
+  }
+  observedResizeContainer = null;
+  if (trackedScaleHost) {
+    trackedScaleHost.classList.remove(...SCALE_CLASSES);
+    trackedScaleHost = null;
+  }
+}
+
+function syncResizeObserver(scaleHost: HTMLElement, resizeContainer: Element | null): void {
+  const container = resizeContainer || scaleHost.parentElement || scaleHost;
+  const width = (container as HTMLElement).clientWidth || 0;
+
+  if (typeof ResizeObserver === 'undefined') {
+    trackedScaleHost = scaleHost;
+    updateScaleClasses(scaleHost, width);
+    return;
+  }
+
+  if (
+    observedResizeContainer === container &&
+    trackedScaleHost === scaleHost &&
+    timeDisplayResizeObserver
+  ) {
+    updateScaleClasses(scaleHost, width);
+    return;
+  }
+
+  disconnectResizeObserver();
+  observedResizeContainer = container;
+  trackedScaleHost = scaleHost;
+  updateScaleClasses(scaleHost, width);
+
+  timeDisplayResizeObserver = new ResizeObserver((entries) => {
+    if (!trackedScaleHost || !trackedScaleHost.isConnected) {
+      disconnectResizeObserver();
+      return;
+    }
+    const nextWidth = entries[0]?.contentRect?.width ?? (container as HTMLElement).clientWidth;
+    updateScaleClasses(trackedScaleHost, nextWidth);
+  });
+  timeDisplayResizeObserver.observe(container);
+}
+
+function setCycleCue(el: HTMLElement, enabled: boolean): void {
+  if (enabled) {
+    el.classList.add(TIME_DISPLAY_CLICKABLE_CLASS);
+    if (el.getAttribute('title') !== TIME_DISPLAY_CYCLE_TITLE) {
+      el.setAttribute('title', TIME_DISPLAY_CYCLE_TITLE);
+    }
+    if (!boundCycleHosts.has(el)) {
+      boundCycleHosts.add(el);
+      el.addEventListener('click', handleTimeDisplayClick);
+    }
+  } else {
+    el.classList.remove(TIME_DISPLAY_CLICKABLE_CLASS);
+    if (el.getAttribute('title') === TIME_DISPLAY_CYCLE_TITLE) {
+      el.removeAttribute('title');
+    }
+  }
+}
+
+function resetElementState(el: HTMLElement): void {
+  setCycleCue(el, false);
+  el.classList.remove(
+    TIME_DISPLAY_GROUP_CLASS,
+    TIME_DISPLAY_EMPTY_CLASS,
+    TIME_BADGE_VISIBLE_CLASS,
+    ...SCALE_CLASSES,
+  );
+}
+
+function clearTrackedInteractiveState(): void {
+  trackedInteractiveElements.forEach(resetElementState);
+  trackedInteractiveElements = [];
+}
+
+function handleTimeDisplayClick(e: Event): void {
+  if (!isTimeDisplayFeatureActive() || state.timeDisplayMode === 'none') return;
+  const target = e.target instanceof Element ? e.target : null;
+  if (target && target.closest('button, a, input, select, textarea')) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+
+  const next = getNextTimeDisplayMode(state.timeDisplayMode);
+  state.timeDisplayMode = next;
+  safeSetSettings({ timeDisplayMode: next });
+  applySettingsHTML();
+  applyDistractorsState();
+  injectFinishTimeBadge();
+  updateFinishTime();
+}
+
+function findTimeDisplayTarget(): TimeDisplayTarget | null {
+  const outer = getOuterPlayerContainer();
+  const currentTimeEl =
+    outer?.querySelector<HTMLElement>('#current-time-placeholder') ||
+    document.getElementById('current-time-placeholder');
+  const totalTimeEl =
+    outer?.querySelector<HTMLElement>('#total-time-placeholder') ||
+    document.getElementById('total-time-placeholder');
+
+  if (totalTimeEl || currentTimeEl) {
+    const anchor = totalTimeEl || currentTimeEl;
+    const host =
+      totalTimeEl?.parentElement &&
+      currentTimeEl?.parentElement &&
+      totalTimeEl.parentElement === currentTimeEl.parentElement
+        ? totalTimeEl.parentElement
+        : anchor?.parentElement;
+    if (host && host.isConnected) {
+      const resizeContainer =
+        host.closest('#progress-placeholder, #player-footer-controls, .player-footer, .vjs-control-bar') ||
+        outer ||
+        host.parentElement;
+      const timeItemElements = [currentTimeEl, totalTimeEl].filter(
+        (el): el is HTMLElement => el !== null && !el.classList.contains('w-0'),
+      );
+      return {
+        host,
+        insertAfter: anchor,
+        resizeContainer,
+        isVjsFallback: false,
+        timeItemElements,
+        scopeToItems: hasVisibleHostButton(host),
+      };
     }
   }
 
-  const liveBadge = document.querySelector(
-    '.player-header [class*="live" i], .video-player-app [class*="live" i], [class*="live-tag" i], [class*="live-badge" i], [class*="live-indicator" i]',
-  );
-  if (liveBadge && (liveBadge.textContent || '').trim().toUpperCase().includes('LIVE')) {
-    return true;
+  const video = getCachedVideo() || getActiveVideo();
+  const controlBar =
+    outer?.querySelector<HTMLElement>('.vjs-control-bar') ||
+    video?.closest('.video-js')?.querySelector<HTMLElement>('.vjs-control-bar') ||
+    document.querySelector<HTMLElement>('.vjs-control-bar');
+
+  if (controlBar && controlBar.isConnected) {
+    const durationEl = controlBar.querySelector<HTMLElement>('.vjs-duration');
+    const remainingEl = controlBar.querySelector<HTMLElement>('.vjs-remaining-time');
+    const vjsCurrentEl = controlBar.querySelector<HTMLElement>('.vjs-current-time');
+    const vjsDividerEl = controlBar.querySelector<HTMLElement>('.vjs-time-divider');
+    const timeItemElements = [vjsCurrentEl, vjsDividerEl, durationEl, remainingEl].filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    return {
+      host: controlBar,
+      insertAfter: durationEl || remainingEl || vjsCurrentEl,
+      resizeContainer: controlBar,
+      isVjsFallback: true,
+      timeItemElements,
+      scopeToItems: true,
+    };
   }
 
-  return false;
+  return null;
+}
+
+function createFinishTimeBadge(): HTMLElement {
+  const badge = document.createElement('div');
+  badge.id = 'pwc-finish-time-badge';
+  badge.className = 'pwc-finish-time-badge';
+  for (const part of ['sep', 'prefix', 'clock', 'left']) {
+    const span = document.createElement('span');
+    span.className = `pwc-finish-${part}`;
+    badge.appendChild(span);
+  }
+  return badge;
+}
+
+function setBadgeSpan(el: HTMLElement | null, text: string): void {
+  if (!el) return;
+  if (el.textContent !== text) el.textContent = text;
+  const desiredDisplay = text ? '' : 'none';
+  if (el.style.display !== desiredDisplay) el.style.display = desiredDisplay;
+}
+
+function renderBadge(
+  badge: HTMLElement,
+  opts: { sep: string; prefix: string; clock: string; left: string; live: boolean; showSep: boolean },
+): void {
+  let sepEl = badge.querySelector<HTMLElement>('.pwc-finish-sep');
+  const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
+  if (!sepEl && prefixEl) {
+    sepEl = document.createElement('span');
+    sepEl.className = 'pwc-finish-sep';
+    badge.insertBefore(sepEl, prefixEl);
+  }
+  setBadgeSpan(sepEl, opts.sep);
+  setBadgeSpan(prefixEl, opts.prefix);
+  setBadgeSpan(badge.querySelector<HTMLElement>('.pwc-finish-clock'), opts.clock);
+  setBadgeSpan(badge.querySelector<HTMLElement>('.pwc-finish-left'), opts.left);
+  badge.style.display = 'inline-flex';
+  badge.classList.toggle('pwc-finish-live', opts.live);
+  badge.classList.toggle('pwc-finish-has-sep', opts.showSep);
+}
+
+function hideBadge(badge: HTMLElement, isLive = false): void {
+  badge.style.display = 'none';
+  badge.classList.remove('pwc-finish-live', 'pwc-finish-has-sep');
+  syncHostVisibilityClasses(false, isLive);
+}
+
+function syncHostVisibilityClasses(badgeVisible: boolean, isLive = false): void {
+  const isEmpty = !isLive && shouldHideNativeTime(state.timeDisplayMode) && !badgeVisible;
+  for (const el of trackedInteractiveElements) {
+    if (el.classList.contains(TIME_DISPLAY_GROUP_CLASS)) {
+      el.classList.toggle(TIME_DISPLAY_EMPTY_CLASS, isEmpty);
+      el.classList.toggle(TIME_BADGE_VISIBLE_CLASS, badgeVisible);
+    }
+  }
+}
+
+function syncHostState(target: TimeDisplayTarget, badge: HTMLElement | null): void {
+  const canCycle = isTimeDisplayFeatureActive() && state.timeDisplayMode !== 'none';
+  const nextTracked = target.scopeToItems
+    ? [...(target.isVjsFallback ? [] : [target.host]), ...target.timeItemElements, ...(badge ? [badge] : [])]
+    : [target.host];
+
+  trackedInteractiveElements.forEach((el) => {
+    if (!nextTracked.includes(el)) resetElementState(el);
+  });
+  trackedInteractiveElements = nextTracked;
+
+  if (!target.isVjsFallback) {
+    target.host.classList.add(TIME_DISPLAY_GROUP_CLASS);
+    if (target.scopeToItems) {
+      target.host.classList.remove(TIME_DISPLAY_EMPTY_CLASS);
+    }
+    if (!badge) {
+      target.host.classList.remove(TIME_BADGE_VISIBLE_CLASS);
+      if (!target.scopeToItems) target.host.classList.remove(TIME_DISPLAY_EMPTY_CLASS);
+    }
+    setCycleCue(target.host, !target.scopeToItems && canCycle);
+  }
+
+  if (target.scopeToItems) {
+    target.timeItemElements.forEach((el) => setCycleCue(el, canCycle));
+    if (badge) setCycleCue(badge, canCycle);
+  } else if (badge) {
+    setCycleCue(badge, false);
+  }
+
+  syncResizeObserver(target.host, target.resizeContainer);
 }
 
 // Calculate how many seconds behind the live edge the student currently is
@@ -40,43 +321,32 @@ export function getLiveStreamLag(video: HTMLVideoElement): number | null {
   try {
     if (video.seekable && video.seekable.length > 0) {
       const liveEnd = video.seekable.end(video.seekable.length - 1);
-      const curr = video.currentTime;
       if (isFinite(liveEnd) && liveEnd > 0) {
-        return Math.max(0, liveEnd - curr);
+        return Math.max(0, liveEnd - video.currentTime);
       }
     }
-  } catch (_e) {
+  } catch {
     // Ignore seekable read errors
   }
 
   if (isFinite(video.duration) && video.duration > 0) {
     return Math.max(0, video.duration - video.currentTime);
   }
-
   return null;
 }
 
-// Check if PW has a visible "Go Live" or "Live" button inside the active player container
+// Check if PW has a visible "Go Live" button inside the active player container
 export function hasGoLiveButton(): boolean {
   const outer = getOuterPlayerContainer();
-  const progressScope =
-    outer?.querySelector('#progress-placeholder') ||
-    document.getElementById('progress-placeholder');
   const scope =
-    progressScope || outer?.querySelector('#player-footer-controls, .vjs-control-bar') || outer;
+    outer?.querySelector('#progress-placeholder') ||
+    document.getElementById('progress-placeholder') ||
+    outer?.querySelector('#player-footer-controls, .vjs-control-bar') ||
+    outer;
   if (!scope) return false;
 
-  const livePoll = scope.querySelector('#live-poll');
-  if (livePoll) {
-    const label = (livePoll.getAttribute('aria-label') || '').trim().toLowerCase();
-    const text = (livePoll.textContent || '').trim().toLowerCase();
-    if (label === 'go live' || text === 'go live' || text.startsWith('go live')) {
-      return true;
-    }
-  }
-
   const candidates = scope.querySelectorAll(
-    'button, [role="button"], .vjs-live-control, [class*="live-control" i]',
+    '#live-poll, button, [role="button"], .vjs-live-control, [class*="live-control" i]',
   );
   for (let i = 0; i < candidates.length; i++) {
     const el = candidates[i];
@@ -91,9 +361,7 @@ export function hasGoLiveButton(): boolean {
 
 function formatLagTime(seconds: number): string {
   const roundedSec = Math.round(seconds);
-  if (roundedSec < 60) {
-    return `${Math.max(1, roundedSec)}s`;
-  }
+  if (roundedSec < 60) return `${Math.max(1, roundedSec)}s`;
   const mins = Math.round(roundedSec / 60);
   if (mins < 60) return `${mins}m`;
   const h = Math.floor(mins / 60);
@@ -101,83 +369,74 @@ function formatLagTime(seconds: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
-// Update dynamic lecture finish time or live catch-up badge
+// Update dynamic lecture finish time or live catch-up text in the bottom-left time row
 export function updateFinishTime(): void {
-  const badges = document.querySelectorAll<HTMLElement>('#pwc-finish-time-badge');
-  if (!badges || badges.length === 0) return;
+  const badge = document.getElementById('pwc-finish-time-badge') as HTMLElement | null;
+  if (!badge) return;
 
-  if (!state.extensionEnabled || !state.lectureTimeEnabled) {
-    badges.forEach((b) => {
-      b.style.display = 'none';
-    });
+  const mode = state.timeDisplayMode;
+  if (!isTimeDisplayFeatureActive() || !shouldShowFinishTime(mode)) {
+    hideBadge(badge);
     return;
   }
 
   const video = getCachedVideo() || getActiveVideo();
   if (!video) {
-    badges.forEach((b) => {
-      b.style.display = 'none';
-    });
+    hideBadge(badge);
     return;
+  }
+
+  // Keep pwc-hide-timetext in sync if live state flips after metadata loads
+  const expectedHideTimeText =
+    isTimeDisplayFeatureActive() &&
+    isVideoPageContext() &&
+    shouldHideNativeTimeForCurrentVideo(video);
+  if (document.documentElement.classList.contains('pwc-hide-timetext') !== expectedHideTimeText) {
+    applySettingsHTML();
+    applyDistractorsState();
   }
 
   const isLive = isLiveVideo(video);
+  // On live streams, 'simple' and 'detailed' keep PW's native live time visible, so always show '|'
+  const showSep = !shouldHideNativeTime(mode) || isLive;
+  const sep = showSep ? '|' : '';
 
-  // ===== LIVE CLASS BADGE =====
+  // Keep hover pill & tooltip scoping synced if a live button toggles visibility dynamically
+  const target = findTimeDisplayTarget();
+  if (target) syncHostState(target, badge);
+
   if (isLive) {
     const hasGoLive = hasGoLiveButton();
     const lagSec = getLiveStreamLag(video);
-    const isBehind = hasGoLive || (lagSec !== null && lagSec > 25);
-
-    let liveText = 'Live Class';
-    if (isBehind) {
-      if (lagSec !== null && lagSec > 25) {
-        liveText = `Behind Live (-${formatLagTime(lagSec)})`;
-      } else {
-        liveText = 'Behind Live';
-      }
+    if (!hasGoLive && (lagSec === null || lagSec <= 25)) {
+      hideBadge(badge, true);
+      return;
     }
 
-    badges.forEach((badge) => {
-      badge.style.display = 'inline-flex';
-      badge.classList.add('pwc-finish-live');
-      badge.title = '';
+    const prefix =
+      lagSec !== null && lagSec > 25
+        ? hasGoLive
+          ? `-${formatLagTime(lagSec)} behind`
+          : `Behind Live (-${formatLagTime(lagSec)})`
+        : 'Behind Live';
 
-      const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
-      const clockEl = badge.querySelector<HTMLElement>('.pwc-finish-clock');
-      const leftEl = badge.querySelector<HTMLElement>('.pwc-finish-left');
-
-      if (prefixEl && prefixEl.textContent !== liveText) prefixEl.textContent = liveText;
-      if (clockEl && clockEl.textContent !== '') clockEl.textContent = '';
-      if (leftEl && leftEl.textContent !== '') leftEl.textContent = '';
-    });
-    return;
-  }
-
-  // ===== RECORDED CLASS FINISH TIME =====
-  if (!state.showFinishTime) {
-    badges.forEach((b) => {
-      b.style.display = 'none';
-    });
+    renderBadge(badge, { sep, prefix, clock: '', left: '', live: true, showSep });
+    syncHostVisibilityClasses(true, true);
     return;
   }
 
   if (!isFinite(video.duration) || video.duration <= 0) {
-    badges.forEach((b) => {
-      b.style.display = 'none';
-    });
+    hideBadge(badge);
     return;
   }
 
   const remainingSec = Math.max(0, video.duration - (video.currentTime || 0));
   if (remainingSec <= 0.5) {
-    badges.forEach((b) => {
-      b.style.display = 'none';
-    });
+    hideBadge(badge);
     return;
   }
 
-  const baseSpeed = state.extensionEnabled ? getBaseNormalSpeed() : video.playbackRate || 1.0;
+  const baseSpeed = getBaseNormalSpeed();
   const speed = baseSpeed > 0 ? baseSpeed : video.playbackRate || 1.0;
   const adjustedSec = remainingSec / speed;
   const finishDate = new Date(Date.now() + adjustedSec * 1000);
@@ -185,78 +444,114 @@ export function updateFinishTime(): void {
   let hours = finishDate.getHours();
   const minutes = finishDate.getMinutes().toString().padStart(2, '0');
   const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12;
-  hours = hours ? hours : 12;
-  const clockStr = `${hours}:${minutes} ${ampm}`;
+  hours = hours % 12 || 12;
 
   const totalRemMinutes = Math.round(adjustedSec / 60);
-  let remStr = '';
-  if (totalRemMinutes < 60) {
-    remStr = `${totalRemMinutes}m`;
-  } else {
-    const remH = Math.floor(totalRemMinutes / 60);
-    const remM = totalRemMinutes % 60;
-    remStr = remM > 0 ? `${remH}h ${remM}m` : `${remH}h`;
-  }
+  const remStr =
+    totalRemMinutes < 60
+      ? `${totalRemMinutes}m`
+      : totalRemMinutes % 60 > 0
+        ? `${Math.floor(totalRemMinutes / 60)}h ${totalRemMinutes % 60}m`
+        : `${Math.floor(totalRemMinutes / 60)}h`;
 
-  const prefix = 'Ends at ';
-  const clock = clockStr;
-  const left = state.finishTimeFormat === 'clock' ? '' : ` • ${remStr} left`;
-
-  badges.forEach((badge) => {
-    badge.style.display = 'inline-flex';
-    badge.title = '';
-    badge.classList.remove('pwc-finish-live');
-    const prefixEl = badge.querySelector<HTMLElement>('.pwc-finish-prefix');
-    const clockEl = badge.querySelector<HTMLElement>('.pwc-finish-clock');
-    const leftEl = badge.querySelector<HTMLElement>('.pwc-finish-left');
-
-    if (prefixEl && prefixEl.textContent !== prefix) prefixEl.textContent = prefix;
-    if (clockEl && clockEl.textContent !== clock) clockEl.textContent = clock;
-    if (leftEl && leftEl.textContent !== left) leftEl.textContent = left;
+  renderBadge(badge, {
+    sep,
+    prefix: 'Ends at ',
+    clock: `${hours}:${minutes} ${ampm}`,
+    left: isDetailedFinishTime(mode) ? ` • ${remStr} left` : '',
+    live: false,
+    showSep,
   });
+  syncHostVisibilityClasses(true);
 }
 
-// Inject finish time badge into player toolbar
+// Cleanly remove finish time badge, click cues, host classes, and ResizeObserver
+export function removeFinishTimeBadge(): void {
+  document.getElementById('pwc-finish-time-badge')?.remove();
+  clearTrackedInteractiveState();
+  disconnectResizeObserver();
+}
+
+// Check whether bottom-left time display and finish-time badge match current state
+export function isFinishTimeHealthy(): boolean {
+  const badge = document.getElementById('pwc-finish-time-badge');
+  if (!isTimeDisplayFeatureActive()) {
+    return !badge && trackedInteractiveElements.length === 0 && !timeDisplayResizeObserver;
+  }
+
+  const target = findTimeDisplayTarget();
+  const mode = state.timeDisplayMode;
+
+  if (mode === 'none') {
+    if (badge) return false;
+    if (target) {
+      if (!target.isVjsFallback && target.host.classList.contains(TIME_DISPLAY_CLICKABLE_CLASS)) {
+        return false;
+      }
+      if (target.timeItemElements.some((el) => el.classList.contains(TIME_DISPLAY_CLICKABLE_CLASS))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  if (!target) return !badge;
+
+  if (!target.isVjsFallback && !target.host.classList.contains(TIME_DISPLAY_GROUP_CLASS)) {
+    return false;
+  }
+  if (target.scopeToItems) {
+    if (!target.isVjsFallback && target.host.classList.contains(TIME_DISPLAY_CLICKABLE_CLASS)) {
+      return false;
+    }
+    if (target.timeItemElements.some((el) => !el.classList.contains(TIME_DISPLAY_CLICKABLE_CLASS))) {
+      return false;
+    }
+  } else if (!target.host.classList.contains(TIME_DISPLAY_CLICKABLE_CLASS)) {
+    return false;
+  }
+
+  if (!shouldShowFinishTime(mode)) return !badge;
+  if (!badge || !badge.isConnected || badge.parentElement !== target.host) return false;
+  if (target.insertAfter && badge.previousElementSibling !== target.insertAfter) return false;
+  if (target.scopeToItems && !badge.classList.contains(TIME_DISPLAY_CLICKABLE_CLASS)) return false;
+
+  return true;
+}
+
+// Inject finish time badge into the bottom-left time row and wire click-to-cycle + narrow scaling
 export function injectFinishTimeBadge(): void {
-  if (
-    !state.extensionEnabled ||
-    !state.lectureTimeEnabled ||
-    (!state.showFinishTime && !state.showLiveCatchUp)
-  ) {
-    const existing = document.getElementById('pwc-finish-time-badge');
-    if (existing) existing.remove();
-    removeControlsTrayIfEmpty();
+  if (!isTimeDisplayFeatureActive()) {
+    removeFinishTimeBadge();
     return;
   }
 
-  let badge = document.getElementById('pwc-finish-time-badge') as HTMLElement | null;
-  if (badge && isInsideControlsTray(badge)) {
-    placeControlInTray(badge);
-    updateFinishTime();
+  const target = findTimeDisplayTarget();
+  if (!shouldShowFinishTime(state.timeDisplayMode)) {
+    document.getElementById('pwc-finish-time-badge')?.remove();
+    if (target) {
+      syncHostState(target, null);
+    } else {
+      clearTrackedInteractiveState();
+      disconnectResizeObserver();
+    }
     return;
   }
 
-  const toolbar = findControlsToolbar();
-  if (!toolbar) return;
+  if (!target) return;
 
-  if (!badge) {
-    badge = document.createElement('div');
-    badge.id = 'pwc-finish-time-badge';
-    badge.className = 'pwc-finish-time-badge';
+  const badge =
+    (document.getElementById('pwc-finish-time-badge') as HTMLElement | null) ||
+    createFinishTimeBadge();
 
-    const prefixSpan = document.createElement('span');
-    prefixSpan.className = 'pwc-finish-prefix';
-    badge.appendChild(prefixSpan);
-
-    const clockSpan = document.createElement('span');
-    clockSpan.className = 'pwc-finish-clock';
-    badge.appendChild(clockSpan);
-
-    const leftSpan = document.createElement('span');
-    leftSpan.className = 'pwc-finish-left';
-    badge.appendChild(leftSpan);
+  if (target.insertAfter) {
+    if (badge.parentElement !== target.host || badge.previousElementSibling !== target.insertAfter) {
+      target.host.insertBefore(badge, target.insertAfter.nextSibling);
+    }
+  } else if (badge.parentElement !== target.host) {
+    target.host.appendChild(badge);
   }
-  placeControlInTray(badge);
+
+  syncHostState(target, badge);
   updateFinishTime();
 }

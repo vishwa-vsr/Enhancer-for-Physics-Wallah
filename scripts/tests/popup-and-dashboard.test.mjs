@@ -574,3 +574,110 @@ test('Dashboard Description parser, checklist toggle, Enter continuation, and fo
   const ital = applyDescriptionFormat('hello world', 6, 11, 'italic');
   assert.deepEqual(ital, { value: 'hello *world*', selStart: 7, selEnd: 12 });
 });
+
+test('FocusTab removes Hide Time Display and SpeedTab has side-by-side Time Display dropdown + toggle', async () => {
+  const mock = createChromeMock({ timeDisplayEnabled: true, timeDisplayMode: 'default-simple' });
+  const { dom } = createDom('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+    url: 'https://example.invalid/popup.html',
+  });
+
+  await withJsdomGlobals(dom, { chrome: mock.chrome }, async (win, doc) => {
+    const { h, render, initStore, timeDisplayEnabled, timeDisplayMode, FocusTab, SpeedTab } = await loadCjsAsync({
+      stdin: {
+        contents: `
+          import { h, render } from 'preact';
+          import { initStore, timeDisplayEnabled, timeDisplayMode } from './src/popup/store';
+          import { FocusTab } from './src/shared/features/settings/FocusTab';
+          import { SpeedTab } from './src/shared/features/settings/SpeedTab';
+          export { h, render, initStore, timeDisplayEnabled, timeDisplayMode, FocusTab, SpeedTab };
+        `,
+        loader: 'tsx',
+      },
+      jsxFactory: 'h',
+      jsxFragment: 'Fragment',
+      plugins: [cssModuleStubPlugin],
+    });
+
+    await initStore();
+    const mount = doc.getElementById('app');
+
+    // FocusTab must NOT contain Hide Time Display
+    render(h(FocusTab, null), mount);
+    try {
+      await waitFor(() => (mount.textContent || '').includes('Hide Timeline Line'));
+      assert.equal((mount.textContent || '').includes('Hide Time Display'), false);
+      assert.equal(mount.querySelector('input[aria-label="Toggle Hide Time Display"]'), null);
+    } finally {
+      render(null, mount);
+    }
+
+    // SpeedTab -> Smart Lecture Tools must contain Time Display dropdown + toggle side-by-side
+    render(h(SpeedTab, null), mount);
+    try {
+      const smartTools = await waitFor(() => mount.querySelector('[aria-label="Smart Lecture Tools"]'));
+      assert.ok((smartTools.textContent || '').includes('Time Display'));
+      assert.equal((smartTools.textContent || '').includes('Lecture Finish Time'), false);
+      assert.equal(smartTools.querySelector('input[aria-label="Toggle Lecture Finish Time"]'), null);
+
+      const trigger = smartTools.querySelector('button[aria-label="Time Display Mode"]');
+      assert.ok(trigger, 'Time Display Mode dropdown button must be present');
+      assert.equal(trigger.disabled, false);
+
+      const toggle = smartTools.querySelector('input[aria-label="Toggle Time Display"]');
+      assert.ok(toggle, 'Time Display toggle switch must be present');
+      assert.equal(toggle.checked, true);
+
+      const rowControls = trigger.closest('.rowControls') || trigger.parentElement?.parentElement;
+      assert.ok(rowControls?.contains(toggle), 'Dropdown and toggle must sit side-by-side in the same row');
+
+      trigger.click();
+      const menu = await waitFor(() => doc.querySelector('[data-pwc-dropdown-menu="true"]'));
+      const optionLabels = [...menu.querySelectorAll('[role="option"]')].map((el) => (el.textContent || '').trim());
+      assert.deepEqual(optionLabels, [
+        'None',
+        'Default',
+        'Default + Simple',
+        'Default + Detailed',
+        'Simple',
+        'Detailed',
+      ]);
+
+      mock.sets.length = 0;
+      const detailedOpt = [...menu.querySelectorAll('[role="option"]')].find(
+        (el) => (el.textContent || '').trim() === 'Detailed',
+      );
+      assert.ok(detailedOpt);
+      detailedOpt.click();
+      await waitFor(() => timeDisplayMode.value === 'detailed');
+      assert.deepEqual(
+        mock.sets.filter((s) => 'timeDisplayMode' in s),
+        [{ timeDisplayMode: 'detailed' }],
+      );
+
+      // Turning toggle OFF disables the dropdown while keeping it visible with saved preset
+      mock.sets.length = 0;
+      toggle.checked = false;
+      toggle.dispatchEvent(new win.Event('change', { bubbles: true }));
+      await waitFor(() => timeDisplayEnabled.value === false && trigger.disabled === true);
+      assert.ok((trigger.textContent || '').includes('Detailed'));
+      assert.deepEqual(
+        mock.sets.filter((s) => 'timeDisplayEnabled' in s),
+        [{ timeDisplayEnabled: false }],
+      );
+
+      // Turning toggle back ON re-enables the dropdown
+      mock.sets.length = 0;
+      toggle.checked = true;
+      toggle.dispatchEvent(new win.Event('change', { bubbles: true }));
+      await waitFor(() => timeDisplayEnabled.value === true && trigger.disabled === false);
+      assert.deepEqual(
+        mock.sets.filter((s) => 'timeDisplayEnabled' in s),
+        [{ timeDisplayEnabled: true }],
+      );
+      await tick(25);
+    } finally {
+      render(null, mount);
+      await tick(25);
+    }
+  });
+});

@@ -5,7 +5,6 @@ export const CONTROLS_TRAY_ID = 'pwc-controls-tray';
 
 // Canonical left-to-right display order inside #pwc-controls-tray (right side)
 export const TRAY_CONTROL_ORDER = [
-  'pwc-finish-time-badge',
   'pwc-ss-container',
   'pwc-speed-control',
 ] as const;

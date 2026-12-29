@@ -21,7 +21,11 @@ import {
   injectInstantHideButton,
   isInstantHideButtonHealthy,
 } from '../ui/focus-mode';
-import { injectFinishTimeBadge } from '../ui/finish-time';
+import {
+  injectFinishTimeBadge,
+  isFinishTimeHealthy,
+  removeFinishTimeBadge,
+} from '../ui/finish-time';
 import {
   THIN_PROGRESS_BAR_ID,
   isThinProgressBarHealthy,
@@ -64,7 +68,9 @@ function hasLeakedRootClasses(): boolean {
   if (
     cls.contains('pwc-allow-hidden-shortcuts') ||
     cls.contains('pwc-block-recorded-polls') ||
-    cls.contains('pwc-collapsed-state')
+    cls.contains('pwc-collapsed-state') ||
+    cls.contains('pwc-hide-timetext') ||
+    cls.contains('pwc-time-mode-none')
   ) {
     return true;
   }
@@ -84,6 +90,7 @@ function cleanupLeftVideoPage(): void {
     removeVolumeBoostControl();
     exitCollapsedState();
     clearControlsTray();
+    removeFinishTimeBadge();
     removeAllSlideActions();
     removeThinProgressBar();
     syncAutoHideBossClass();
@@ -134,14 +141,7 @@ export function areControlsHealthy(): boolean {
     return false;
   }
 
-  const finishBadge = document.getElementById('pwc-finish-time-badge');
-  const needsFinishBadge =
-    state.lectureTimeEnabled && (state.showFinishTime || state.showLiveCatchUp);
-  if (needsFinishBadge) {
-    if (!isInsideControlsTray(finishBadge)) return false;
-  } else if (finishBadge) {
-    return false;
-  }
+  if (!isFinishTimeHealthy()) return false;
 
   const hideBtn = document.getElementById('pwc-instant-hide-btn');
   if (state.enableInstantHide) {
@@ -300,6 +300,7 @@ export function monitor(): void {
     isModifyingDOM = true;
     try {
       clearControlsTray();
+      removeFinishTimeBadge();
       removeVolumeBoostControl();
       removeAllSlideActions();
       removeThinProgressBar();

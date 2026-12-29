@@ -14,7 +14,6 @@ import {
   hideNotes,
   hideNoteTimeline,
   hideTimeLine,
-  hideTimeText,
   hideSetting,
   enableInstantHide,
   keyChat,
@@ -57,7 +56,6 @@ const DISTRACTION_TOGGLES: Array<{
   { label: 'Hide Note Timeline', sig: hideNoteTimeline, settingKey: 'hideNoteTimeline' },
   { label: 'Hide Doubt Q&A', sig: hideDoubt, settingKey: 'hideDoubt' },
   { label: 'Hide Timeline Line', sig: hideTimeLine, settingKey: 'hideTimeLine' },
-  { label: 'Hide Time Display', sig: hideTimeText, settingKey: 'hideTimeText' },
 ];
 
 type FocusKeyType =

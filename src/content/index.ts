@@ -84,6 +84,8 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     applyAlwaysExpandState();
     applySettingsHTML(currentState.hideSettings);
     applyDistractorsState();
+    injectFinishTimeBadge();
+    updateFinishTime();
     applySpeedToActiveVideo();
     syncAutoHide();
     syncThinProgressBar();
@@ -172,17 +174,10 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
       applyAlwaysExpandState();
     }
 
-    if (
-      changedKeys.includes('lectureTimeEnabled') ||
-      changedKeys.includes('showFinishTime') ||
-      changedKeys.includes('showLiveCatchUp')
-    ) {
+    if (changedKeys.includes('timeDisplayEnabled') || changedKeys.includes('timeDisplayMode')) {
       injectFinishTimeBadge();
       updateFinishTime();
-    }
-
-    if (changedKeys.includes('finishTimeFormat')) {
-      updateFinishTime();
+      focusChanged = true;
     }
 
     if (

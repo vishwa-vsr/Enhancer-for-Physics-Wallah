@@ -1,11 +1,15 @@
 import { signal } from '@preact/signals';
 import {
   DEFAULT_SETTINGS,
-  FinishTimeFormat,
   PopupSettings,
   ReviewPromptStatus,
   VideoQuality,
 } from '@shared/types';
+import {
+  DEFAULT_TIME_DISPLAY_MODE,
+  sanitizeTimeDisplayMode,
+  type TimeDisplayMode,
+} from '@shared/time-display';
 import { loadSettings, onSettingsChanged, saveSettings } from '@shared/storage';
 import {
   formatHoldSpeedKey,
@@ -35,7 +39,6 @@ export const hideChat = signal(DEFAULT_SETTINGS.hideChat);
 export const hideNotes = signal(DEFAULT_SETTINGS.hideNotes);
 export const hideNoteTimeline = signal(DEFAULT_SETTINGS.hideNoteTimeline);
 export const hideTimeLine = signal(DEFAULT_SETTINGS.hideTimeLine);
-export const hideTimeText = signal(DEFAULT_SETTINGS.hideTimeText);
 export const hideSetting = signal(DEFAULT_SETTINGS.hideSetting);
 export const enableInstantHide = signal(DEFAULT_SETTINGS.enableInstantHide);
 export const autoSkipPromoAds = signal(DEFAULT_SETTINGS.autoSkipPromoAds);
@@ -62,10 +65,8 @@ export const keySpeedUp = signal(DEFAULT_SETTINGS.keySpeedUp);
 export const keySlowDown = signal(DEFAULT_SETTINGS.keySlowDown);
 export const keyReset = signal(DEFAULT_SETTINGS.keyReset);
 export const alwaysExpandWidget = signal(DEFAULT_SETTINGS.alwaysExpandWidget);
-export const lectureTimeEnabled = signal(DEFAULT_SETTINGS.lectureTimeEnabled);
-export const showFinishTime = signal(DEFAULT_SETTINGS.showFinishTime);
-export const finishTimeFormat = signal<FinishTimeFormat>(DEFAULT_SETTINGS.finishTimeFormat);
-export const showLiveCatchUp = signal(DEFAULT_SETTINGS.showLiveCatchUp);
+export const timeDisplayEnabled = signal(DEFAULT_SETTINGS.timeDisplayEnabled);
+export const timeDisplayMode = signal<TimeDisplayMode>(DEFAULT_SETTINGS.timeDisplayMode);
 export const thinProgressBar = signal(DEFAULT_SETTINGS.thinProgressBar);
 export const thinProgressBarAlwaysVisible = signal(DEFAULT_SETTINGS.thinProgressBarAlwaysVisible);
 export const thinProgressBarHeight = signal(DEFAULT_SETTINGS.thinProgressBarHeight);
@@ -173,7 +174,6 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['hideNotes', hideNotes, false],
   ['hideNoteTimeline', hideNoteTimeline, false],
   ['hideTimeLine', hideTimeLine, false],
-  ['hideTimeText', hideTimeText, false],
   ['hideSetting', hideSetting, false],
   ['enableInstantHide', enableInstantHide, false],
   ['autoSkipPromoAds', autoSkipPromoAds, false],
@@ -189,9 +189,7 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['showVolumeBubble', showVolumeBubble, true],
   ['holdSpaceSpeedUp', holdSpaceSpeedUp, false],
   ['alwaysExpandWidget', alwaysExpandWidget, false],
-  ['lectureTimeEnabled', lectureTimeEnabled, true],
-  ['showFinishTime', showFinishTime, true],
-  ['showLiveCatchUp', showLiveCatchUp, true],
+  ['timeDisplayEnabled', timeDisplayEnabled, true],
   ['thinProgressBar', thinProgressBar, false],
   ['thinProgressBarAlwaysVisible', thinProgressBarAlwaysVisible, false],
   ['enableFocusShortcuts', enableFocusShortcuts, false],
@@ -265,8 +263,8 @@ const CUSTOM_HANDLERS: Partial<Record<keyof PopupSettings, (val: unknown) => voi
   holdSpeedKey: (val) => {
     holdSpeedKey.value = sanitizeHoldSpeedKey(val);
   },
-  finishTimeFormat: (val) => {
-    finishTimeFormat.value = val === 'full' ? 'full' : 'clock';
+  timeDisplayMode: (val) => {
+    timeDisplayMode.value = sanitizeTimeDisplayMode(val, DEFAULT_TIME_DISPLAY_MODE);
   },
   volumeBoosterLevel: (val) => {
     volumeBoosterLevel.value = sanitizeVolumeBoosterLevel(val, VOLUME_BOOSTER_DEFAULT);
@@ -334,7 +332,7 @@ export function initSettingsStore(): Promise<void> {
       'snapPoints',
       'keySlideViewer',
       'holdSpeedKey',
-      'finishTimeFormat',
+      'timeDisplayMode',
       'volumeBoosterLevel',
       'thinProgressBarHeight',
       'thinProgressBarColor',

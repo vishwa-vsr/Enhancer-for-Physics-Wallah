@@ -223,3 +223,138 @@ test('strict backup validation, legacy hideSpeed import, and thin bar bounds', a
     assert.equal(sanitizeThinBarHeight(6), 6);
   });
 });
+
+test('Time Display legacy migration covers all 6 combinations, defaults, loadSettings, initState, and backup import', async () => {
+  const td = loadCjs('src/shared/time-display.ts');
+
+  // Brand-new install (no timeDisplayMode, no legacy keys) -> undefined -> defaults to 'default-simple'
+  assert.equal(td.migrateLegacyTimeDisplay({}), undefined);
+  assert.equal(td.migrateLegacyTimeDisplay({ hideTimeText: undefined }), undefined);
+  assert.equal(td.DEFAULT_TIME_DISPLAY_MODE, 'default-simple');
+
+  // Already migrated value wins
+  assert.equal(td.migrateLegacyTimeDisplay({ timeDisplayMode: 'detailed', hideTimeText: false }), 'detailed');
+
+  // All 6 legacy combinations
+  const combos = [
+    [{ hideTimeText: true, lectureTimeEnabled: false }, 'none'],
+    [{ hideTimeText: true, showFinishTime: false }, 'none'],
+    [{ hideTimeText: false, lectureTimeEnabled: false }, 'default'],
+    [{ hideTimeText: false, showFinishTime: false }, 'default'],
+    [{ hideTimeText: false, lectureTimeEnabled: true, showFinishTime: true, finishTimeFormat: 'clock' }, 'default-simple'],
+    [{ hideTimeText: false, lectureTimeEnabled: true, showFinishTime: true, finishTimeFormat: 'full' }, 'default-detailed'],
+    [{ hideTimeText: true, lectureTimeEnabled: true, showFinishTime: true, finishTimeFormat: 'clock' }, 'simple'],
+    [{ hideTimeText: true, lectureTimeEnabled: true, showFinishTime: true, finishTimeFormat: 'full' }, 'detailed'],
+    // Partial legacy payloads apply legacy defaults
+    [{ showLiveCatchUp: true }, 'default-simple'],
+    [{ finishTimeFormat: 'full' }, 'default-detailed'],
+    [{ hideTimeText: true }, 'simple'],
+  ];
+  for (const [raw, expected] of combos) {
+    assert.equal(td.migrateLegacyTimeDisplay(raw), expected, `Failed for ${JSON.stringify(raw)}`);
+  }
+
+  // loadSettings() migrates legacy keys, strips them from returned object, persists timeDisplayMode, and removes legacy keys
+  const legacyMock = createChromeMock({
+    hideTimeText: true,
+    lectureTimeEnabled: true,
+    showFinishTime: true,
+    finishTimeFormat: 'full',
+    showLiveCatchUp: false,
+  });
+  const { dom } = createDom('<!doctype html><html><body></body></html>');
+  await withJsdomGlobals(dom, { chrome: legacyMock.chrome }, async () => {
+    const { loadSettings, validateSettingsString, importSettings } = loadCjs('src/shared/storage.ts');
+    const loaded = await loadSettings();
+    assert.equal(loaded.timeDisplayMode, 'detailed');
+    assert.equal(loaded.timeDisplayEnabled, true);
+    for (const key of td.LEGACY_TIME_DISPLAY_KEYS) {
+      assert.equal(key in loaded, false, `Returned settings leaked legacy key ${key}`);
+    }
+    assert.ok(
+      legacyMock.sets.some((s) => s.timeDisplayMode === 'detailed' && s.timeDisplayEnabled === true),
+    );
+    for (const key of td.LEGACY_TIME_DISPLAY_KEYS) {
+      assert.ok(legacyMock.removes.includes(key), `loadSettings() should remove legacy key ${key}`);
+    }
+
+    // Old backup import migrates legacy keys cleanly
+    const migratedBackup = validateSettingsString(
+      JSON.stringify({
+        version: '1.1.3.0',
+        settings: {
+          hideTimeText: true,
+          lectureTimeEnabled: true,
+          showFinishTime: true,
+          finishTimeFormat: 'clock',
+        },
+      }),
+    );
+    assert.equal(migratedBackup.valid, true);
+    assert.equal(migratedBackup.settings.timeDisplayMode, 'simple');
+    for (const key of td.LEGACY_TIME_DISPLAY_KEYS) {
+      assert.equal(key in migratedBackup.settings, false);
+    }
+
+    // Invalid timeDisplayEnabled, timeDisplayMode, and legacy values are rejected clearly
+    const badEnabled = validateSettingsString(JSON.stringify({ timeDisplayEnabled: 'false' }));
+    assert.equal(badEnabled.valid, false);
+    assert.ok((badEnabled.error || '').includes('timeDisplayEnabled'));
+
+    const validEnabled = validateSettingsString(JSON.stringify({ timeDisplayEnabled: false }));
+    assert.equal(validEnabled.valid, true);
+    assert.equal(validEnabled.settings.timeDisplayEnabled, false);
+
+    const badMode = validateSettingsString(JSON.stringify({ timeDisplayMode: 'bogus' }));
+    assert.equal(badMode.valid, false);
+    assert.ok((badMode.error || '').includes('timeDisplayMode'));
+
+    const badLegacyFormat = validateSettingsString(JSON.stringify({ finishTimeFormat: 'verbose' }));
+    assert.equal(badLegacyFormat.valid, false);
+    assert.ok((badLegacyFormat.error || '').includes('finishTimeFormat'));
+
+    const badLegacyBool = validateSettingsString(JSON.stringify({ hideTimeText: 'yes' }));
+    assert.equal(badLegacyBool.valid, false);
+    assert.ok((badLegacyBool.error || '').includes('hideTimeText'));
+
+    // importSettings cleans up legacy keys
+    legacyMock.removes.length = 0;
+    await importSettings({ timeDisplayMode: 'default-detailed' });
+    for (const key of td.LEGACY_TIME_DISPLAY_KEYS) {
+      assert.ok(legacyMock.removes.includes(key), `importSettings() should remove legacy key ${key}`);
+    }
+  });
+
+  // Brand-new install via loadSettings() defaults to 'default-simple' without writing migration
+  const freshMock = createChromeMock({});
+  const { dom: freshDom } = createDom('<!doctype html><html><body></body></html>');
+  await withJsdomGlobals(freshDom, { chrome: freshMock.chrome }, async () => {
+    const { loadSettings } = loadCjs('src/shared/storage.ts');
+    const loaded = await loadSettings();
+    assert.equal(loaded.timeDisplayMode, 'default-simple');
+    assert.equal(loaded.timeDisplayEnabled, true);
+    assert.equal(freshMock.sets.length, 0);
+  });
+
+  // Content initState() migrates legacy keys and removes them
+  const contentLegacyMock = createChromeMock({
+    hideTimeText: false,
+    lectureTimeEnabled: true,
+    showFinishTime: false,
+  });
+  const { dom: contentDom } = createDom('<!doctype html><html><body></body></html>');
+  await withJsdomGlobals(contentDom, { chrome: contentLegacyMock.chrome }, async () => {
+    const { initState, state } = loadCjs('src/content/state.ts');
+    await new Promise((resolve) => initState(resolve));
+    assert.equal(state.timeDisplayMode, 'default');
+    assert.equal(state.timeDisplayEnabled, true);
+    assert.ok(
+      contentLegacyMock.sets.some(
+        (s) => s.timeDisplayMode === 'default' && s.timeDisplayEnabled === true,
+      ),
+    );
+    for (const key of td.LEGACY_TIME_DISPLAY_KEYS) {
+      assert.ok(contentLegacyMock.removes.includes(key), `initState() should remove legacy key ${key}`);
+    }
+  });
+});

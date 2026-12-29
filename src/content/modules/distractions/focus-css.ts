@@ -1,6 +1,7 @@
 import { HideSettings } from '../../types';
 import { state } from '../../state';
-import { getActiveVideo, isVideoPageContext } from '../video/detector';
+import { shouldHideNativeTime } from '../../../shared/time-display';
+import { getActiveVideo, getCachedVideo, isVideoPageContext } from '../video/detector';
 import {
   findSettingsButton,
   setHidden,
@@ -30,9 +31,47 @@ export const classMap: Record<keyof HideSettings, string> = {
   hideNotes: 'pwc-hide-notes',
   hideNoteTimeline: 'pwc-hide-notetimeline',
   hideTimeLine: 'pwc-hide-timeline',
-  hideTimeText: 'pwc-hide-timetext',
   hideSetting: 'pwc-hide-setting',
 };
+
+// Helper to detect if the active video is a live stream
+export function isLiveVideo(video: HTMLVideoElement): boolean {
+  if (video.duration === Infinity) return true;
+
+  const player = video.closest('.video-js, [class*="video-player" i], #video-player-container');
+  if (player) {
+    if (
+      player.classList.contains('vjs-live') ||
+      player.classList.contains('vjs-liveui') ||
+      player.classList.contains('vjs-live-streaming') ||
+      player.querySelector('.vjs-live-display, .vjs-live-control') !== null
+    ) {
+      return true;
+    }
+  }
+
+  const liveBadge = document.querySelector(
+    '.player-header [class*="live" i], .video-player-app [class*="live" i], [class*="live-tag" i], [class*="live-badge" i], [class*="live-indicator" i]',
+  );
+  if (liveBadge && (liveBadge.textContent || '').trim().toUpperCase().includes('LIVE')) {
+    return true;
+  }
+
+  return false;
+}
+
+// On live lectures, 'simple' and 'detailed' keep PW's native live time visible; only 'none' hides it.
+export function shouldHideNativeTimeForCurrentVideo(video?: HTMLVideoElement | null): boolean {
+  if (!state.timeDisplayEnabled) return false;
+  const mode = state.timeDisplayMode;
+  if (mode === 'none') return true;
+  if (!shouldHideNativeTime(mode)) return false;
+  const activeVideo = video ?? getCachedVideo() ?? getActiveVideo();
+  if (activeVideo && isLiveVideo(activeVideo)) {
+    return false;
+  }
+  return true;
+}
 
 // Apply layout class tags to documentElement for zero-flicker hiding
 export function applySettingsHTML(settings?: HideSettings): void {
@@ -49,6 +88,20 @@ export function applySettingsHTML(settings?: HideSettings): void {
       root.classList.remove(className);
     }
   });
+
+  const hideTimeText =
+    state.extensionEnabled &&
+    state.timeDisplayEnabled &&
+    onVideoPage &&
+    shouldHideNativeTimeForCurrentVideo();
+  root.classList.toggle('pwc-hide-timetext', hideTimeText);
+
+  const isTimeModeNone =
+    state.extensionEnabled &&
+    state.timeDisplayEnabled &&
+    onVideoPage &&
+    state.timeDisplayMode === 'none';
+  root.classList.toggle('pwc-time-mode-none', isTimeModeNone);
 
   if (state.extensionEnabled && onVideoPage && state.allowShortcutsWhenHidden) {
     root.classList.add('pwc-allow-hidden-shortcuts');
@@ -116,10 +169,16 @@ export function applyDistractorsState(): void {
   // Handle timeline hiding and prevent duplicate progress bars on AI-chapter lectures
   syncTimelineVisibility(activeSettings.hideTimeLine);
 
-  // Handle time display texts hiding
+  // Handle time display texts hiding (gated by timeDisplayEnabled, keeping native time on live simple/detailed)
+  const hideTimeText =
+    state.extensionEnabled &&
+    state.timeDisplayEnabled &&
+    onVideoPage &&
+    shouldHideNativeTimeForCurrentVideo(video);
   const timeTexts = findTimeTexts();
   timeTexts.forEach((el) => {
-    setHidden(el, activeSettings.hideTimeText);
-    hideTimeSeparators(el, activeSettings.hideTimeText);
+    if (el.id === 'pwc-finish-time-badge' || el.closest?.('#pwc-finish-time-badge')) return;
+    setHidden(el, hideTimeText);
+    hideTimeSeparators(el, hideTimeText);
   });
 }

@@ -197,7 +197,7 @@ test('live player simulation stays calm under events and childList mutations', a
   }
 });
 
-test('hideTimeLine, hideTimeText, speed wheel guards, quality off-guard, and slider pointercancel', async () => {
+test('hideTimeLine, timeDisplayMode native time hiding, speed wheel guards, quality off-guard, and slider pointercancel', async () => {
   const { dom } = createDom(FEATURE_HTML, {
     url: 'https://www.pw.live/watch/?batchSlug=test-batch&batchSubjectId=test-subject',
     runScripts: true,
@@ -217,7 +217,7 @@ test('hideTimeLine, hideTimeText, speed wheel guards, quality off-guard, and sli
       preferredSpeed: 1.0,
       speedScrollEnabled: true,
       hideTimeLine: true,
-      hideTimeText: true,
+      timeDisplayMode: 'simple',
     });
     win.chrome = mock.chrome;
 
@@ -227,7 +227,8 @@ test('hideTimeLine, hideTimeText, speed wheel guards, quality off-guard, and sli
     });
 
     assert.ok(mock.requestedKeys.includes('hideTimeLine'), 'safeGetSettings missed hideTimeLine');
-    assert.ok(mock.requestedKeys.includes('hideTimeText'), 'safeGetSettings missed hideTimeText');
+    assert.ok(mock.requestedKeys.includes('timeDisplayMode'), 'safeGetSettings missed timeDisplayMode');
+    assert.equal(mock.requestedKeys.includes('hideTimeText'), true, 'safeGetSettings should include legacy keys for migration');
 
     const progressEl = doc.getElementById('progress-control');
     const curTimeEl = doc.getElementById('current-time-placeholder');
@@ -243,14 +244,27 @@ test('hideTimeLine, hideTimeText, speed wheel guards, quality off-guard, and sli
     assert.equal(totTimeEl.style.display, 'none');
     assert.equal(dividerEl.style.display, 'none', 'Standalone "/" divider should also be hidden');
 
-    // Toggling hideTimeLine / hideTimeText back off restores them
-    mock.emitChange({ hideTimeLine: false, hideTimeText: false });
-    await waitFor(
-      () =>
-        !doc.documentElement.classList.contains('pwc-hide-timeline') &&
-        !doc.documentElement.classList.contains('pwc-hide-timetext'),
-      { message: 'Hide classes did not clear when toggled off' },
-    );
+    // Bottom-right tray must never contain #pwc-finish-time-badge
+    const tray = doc.getElementById('pwc-controls-tray');
+    assert.ok(tray);
+    assert.equal(tray.querySelector('#pwc-finish-time-badge'), null);
+
+    // Switching timeDisplayMode to 'default' restores native time while hideTimeLine stays true
+    mock.emitChange({ timeDisplayMode: 'default' });
+    await waitFor(() => !doc.documentElement.classList.contains('pwc-hide-timetext'), {
+      message: 'pwc-hide-timetext did not clear for default mode',
+    });
+    assert.ok(doc.documentElement.classList.contains('pwc-hide-timeline'));
+    assert.equal(progressEl.style.display, 'none');
+    assert.notEqual(curTimeEl.style.display, 'none');
+    assert.notEqual(totTimeEl.style.display, 'none');
+    assert.equal(doc.getElementById('pwc-finish-time-badge'), null);
+
+    // Switching hideTimeLine off restores progress bar
+    mock.emitChange({ hideTimeLine: false });
+    await waitFor(() => !doc.documentElement.classList.contains('pwc-hide-timeline'), {
+      message: 'pwc-hide-timeline did not clear when toggled off',
+    });
     assert.notEqual(progressEl.style.display, 'none');
     assert.notEqual(curTimeEl.style.display, 'none');
 

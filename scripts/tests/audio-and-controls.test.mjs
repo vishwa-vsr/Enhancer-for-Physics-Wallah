@@ -525,9 +525,7 @@ test('Finish Time speed, Hold Space cancel without keyup, Skip Silence native sp
       extensionEnabled: true,
       videoSpeedEnabled: false,
       preferredSpeed: 2.0,
-      lectureTimeEnabled: true,
-      showFinishTime: true,
-      finishTimeFormat: 'full',
+      timeDisplayMode: 'default-detailed',
       holdSpaceSpeedUp: true,
       holdSpaceSpeed: 2.5,
       holdSpeedKey: ' ',
@@ -578,6 +576,716 @@ test('Finish Time speed, Hold Space cancel without keyup, Skip Silence native sp
 
     // Tear down Skip Silence before closing JSDOM so async audio init does not outlive the window
     mock.emitChange({ skipSilenceActive: false, skipSilenceEnabled: false, extensionEnabled: false });
+    await tick(20);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Time Display presets, bottom-left placement, click-to-cycle, live/ended handling, and narrow scaling', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { rootDir } = await import('./helpers.mjs');
+  const td = loadCjs('src/shared/time-display.ts');
+
+  assert.deepEqual(
+    [...td.TIME_DISPLAY_MODES],
+    ['none', 'default', 'default-simple', 'default-detailed', 'simple', 'detailed'],
+  );
+  assert.deepEqual(
+    [...td.TIME_DISPLAY_CYCLE_ORDER],
+    ['default', 'default-simple', 'default-detailed', 'simple', 'detailed'],
+  );
+  assert.equal(td.DEFAULT_TIME_DISPLAY_MODE, 'default-simple');
+  assert.equal(td.getNextTimeDisplayMode('none'), 'default');
+  assert.equal(td.getNextTimeDisplayMode('default'), 'default-simple');
+  assert.equal(td.getNextTimeDisplayMode('default-simple'), 'default-detailed');
+  assert.equal(td.getNextTimeDisplayMode('default-detailed'), 'simple');
+  assert.equal(td.getNextTimeDisplayMode('simple'), 'detailed');
+  assert.equal(td.getNextTimeDisplayMode('detailed'), 'default');
+
+  const html = `<!doctype html>
+  <html>
+    <body>
+      <div id="video-player-container">
+        <div class="video-js" id="vjs_video_3">
+          <video id="video-player" src="https://example.com/lecture.mp4"></video>
+          <div id="progress-placeholder" class="relative">
+            <div class="flex justify-between gap-4 items-center px-[24px] mb-4 pb-[16px]">
+              <div class="flex space-x-2 items-center flex-1 min-w-0">
+                <div class="flex items-center">
+                  <button type="button" aria-label="Watching live" tabindex="-1" hidden>Live</button>
+                  <div id="current-time-placeholder" class="font-semibold">10:00</div>
+                  <div id="total-time-placeholder" class="ml-1 flex items-center gap-1">/ 20:00</div>
+                </div>
+              </div>
+            </div>
+            <div id="progress-control" class="vjs-progress-control"></div>
+          </div>
+          <div id="footer-right-section">
+            <button id="setting-icon" type="button">Settings</button>
+          </div>
+        </div>
+      </div>
+    </body>
+  </html>`;
+
+  const { dom } = createDom(html, {
+    url: 'https://www.pw.live/watch/?type=recorded',
+    runScripts: true,
+  });
+  try {
+    const win = dom.window;
+    const doc = win.document;
+
+    const resizeCallbacks = [];
+    win.ResizeObserver = class MockResizeObserver {
+      constructor(cb) {
+        resizeCallbacks.push(cb);
+      }
+      observe() {}
+      disconnect() {}
+    };
+    const triggerResize = (width) => {
+      for (const cb of resizeCallbacks) {
+        cb([{ contentRect: { width } }]);
+      }
+    };
+
+    const video = doc.getElementById('video-player');
+    let mockDuration = 1200; // 20m
+    let mockCurrentTime = 600; // 10m remaining -> 10m left at 1.0x
+    let mockSeekable = null;
+    Object.defineProperty(video, 'duration', { get: () => mockDuration, configurable: true });
+    Object.defineProperty(video, 'currentTime', {
+      get: () => mockCurrentTime,
+      set: (v) => { mockCurrentTime = v; },
+      configurable: true,
+    });
+    Object.defineProperty(video, 'seekable', {
+      get: () => mockSeekable,
+      configurable: true,
+    });
+    Object.defineProperty(video, 'readyState', { value: 4, configurable: true });
+
+    const mock = createChromeMock({
+      extensionEnabled: true,
+      videoSpeedEnabled: true,
+      preferredSpeed: 1.0,
+      timeDisplayMode: 'default-simple',
+      hideTimeLine: true,
+    });
+    win.chrome = mock.chrome;
+    win.eval(getContentBundle());
+
+    await waitFor(
+      () => doc.getElementById('pwc-finish-time-badge') && doc.getElementById('pwc-controls-tray'),
+    );
+    const group = doc.getElementById('total-time-placeholder').parentElement;
+    const curEl = doc.getElementById('current-time-placeholder');
+    const totEl = doc.getElementById('total-time-placeholder');
+    const progressEl = doc.getElementById('progress-control');
+    const badge = () => doc.getElementById('pwc-finish-time-badge');
+    const tray = () => doc.getElementById('pwc-controls-tray');
+
+    // Bottom-right tray must NEVER contain #pwc-finish-time-badge
+    assert.ok(tray(), '#pwc-controls-tray should exist');
+    assert.equal(tray().querySelector('#pwc-finish-time-badge'), null);
+    assert.equal(badge().parentElement, group);
+    assert.equal(badge().previousElementSibling, totEl);
+
+    // hideTimeLine: true hides progress-control but keeps bottom-left time display visible
+    assert.ok(doc.documentElement.classList.contains('pwc-hide-timeline'));
+    assert.equal(progressEl.style.display, 'none');
+    assert.notEqual(curEl.style.display, 'none');
+    assert.notEqual(totEl.style.display, 'none');
+    assert.equal(badge().style.display, 'inline-flex');
+
+    // Check all 6 presets and exact formatting
+    const readBadge = () => {
+      const b = badge();
+      if (!b) return null;
+      return {
+        display: b.style.display,
+        hasSepClass: b.classList.contains('pwc-finish-has-sep'),
+        sep: b.querySelector('.pwc-finish-sep')?.textContent || '',
+        sepDisplay: b.querySelector('.pwc-finish-sep')?.style.display || '',
+        prefix: b.querySelector('.pwc-finish-prefix')?.textContent || '',
+        clock: b.querySelector('.pwc-finish-clock')?.textContent || '',
+        left: b.querySelector('.pwc-finish-left')?.textContent || '',
+        leftDisplay: b.querySelector('.pwc-finish-left')?.style.display || '',
+      };
+    };
+
+    // 1. default-simple
+    let info = readBadge();
+    assert.equal(doc.documentElement.classList.contains('pwc-hide-timetext'), false);
+    assert.equal(info.display, 'inline-flex');
+    assert.equal(info.hasSepClass, true);
+    assert.equal(info.sep, '|');
+    assert.equal(info.sepDisplay, '');
+    assert.equal(info.prefix, 'Ends at ');
+    assert.match(info.clock, /^\d{1,2}:\d{2} (AM|PM)$/);
+    assert.equal(info.left, '');
+    assert.equal(info.leftDisplay, 'none');
+
+    // 2. default-detailed
+    mock.emitChange({ timeDisplayMode: 'default-detailed' });
+    await waitFor(() => readBadge()?.left === ' • 10m left');
+    info = readBadge();
+    assert.equal(doc.documentElement.classList.contains('pwc-hide-timetext'), false);
+    assert.equal(info.hasSepClass, true);
+    assert.equal(info.sep, '|');
+    assert.equal(info.prefix, 'Ends at ');
+    assert.match(info.clock, /^\d{1,2}:\d{2} (AM|PM)$/);
+    assert.equal(info.leftDisplay, '');
+
+    // 3. simple (no native time, no leading |)
+    mock.emitChange({ timeDisplayMode: 'simple' });
+    await waitFor(() => doc.documentElement.classList.contains('pwc-hide-timetext'));
+    info = readBadge();
+    assert.equal(info.display, 'inline-flex');
+    assert.equal(info.hasSepClass, false);
+    assert.equal(info.sep, '');
+    assert.equal(info.sepDisplay, 'none');
+    assert.equal(info.prefix, 'Ends at ');
+    assert.match(info.clock, /^\d{1,2}:\d{2} (AM|PM)$/);
+    assert.equal(info.left, '');
+    assert.equal(info.leftDisplay, 'none');
+
+    // 4. detailed (no native time, no leading |, shows left)
+    mock.emitChange({ timeDisplayMode: 'detailed' });
+    await waitFor(() => readBadge()?.left === ' • 10m left');
+    info = readBadge();
+    assert.equal(doc.documentElement.classList.contains('pwc-hide-timetext'), true);
+    assert.equal(info.hasSepClass, false);
+    assert.equal(info.sep, '');
+    assert.equal(info.sepDisplay, 'none');
+    assert.equal(info.prefix, 'Ends at ');
+    assert.match(info.clock, /^\d{1,2}:\d{2} (AM|PM)$/);
+    assert.equal(info.leftDisplay, '');
+
+    // 5. default (native time shown, badge removed, still clickable)
+    mock.emitChange({ timeDisplayMode: 'default' });
+    await waitFor(() => !badge() && !doc.documentElement.classList.contains('pwc-hide-timetext'));
+    assert.ok(group.classList.contains('pwc-time-display-clickable'));
+
+    // 6. none (native time hidden, badge removed, NOT clickable)
+    mock.emitChange({ timeDisplayMode: 'none' });
+    await waitFor(
+      () =>
+        !badge() &&
+        doc.documentElement.classList.contains('pwc-hide-timetext') &&
+        !group.classList.contains('pwc-time-display-clickable'),
+    );
+
+    // Click-to-cycle order from 'default' -> 'default-simple' -> 'default-detailed' -> 'simple' -> 'detailed' -> 'default' (skips 'none')
+    mock.emitChange({ timeDisplayMode: 'default' });
+    await waitFor(() => group.classList.contains('pwc-time-display-clickable'));
+
+    let parentClicks = 0;
+    group.parentElement.addEventListener('click', () => { parentClicks += 1; });
+
+    // Clicking a button inside the group does NOT cycle (and lets the button's click bubble normally)
+    const liveBtn = group.querySelector('button[aria-label="Watching live"]');
+    liveBtn.hidden = false;
+    mock.sets.length = 0;
+    liveBtn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+    assert.equal(mock.sets.filter((s) => 'timeDisplayMode' in s).length, 0);
+    liveBtn.hidden = true;
+
+    parentClicks = 0;
+    const expectedOrder = ['default-simple', 'default-detailed', 'simple', 'detailed', 'default'];
+    for (const expected of expectedOrder) {
+      mock.sets.length = 0;
+      const evt = new win.MouseEvent('click', { bubbles: true, cancelable: true });
+      const notPrevented = curEl.dispatchEvent(evt);
+      assert.equal(notPrevented, false, 'Click to cycle should preventDefault');
+      assert.equal(parentClicks, 0, 'Click to cycle must stopPropagation');
+      assert.deepEqual(
+        mock.sets.filter((s) => 'timeDisplayMode' in s),
+        [{ timeDisplayMode: expected }],
+      );
+      // Mirror Chrome's immediate onChanged echo so recentLocalWrites is consumed cleanly
+      mock.emitChange({ timeDisplayMode: expected });
+      assert.equal(doc.querySelector('.pwc-toast'), null, 'Click-to-cycle must be silent with no toast');
+    }
+
+    // Recorded lecture ended (remainingSec <= 0.5) hides badge cleanly (no trailing |)
+    mock.emitChange({ timeDisplayMode: 'default-simple' });
+    await waitFor(() => badge()?.style.display === 'inline-flex');
+    mockCurrentTime = 1199.7;
+    video.dispatchEvent(new win.Event('timeupdate'));
+    await waitFor(() => badge()?.style.display === 'none');
+    assert.equal(badge().classList.contains('pwc-finish-has-sep'), false);
+
+    mock.emitChange({ timeDisplayMode: 'simple' });
+    await waitFor(() => group.classList.contains('pwc-time-display-empty'));
+    assert.equal(badge().style.display, 'none');
+
+    // Live stream: caught up hides badge completely, while simple keeps PW native live time visible
+    mockDuration = Infinity;
+    mockCurrentTime = 1000;
+    mockSeekable = { length: 1, start: () => 0, end: () => 1005 };
+    video.dispatchEvent(new win.Event('timeupdate'));
+    await waitFor(
+      () =>
+        badge()?.style.display === 'none' &&
+        !doc.documentElement.classList.contains('pwc-hide-timetext'),
+    );
+    assert.equal((badge().textContent || '').includes('Live Class'), false);
+    assert.equal(group.classList.contains('pwc-time-display-empty'), false);
+
+    // Live stream: behind live (180s behind -> -3m) keeps native time + '|' in simple when no Go Live button
+    mockSeekable = { length: 1, start: () => 0, end: () => 1180 };
+    video.dispatchEvent(new win.Event('timeupdate'));
+    await waitFor(() => badge()?.style.display === 'inline-flex');
+    assert.equal(badge().querySelector('.pwc-finish-prefix').textContent, 'Behind Live (-3m)');
+    assert.equal(badge().classList.contains('pwc-finish-has-sep'), true);
+    assert.equal(badge().querySelector('.pwc-finish-sep').textContent, '|');
+    assert.equal(group.classList.contains('pwc-time-display-empty'), false);
+
+    mock.emitChange({ timeDisplayMode: 'default-simple' });
+    await waitFor(() => badge()?.classList.contains('pwc-finish-has-sep'));
+    assert.equal(badge().querySelector('.pwc-finish-sep').textContent, '|');
+    assert.equal(badge().querySelector('.pwc-finish-prefix').textContent, 'Behind Live (-3m)');
+
+    mock.emitChange({ timeDisplayMode: 'default' });
+    await waitFor(() => !badge());
+
+    // Narrow-width scaling classes via ResizeObserver
+    mockDuration = 1200;
+    mockCurrentTime = 600;
+    mockSeekable = null;
+    mock.emitChange({ timeDisplayMode: 'default-detailed' });
+    await waitFor(() => badge()?.style.display === 'inline-flex');
+    assert.ok(resizeCallbacks.length > 0, 'ResizeObserver should be registered for time display container');
+
+    triggerResize(800);
+    assert.equal(group.classList.contains('pwc-time-compact'), false);
+    assert.equal(group.classList.contains('pwc-time-tight'), false);
+    assert.equal(group.classList.contains('pwc-time-xs'), false);
+
+    triggerResize(700);
+    assert.equal(group.classList.contains('pwc-time-compact'), true);
+    assert.equal(group.classList.contains('pwc-time-tight'), false);
+    assert.equal(group.classList.contains('pwc-time-xs'), false);
+
+    triggerResize(500);
+    assert.equal(group.classList.contains('pwc-time-compact'), true);
+    assert.equal(group.classList.contains('pwc-time-tight'), true);
+    assert.equal(group.classList.contains('pwc-time-xs'), false);
+
+    triggerResize(380);
+    assert.equal(group.classList.contains('pwc-time-compact'), true);
+    assert.equal(group.classList.contains('pwc-time-tight'), true);
+    assert.equal(group.classList.contains('pwc-time-xs'), true);
+
+    // CSS guard: narrow-width rules scale font sizes without hiding Ends at / • Xm left
+    const css = fs.readFileSync(path.join(rootDir, 'src/content.css'), 'utf8');
+    assert.match(css, /\.pwc-time-compact[\s\S]*?font-size:\s*14px/);
+    assert.match(css, /\.pwc-time-tight[\s\S]*?font-size:\s*12\.5px/);
+    assert.match(css, /\.pwc-time-xs[\s\S]*?font-size:\s*11px/);
+    assert.equal(/\.pwc-finish-(prefix|left)\s*\{\s*display:\s*none/.test(css), false);
+    assert.equal(/\.pwc-controls-tray[\s\S]{0,120}#pwc-finish-time-badge/.test(css), false);
+
+    mock.emitChange({ extensionEnabled: false });
+    await tick(20);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Live player (live.html / live1.html): font overrides, simple/detailed keep native time, none hides buttons, scoped hover pill, and -Xm behind', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { rootDir } = await import('./helpers.mjs');
+
+  // CSS guards for live font-size / line-height normalization, w-0 margin zero, none button hiding, and scoped hover pill
+  const css = fs.readFileSync(path.join(rootDir, 'src/content.css'), 'utf8');
+  assert.match(
+    css,
+    /\.pwc-time-display-group\s+\.vjs-time-control[\s\S]*?font-size:\s*16px\s*!important;[\s\S]*?line-height:\s*1\.4\s*!important;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group\.pwc-time-compact\s+\.vjs-time-control[\s\S]*?font-size:\s*14px\s*!important;[\s\S]*?line-height:\s*1\.4\s*!important;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group\.pwc-time-tight\s+\.vjs-time-control[\s\S]*?font-size:\s*12\.5px\s*!important;[\s\S]*?line-height:\s*1\.4\s*!important;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group\.pwc-time-xs\s+\.vjs-time-control[\s\S]*?font-size:\s*11px\s*!important;[\s\S]*?line-height:\s*1\.4\s*!important;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group\s+#total-time-placeholder\.w-0\s*\{\s*margin-left:\s*0\s*!important;/,
+  );
+  assert.match(
+    css,
+    /html\.pwc-time-mode-none\s+#progress-placeholder\s+button\[aria-label='Watching live'\s+i\]/,
+  );
+  assert.match(
+    css,
+    /html\.pwc-time-mode-none\s+#progress-placeholder\s+button\[aria-label='Go live'\s+i\]/,
+  );
+  assert.match(css, /html\.pwc-time-mode-none\s+\.pwc-time-display-group\s*>\s*button/);
+  assert.match(css, /\.pwc-time-display-group\s+#current-time-placeholder\.pwc-time-display-clickable/);
+  assert.match(css, /\.pwc-time-display-group\s+#total-time-placeholder\.pwc-time-display-clickable/);
+  assert.match(css, /\.pwc-time-display-group\s+#pwc-finish-time-badge\.pwc-time-display-clickable/);
+  // Seamless joined hover pill guards (zero seam, synchronized :has hover, outer rounded corners, w-0 zeroed)
+  assert.match(
+    css,
+    /\.pwc-time-display-group\.pwc-time-badge-visible\s+#current-time-placeholder\.pwc-time-display-clickable[\s\S]*?border-radius:\s*6px\s+0\s+0\s+6px;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group\.pwc-time-badge-visible\s+#total-time-placeholder\.pwc-time-display-clickable\.w-0\s*\{\s*padding:\s*0\s*!important;\s*margin:\s*0\s*!important;\s*border-radius:\s*0\s*!important;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group\.pwc-time-badge-visible\s+#pwc-finish-time-badge\.pwc-time-display-clickable\.pwc-finish-has-sep[\s\S]*?margin-left:\s*0\s*!important;[\s\S]*?border-radius:\s*0\s+6px\s+6px\s+0;/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group:has\(\.pwc-time-display-clickable:hover\)\s+#current-time-placeholder\.pwc-time-display-clickable/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group:has\(\.pwc-time-display-clickable:hover\)\s+#total-time-placeholder\.pwc-time-display-clickable/,
+  );
+  assert.match(
+    css,
+    /\.pwc-time-display-group:has\(\.pwc-time-display-clickable:hover\)\s+#pwc-finish-time-badge\.pwc-time-display-clickable/,
+  );
+  assert.equal(/\.pwc-time-display-group\s+#(?:current-time-placeholder|total-time-placeholder|pwc-finish-time-badge)\.pwc-time-display-clickable:hover/.test(css), false);
+  assert.match(css, /\.vjs-control-bar\s+\.pwc-time-display-clickable:hover/);
+
+  // 1. Caught-up live stream matching pages/live.html
+  const caughtUpHtml = `<!doctype html>
+  <html>
+    <body>
+      <div id="video-player-container">
+        <div class="video-js vjs-live vjs-liveui vjs-live-streaming" id="vjs_video_3">
+          <video id="video-player" src="https://example.com/live.m3u8"></video>
+          <div id="progress-placeholder" class="relative">
+            <div class="flex justify-between gap-4 items-center px-[24px] mb-4 pb-[16px]">
+              <div class="flex space-x-2 items-center flex-1 min-w-0">
+                <div class="flex items-center">
+                  <button type="button" aria-label="Watching live" tabindex="0" class="cursor-pointer text-white flex items-center mr-1"></button>
+                  <div id="current-time-placeholder" class="font-semibold min-w-8 text-base !ml-1"><div class="vjs-current-time vjs-time-control vjs-control"><span class="vjs-current-time-display">13:22</span></div></div>
+                  <div id="total-time-placeholder" class="ml-1 w-0 h-0 opacity-0 overflow-hidden">/<div class="vjs-duration vjs-time-control vjs-control"><span class="vjs-duration-display">-:-:-</span></div></div>
+                </div>
+              </div>
+            </div>
+            <div id="progress-control" class="vjs-progress-control"></div>
+          </div>
+          <div id="footer-right-section">
+            <button id="setting-icon" type="button">Settings</button>
+          </div>
+        </div>
+      </div>
+    </body>
+  </html>`;
+
+  const { dom: liveDom } = createDom(caughtUpHtml, {
+    url: 'https://www.pw.live/watch/?type=live',
+    runScripts: true,
+  });
+  try {
+    const win = liveDom.window;
+    const doc = win.document;
+    const video = doc.getElementById('video-player');
+    Object.defineProperty(video, 'duration', { value: 804, configurable: true });
+    Object.defineProperty(video, 'currentTime', { value: 802, configurable: true, writable: true });
+    Object.defineProperty(video, 'seekable', {
+      value: { length: 1, start: () => 0, end: () => 804 },
+      configurable: true,
+    });
+
+    const mock = createChromeMock({
+      extensionEnabled: true,
+      timeDisplayMode: 'simple',
+    });
+    win.chrome = mock.chrome;
+    win.eval(getContentBundle());
+
+    await waitFor(() => doc.getElementById('pwc-finish-time-badge'));
+    const curEl = doc.getElementById('current-time-placeholder');
+    const totEl = doc.getElementById('total-time-placeholder');
+    const group = curEl.parentElement;
+    const watchingBtn = group.querySelector('button[aria-label="Watching live"]');
+    const badge = () => doc.getElementById('pwc-finish-time-badge');
+
+    // Caught up on live in 'simple': native time stays visible, badge hidden, no empty state
+    assert.equal(doc.documentElement.classList.contains('pwc-hide-timetext'), false);
+    assert.equal(doc.documentElement.classList.contains('pwc-time-mode-none'), false);
+    assert.notEqual(curEl.style.display, 'none');
+    assert.equal(badge().style.display, 'none');
+    assert.equal(group.classList.contains('pwc-time-display-empty'), false);
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+
+    // Hover pill & tooltip scoped strictly to #current-time-placeholder (not host, not button, not w-0 total)
+    assert.equal(group.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(group.getAttribute('title'), null);
+    assert.equal(watchingBtn.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(watchingBtn.getAttribute('title'), null);
+    assert.equal(totEl.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(curEl.classList.contains('pwc-time-display-clickable'), true);
+    assert.equal(curEl.getAttribute('title'), 'Click to change time display');
+
+    // 'detailed' behaves the same on caught-up live
+    mock.emitChange({ timeDisplayMode: 'detailed' });
+    await tick(20);
+    assert.equal(doc.documentElement.classList.contains('pwc-hide-timetext'), false);
+    assert.notEqual(curEl.style.display, 'none');
+    assert.equal(badge().style.display, 'none');
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+
+    // 'none' adds both pwc-hide-timetext and pwc-time-mode-none, removes badge & clickable cues
+    mock.emitChange({ timeDisplayMode: 'none' });
+    await waitFor(
+      () =>
+        !badge() &&
+        doc.documentElement.classList.contains('pwc-hide-timetext') &&
+        doc.documentElement.classList.contains('pwc-time-mode-none'),
+    );
+    assert.equal(curEl.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(group.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+
+    mock.emitChange({ extensionEnabled: false });
+    await waitFor(() => !doc.documentElement.classList.contains('pwc-time-mode-none'));
+    await tick(20);
+  } finally {
+    liveDom.window.close();
+  }
+
+  // 2. Behind-live stream matching pages/live1.html (Go Live button, 8:24 of 14:11)
+  const behindHtml = `<!doctype html>
+  <html>
+    <body>
+      <div id="video-player-container">
+        <div class="video-js vjs-live vjs-liveui vjs-live-streaming" id="vjs_video_3">
+          <video id="video-player" src="https://example.com/live.m3u8"></video>
+          <div id="progress-placeholder" class="relative">
+            <div class="flex justify-between gap-4 items-center px-[24px] mb-4 pb-[16px]">
+              <div class="flex space-x-2 items-center flex-1 min-w-0">
+                <div class="flex items-center">
+                  <button type="button" aria-label="Go live" tabindex="0" class="cursor-pointer text-white">Go Live</button>
+                  <div id="current-time-placeholder" class="font-semibold min-w-8 text-base !ml-1"><div class="vjs-current-time vjs-time-control vjs-control"><span class="vjs-current-time-display">8:24</span></div></div>
+                  <div id="total-time-placeholder" class="ml-1 w-0 h-0 opacity-0 overflow-hidden">/<div class="vjs-duration vjs-time-control vjs-control"><span class="vjs-duration-display">-:-:-</span></div></div>
+                </div>
+              </div>
+            </div>
+            <div id="progress-control" class="vjs-progress-control"></div>
+          </div>
+          <div id="footer-right-section">
+            <button id="setting-icon" type="button">Settings</button>
+          </div>
+        </div>
+      </div>
+    </body>
+  </html>`;
+
+  const { dom: live1Dom } = createDom(behindHtml, {
+    url: 'https://www.pw.live/watch/?type=live',
+    runScripts: true,
+  });
+  try {
+    const win = live1Dom.window;
+    const doc = win.document;
+    const video = doc.getElementById('video-player');
+    let mockSeekable = { length: 1, start: () => 0, end: () => 851 }; // 14:11
+    let mockDuration = 851;
+    let mockCurrentTime = 504; // 8:24 -> 347s behind (~6m)
+    Object.defineProperty(video, 'duration', { get: () => mockDuration, configurable: true });
+    Object.defineProperty(video, 'currentTime', {
+      get: () => mockCurrentTime,
+      set: (v) => { mockCurrentTime = v; },
+      configurable: true,
+    });
+    Object.defineProperty(video, 'seekable', { get: () => mockSeekable, configurable: true });
+
+    const mock = createChromeMock({
+      extensionEnabled: true,
+      timeDisplayMode: 'simple',
+    });
+    win.chrome = mock.chrome;
+    win.eval(getContentBundle());
+
+    await waitFor(() => doc.getElementById('pwc-finish-time-badge')?.style.display === 'inline-flex');
+    const curEl = doc.getElementById('current-time-placeholder');
+    const totEl = doc.getElementById('total-time-placeholder');
+    const group = curEl.parentElement;
+    const goLiveBtn = group.querySelector('button[aria-label="Go live"]');
+    const badge = () => doc.getElementById('pwc-finish-time-badge');
+
+    // In 'simple' & 'detailed' on behind-live stream: native time stays visible AND shows "| -6m behind"
+    for (const mode of ['default-simple', 'default-detailed', 'simple', 'detailed']) {
+      mock.emitChange({ timeDisplayMode: mode });
+      await waitFor(() => badge()?.style.display === 'inline-flex');
+      assert.equal(doc.documentElement.classList.contains('pwc-hide-timetext'), false, `${mode} should keep live time visible`);
+      assert.equal(badge().classList.contains('pwc-finish-has-sep'), true, `${mode} should show '|'`);
+      assert.equal(badge().querySelector('.pwc-finish-sep').textContent, '|');
+      assert.equal(badge().querySelector('.pwc-finish-prefix').textContent, '-6m behind');
+      assert.equal(badge().classList.contains('pwc-time-display-clickable'), true);
+      assert.equal(badge().getAttribute('title'), 'Click to change time display');
+      assert.equal(curEl.classList.contains('pwc-time-display-clickable'), true);
+      assert.equal(totEl.classList.contains('pwc-time-display-clickable'), false);
+      assert.equal(group.classList.contains('pwc-time-display-clickable'), false);
+      assert.equal(goLiveBtn.classList.contains('pwc-time-display-clickable'), false);
+      assert.equal(goLiveBtn.getAttribute('title'), null);
+      assert.equal(group.classList.contains('pwc-time-badge-visible'), true);
+    }
+
+    // Clicking Go Live works normally (does not cycle time display)
+    let goLiveClicks = 0;
+    goLiveBtn.addEventListener('click', () => { goLiveClicks += 1; });
+    mock.sets.length = 0;
+    goLiveBtn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+    assert.equal(goLiveClicks, 1);
+    assert.equal(mock.sets.filter((s) => 'timeDisplayMode' in s).length, 0);
+
+    // Clicking #current-time-placeholder cycles with preventDefault & stopPropagation
+    let parentClicks = 0;
+    group.parentElement.addEventListener('click', () => { parentClicks += 1; });
+    mock.sets.length = 0;
+    const cycleEvt = new win.MouseEvent('click', { bubbles: true, cancelable: true });
+    assert.equal(curEl.dispatchEvent(cycleEvt), false);
+    assert.equal(parentClicks, 0);
+    assert.deepEqual(mock.sets.filter((s) => 'timeDisplayMode' in s), [{ timeDisplayMode: 'default' }]);
+    mock.emitChange({ timeDisplayMode: 'default' });
+    await waitFor(() => !badge());
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+
+    // Go Live button visible with unknown / <= 25s lag -> shows "| Behind Live"
+    mock.emitChange({ timeDisplayMode: 'default-simple' });
+    await waitFor(() => badge()?.style.display === 'inline-flex');
+    mockSeekable = { length: 0, start: () => 0, end: () => 0 };
+    mockDuration = Infinity;
+    video.dispatchEvent(new win.Event('timeupdate'));
+    await waitFor(() => badge()?.querySelector('.pwc-finish-prefix').textContent === 'Behind Live');
+    assert.equal(badge().querySelector('.pwc-finish-sep').textContent, '|');
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), true);
+
+    // 'none' hides Go Live button via pwc-time-mode-none root class and clears badge-visible
+    mock.emitChange({ timeDisplayMode: 'none' });
+    await waitFor(() => doc.documentElement.classList.contains('pwc-time-mode-none') && !badge());
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+
+    // timeDisplayEnabled: false disables the entire feature on live pages (leaves Go Live & native time untouched)
+    mock.emitChange({ timeDisplayEnabled: false });
+    await waitFor(
+      () =>
+        !doc.documentElement.classList.contains('pwc-time-mode-none') &&
+        !doc.documentElement.classList.contains('pwc-hide-timetext') &&
+        !group.classList.contains('pwc-time-display-group'),
+    );
+    assert.equal(badge(), null);
+    assert.equal(curEl.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(curEl.getAttribute('title'), null);
+    assert.equal(group.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+
+    // Turning timeDisplayEnabled back ON restores 'none' behavior
+    mock.emitChange({ timeDisplayEnabled: true });
+    await waitFor(
+      () =>
+        doc.documentElement.classList.contains('pwc-time-mode-none') &&
+        doc.documentElement.classList.contains('pwc-hide-timetext'),
+    );
+
+    mock.emitChange({ extensionEnabled: false });
+    await waitFor(() => !doc.documentElement.classList.contains('pwc-time-mode-none'));
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+    await tick(20);
+  } finally {
+    live1Dom.window.close();
+  }
+});
+
+test('timeDisplayEnabled: false leaves recorded player time completely untouched and re-enables cleanly', async () => {
+  const html = `<!doctype html>
+  <html>
+    <body>
+      <div id="video-player-container">
+        <div class="video-js" id="vjs_video_3">
+          <video id="video-player" src="https://example.com/lecture.mp4"></video>
+          <div id="progress-placeholder" class="relative">
+            <div class="flex items-center">
+              <div id="current-time-placeholder">10:00</div>
+              <div id="total-time-placeholder">/ 20:00</div>
+            </div>
+            <div id="progress-control" class="vjs-progress-control"></div>
+          </div>
+          <div id="footer-right-section">
+            <button id="setting-icon" type="button">Settings</button>
+          </div>
+        </div>
+      </div>
+    </body>
+  </html>`;
+
+  const { dom } = createDom(html, {
+    url: 'https://www.pw.live/watch/?type=recorded',
+    runScripts: true,
+  });
+  try {
+    const win = dom.window;
+    const doc = win.document;
+    const video = doc.getElementById('video-player');
+    Object.defineProperty(video, 'duration', { value: 1200, configurable: true });
+    Object.defineProperty(video, 'currentTime', { value: 600, configurable: true });
+
+    const mock = createChromeMock({
+      extensionEnabled: true,
+      timeDisplayEnabled: true,
+      timeDisplayMode: 'simple',
+    });
+    win.chrome = mock.chrome;
+    win.eval(getContentBundle());
+
+    await waitFor(() => doc.getElementById('pwc-finish-time-badge')?.style.display === 'inline-flex');
+    const curEl = doc.getElementById('current-time-placeholder');
+    const totEl = doc.getElementById('total-time-placeholder');
+    const group = curEl.parentElement;
+
+    assert.ok(doc.documentElement.classList.contains('pwc-hide-timetext'));
+    assert.ok(group.classList.contains('pwc-time-display-group'));
+    assert.ok(group.classList.contains('pwc-time-badge-visible'));
+
+    // Toggle OFF: remove badge, clear all pwc- classes/title, restore native time, block click-to-cycle
+    mock.emitChange({ timeDisplayEnabled: false });
+    await waitFor(
+      () =>
+        !doc.getElementById('pwc-finish-time-badge') &&
+        !doc.documentElement.classList.contains('pwc-hide-timetext') &&
+        !group.classList.contains('pwc-time-display-group'),
+    );
+    assert.equal(doc.documentElement.classList.contains('pwc-time-mode-none'), false);
+    assert.equal(group.classList.contains('pwc-time-display-clickable'), false);
+    assert.equal(group.classList.contains('pwc-time-badge-visible'), false);
+    assert.equal(group.classList.contains('pwc-time-display-empty'), false);
+    assert.equal(group.classList.contains('pwc-time-compact'), false);
+    assert.equal(group.getAttribute('title'), null);
+    assert.notEqual(curEl.style.display, 'none');
+    assert.notEqual(totEl.style.display, 'none');
+
+    mock.sets.length = 0;
+    curEl.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+    assert.equal(mock.sets.filter((s) => 'timeDisplayMode' in s).length, 0);
+
+    // Toggle back ON: restores badge, hiding, classes, and click-to-cycle
+    mock.emitChange({ timeDisplayEnabled: true });
+    await waitFor(() => doc.getElementById('pwc-finish-time-badge')?.style.display === 'inline-flex');
+    assert.ok(doc.documentElement.classList.contains('pwc-hide-timetext'));
+    assert.ok(group.classList.contains('pwc-time-display-group'));
+    assert.ok(group.classList.contains('pwc-time-display-clickable'));
+
+    mock.emitChange({ extensionEnabled: false });
     await tick(20);
   } finally {
     dom.window.close();

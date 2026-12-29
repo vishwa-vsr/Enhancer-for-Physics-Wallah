@@ -461,6 +461,13 @@ html.pwc-hide-timetext .vjs-time-control {
   display: none !important;
 }
 
+/* --- Time Display = None: also hide live status dot & Go Live button on live streams --- */
+html.pwc-time-mode-none #progress-placeholder button[aria-label='Watching live' i],
+html.pwc-time-mode-none #progress-placeholder button[aria-label='Go live' i],
+html.pwc-time-mode-none .pwc-time-display-group > button {
+  display: none !important;
+}
+
 /* --- Hide Chat / Comments toolbar icon, drawer & SVG fallback --- */
 html.pwc-hide-chat #footer-right-section > button[aria-label*='chat' i],
 html.pwc-hide-chat #footer-right-section > button[aria-label*='comment' i],
@@ -642,7 +649,7 @@ html.pwc-block-recorded-polls #player-body .bg-customDarkGray {
   padding: 0 !important;
 }
 
-/* Reclaim unused middle spacer width so #pwc-finish-time-badge is not trapped in 1/3 footer width */
+/* Reclaim unused middle spacer width so #pwc-controls-tray is not trapped in 1/3 footer width */
 #footer-right-section:has(> #pwc-controls-tray),
 div:has(> #footer-right-section > #pwc-controls-tray) > #footer-left-section {
   flex: 0 1 auto !important;
@@ -661,24 +668,14 @@ div:has(> #footer-right-section > #pwc-controls-tray)
   flex-shrink: 0 !important;
 }
 
-.pwc-controls-tray > #pwc-finish-time-badge,
 .pwc-controls-tray > #pwc-ss-container,
 .pwc-controls-tray > #pwc-speed-control {
   margin: 0 !important;
 }
 
-.pwc-controls-tray > #pwc-finish-time-badge {
-  flex-shrink: 0 !important;
-  overflow: visible !important;
-}
-
 /* Auto-compacting layout when viewport or player container width shrinks (never overlaps Settings/Fullscreen) */
 .pwc-controls-tray.pwc-tray-compact {
   gap: 4px !important;
-}
-
-.pwc-controls-tray.pwc-tray-compact .pwc-finish-left {
-  display: none !important;
 }
 
 .pwc-controls-tray.pwc-tray-compact
@@ -695,11 +692,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 
 .pwc-controls-tray.pwc-tray-tight {
   gap: 2px !important;
-}
-
-.pwc-controls-tray.pwc-tray-tight .pwc-finish-prefix,
-.pwc-controls-tray.pwc-tray-tight .pwc-finish-left {
-  display: none !important;
 }
 
 .pwc-controls-tray.pwc-tray-tight .pwc-ss-status {
@@ -731,10 +723,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
     gap: 4px !important;
   }
 
-  .pwc-controls-tray .pwc-finish-left {
-    display: none !important;
-  }
-
   .pwc-controls-tray
     .pwc-speed-container:not(.pwc-escape-collapsed):hover
     .pwc-speed-slider-container,
@@ -751,8 +739,6 @@ div:has(> #footer-right-section > #pwc-controls-tray)
     gap: 2px !important;
   }
 
-  .pwc-controls-tray .pwc-finish-prefix,
-  .pwc-controls-tray .pwc-finish-left,
   .pwc-controls-tray .pwc-ss-status {
     display: none !important;
   }
@@ -856,6 +842,7 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 .pwc-collapsed-state #pwc-speed-control,
 .pwc-collapsed-state #pwc-ss-container,
 .pwc-collapsed-state #pwc-finish-time-badge,
+.pwc-collapsed-state .pwc-time-display-group,
 .pwc-collapsed-state #pwc-instant-hide-btn {
   opacity: 0 !important;
   visibility: hidden !important;
@@ -991,11 +978,122 @@ div:has(> #footer-right-section > #pwc-controls-tray)
   display: inline-block;
 }
 
-/* Dynamic Lecture Finish Time Badge (Matches native PW player time text) */
+/* Bottom-left Time Display Row & Dynamic Lecture Finish Time Badge (Matches native PW player time text) */
+.pwc-time-display-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Override PW's .vjs-time-control { font-size: .85em; line-height: 1.8em } so native time matches 16px / 1.4 */
+.pwc-time-display-group #current-time-placeholder,
+.pwc-time-display-group #total-time-placeholder,
+.pwc-time-display-group .vjs-time-control,
+.pwc-time-display-group .vjs-current-time-display,
+.pwc-time-display-group .vjs-duration-display,
+.vjs-control-bar .vjs-time-control,
+.vjs-control-bar .vjs-current-time-display,
+.vjs-control-bar .vjs-duration-display {
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+}
+
+/* Zero phantom margin-left on PW's visually hidden #total-time-placeholder.w-0 on live streams */
+.pwc-time-display-group #total-time-placeholder.w-0 {
+  margin-left: 0 !important;
+}
+
+.pwc-time-display-group.pwc-time-display-clickable:not(.pwc-time-display-empty) {
+  cursor: pointer;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.pwc-time-display-group.pwc-time-display-clickable:not(.pwc-time-display-empty):hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Live streams (buttons sit inside .pwc-time-display-group): base clickable time item styles (no separate hover box) */
+.pwc-time-display-group #current-time-placeholder.pwc-time-display-clickable,
+.pwc-time-display-group #total-time-placeholder.pwc-time-display-clickable,
+.pwc-time-display-group #pwc-finish-time-badge.pwc-time-display-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 2px 6px;
+  margin-top: -2px;
+  margin-bottom: -2px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+/* Behind-live joined pill (8:24 | -6m behind): stitch segments seamlessly with zero gap */
+.pwc-time-display-group.pwc-time-badge-visible #current-time-placeholder.pwc-time-display-clickable {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 0 2px 6px;
+  margin: -2px 0 -2px 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.pwc-time-display-group.pwc-time-badge-visible #total-time-placeholder.pwc-time-display-clickable.w-0 {
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+.pwc-time-display-group.pwc-time-badge-visible
+  #total-time-placeholder.pwc-time-display-clickable:not(.w-0) {
+  padding: 2px 0;
+  margin-top: -2px;
+  margin-bottom: -2px;
+  border-radius: 0;
+}
+
+.pwc-time-display-group.pwc-time-badge-visible
+  #pwc-finish-time-badge.pwc-time-display-clickable.pwc-finish-has-sep {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0 !important;
+  padding: 2px 6px 2px 0.45em;
+  margin-top: -2px;
+  margin-bottom: -2px;
+  border-radius: 0 6px 6px 0;
+}
+
+/* Synchronized hover: hovering ANY clickable time item lights up the whole time pill together, never Go Live / red dot */
+.pwc-time-display-group:has(.pwc-time-display-clickable:hover)
+  #current-time-placeholder.pwc-time-display-clickable,
+.pwc-time-display-group:has(.pwc-time-display-clickable:hover)
+  #total-time-placeholder.pwc-time-display-clickable,
+.pwc-time-display-group:has(.pwc-time-display-clickable:hover)
+  #pwc-finish-time-badge.pwc-time-display-clickable {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Video.js control bar fallback (outside .pwc-time-display-group) */
+.vjs-control-bar .pwc-time-display-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 2px 4px;
+  margin-top: -2px;
+  margin-bottom: -2px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.vjs-control-bar .pwc-time-display-clickable:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
 .pwc-finish-time-badge {
   display: none;
   align-items: center;
-  gap: 4px;
+  gap: 0.3em;
   background: transparent;
   border: none;
   padding: 0;
@@ -1007,20 +1105,30 @@ div:has(> #footer-right-section > #pwc-controls-tray)
     'Segoe UI',
     Roboto,
     sans-serif;
-  font-size: 13px;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.4;
   user-select: none;
   pointer-events: none;
-  margin-right: 6px;
-  margin-left: 2px;
+  margin: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums !important;
   flex-shrink: 0;
 }
 
+.pwc-finish-time-badge.pwc-finish-has-sep {
+  margin-left: 0.4em;
+}
+
+.pwc-finish-sep {
+  color: #b5bbc5;
+  font-weight: 600;
+  margin-right: 0.1em;
+}
+
 .pwc-finish-prefix {
   color: #b5bbc5;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .pwc-finish-clock {
@@ -1032,7 +1140,7 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 
 .pwc-finish-left {
   color: #b5bbc5;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums !important;
 }
 
@@ -1040,6 +1148,52 @@ div:has(> #footer-right-section > #pwc-controls-tray)
   color: #ffffff !important;
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+
+/* Narrow-window font scaling: keep PW native time & finish time on ONE line, never hide text */
+.pwc-time-display-group.pwc-time-compact,
+.pwc-time-display-group.pwc-time-compact #current-time-placeholder,
+.pwc-time-display-group.pwc-time-compact #total-time-placeholder,
+.pwc-time-display-group.pwc-time-compact .vjs-time-control,
+.pwc-time-display-group.pwc-time-compact .vjs-current-time-display,
+.pwc-time-display-group.pwc-time-compact .vjs-duration-display,
+.pwc-time-display-group.pwc-time-compact #pwc-finish-time-badge,
+.vjs-control-bar.pwc-time-compact .vjs-time-control,
+.vjs-control-bar.pwc-time-compact .vjs-current-time-display,
+.vjs-control-bar.pwc-time-compact .vjs-duration-display,
+.vjs-control-bar.pwc-time-compact #pwc-finish-time-badge {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+
+.pwc-time-display-group.pwc-time-tight,
+.pwc-time-display-group.pwc-time-tight #current-time-placeholder,
+.pwc-time-display-group.pwc-time-tight #total-time-placeholder,
+.pwc-time-display-group.pwc-time-tight .vjs-time-control,
+.pwc-time-display-group.pwc-time-tight .vjs-current-time-display,
+.pwc-time-display-group.pwc-time-tight .vjs-duration-display,
+.pwc-time-display-group.pwc-time-tight #pwc-finish-time-badge,
+.vjs-control-bar.pwc-time-tight .vjs-time-control,
+.vjs-control-bar.pwc-time-tight .vjs-current-time-display,
+.vjs-control-bar.pwc-time-tight .vjs-duration-display,
+.vjs-control-bar.pwc-time-tight #pwc-finish-time-badge {
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
+}
+
+.pwc-time-display-group.pwc-time-xs,
+.pwc-time-display-group.pwc-time-xs #current-time-placeholder,
+.pwc-time-display-group.pwc-time-xs #total-time-placeholder,
+.pwc-time-display-group.pwc-time-xs .vjs-time-control,
+.pwc-time-display-group.pwc-time-xs .vjs-current-time-display,
+.pwc-time-display-group.pwc-time-xs .vjs-duration-display,
+.pwc-time-display-group.pwc-time-xs #pwc-finish-time-badge,
+.vjs-control-bar.pwc-time-xs .vjs-time-control,
+.vjs-control-bar.pwc-time-xs .vjs-current-time-display,
+.vjs-control-bar.pwc-time-xs .vjs-duration-display,
+.vjs-control-bar.pwc-time-xs #pwc-finish-time-badge {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
 }
 
 /* ===== Auto-Hide Controls & Mouse Cursor (Issue #14) ===== */
@@ -1072,6 +1226,7 @@ div:has(> #footer-right-section > #pwc-controls-tray)
 .pwc-autohide-inactive #pwc-speed-control,
 .pwc-autohide-inactive #pwc-ss-container,
 .pwc-autohide-inactive #pwc-finish-time-badge,
+.pwc-autohide-inactive .pwc-time-display-group,
 .pwc-autohide-inactive #pwc-instant-hide-btn {
   opacity: 0 !important;
   pointer-events: none !important;

@@ -1,8 +1,10 @@
 import { THIN_BAR_DEFAULT_COLOR, THIN_BAR_DEFAULT_HEIGHT } from './colors';
+import { DEFAULT_TIME_DISPLAY_MODE, type TimeDisplayMode } from './time-display';
+
+export type { TimeDisplayMode };
 
 // ===== Theme & Format Types =====
 export type ThemeMode = 'light' | 'dark';
-export type FinishTimeFormat = 'clock' | 'full';
 export type ReviewPromptStatus = 'pending' | 'reviewed' | 'dismissed_permanently';
 export type VideoQuality = 'auto' | '720p' | '480p' | '360p' | '240p';
 
@@ -14,7 +16,6 @@ export interface HideSettings {
   hideNotes: boolean;
   hideNoteTimeline: boolean;
   hideTimeLine: boolean;
-  hideTimeText: boolean;
   hideSetting: boolean;
 }
 
@@ -25,7 +26,6 @@ export const DEFAULT_HIDE_SETTINGS: HideSettings = {
   hideNotes: false,
   hideNoteTimeline: false,
   hideTimeLine: false,
-  hideTimeText: false,
   hideSetting: false,
 };
 
@@ -62,10 +62,8 @@ export interface PopupSettings extends HideSettings {
   holdSpaceSpeed: number;
   holdSpeedKey: string; // Key held to temporarily speed up; ' ' (Space) by default
   alwaysExpandWidget: boolean;
-  lectureTimeEnabled: boolean;
-  showFinishTime: boolean;
-  finishTimeFormat: FinishTimeFormat;
-  showLiveCatchUp: boolean;
+  timeDisplayEnabled: boolean;
+  timeDisplayMode: TimeDisplayMode;
   thinProgressBar: boolean;
   thinProgressBarAlwaysVisible: boolean;
   thinProgressBarHeight: number;
@@ -159,10 +157,8 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   holdSpaceSpeed: 2.0,
   holdSpeedKey: ' ',
   alwaysExpandWidget: false,
-  lectureTimeEnabled: true,
-  showFinishTime: true,
-  finishTimeFormat: 'clock',
-  showLiveCatchUp: true,
+  timeDisplayEnabled: true,
+  timeDisplayMode: DEFAULT_TIME_DISPLAY_MODE,
   thinProgressBar: false,
   thinProgressBarAlwaysVisible: false,
   thinProgressBarHeight: THIN_BAR_DEFAULT_HEIGHT,
