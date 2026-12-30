@@ -27,7 +27,7 @@ function hasRuleWithFilter(rules, selector, expectedFilter) {
   return hasRuleWithDecl(rules, selector, 'filter', expectedFilter);
 }
 
-test('isPwDarkModeExcludedPath excludes Pi and notes viewer paths and allows regular PW pages', () => {
+test('isPwDarkModeExcludedPath excludes Pi, notes viewer, and direct PDF paths and allows regular PW pages', () => {
   const { isPwDarkModeExcludedPath } = loadCjs('src/shared/darkMode.ts');
 
   const excludedPaths = [
@@ -39,6 +39,9 @@ test('isPwDarkModeExcludedPath excludes Pi and notes viewer paths and allows reg
     '/study-v2/notes',
     '/study/notes',
     '/notes',
+    '/5eb393ee95fab7468a79d189/ADMIN/4043a0c4-faa9-4c4a-9445-08ab030723ff.pdf',
+    '/notes/sample.PDF',
+    '/notes/sample.pdf/',
   ];
   for (const p of excludedPaths) {
     assert.equal(isPwDarkModeExcludedPath(p), true, `Expected path to be excluded: ${p}`);
@@ -51,6 +54,8 @@ test('isPwDarkModeExcludedPath excludes Pi and notes viewer paths and allows reg
     '/practice-v2',
     '/study-v2/my-batches',
     '/study-v2/pi-notes',
+    '/study-v2/file.pdf-viewer',
+    '/study-v2/sample.pdf/details',
   ];
   for (const p of allowedPaths) {
     assert.equal(isPwDarkModeExcludedPath(p), false, `Expected path to be allowed: ${p}`);
@@ -61,6 +66,8 @@ test('isPwDarkModeExcludedPath excludes Pi and notes viewer paths and allows reg
     'https://www.pw.live/study-v2/pi?source=nav_bar',
     'https://www.pw.live/study-v2/pi/#chat',
     'https://www.pw.live/study-v2/notes?pdf=https://static.pw.live/test.pdf&permissions=abc',
+    'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/4043a0c4-faa9-4c4a-9445-08ab030723ff.pdf',
+    'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/4043a0c4-faa9-4c4a-9445-08ab030723ff.PDF?token=abc#page=2',
   ];
   for (const rawUrl of excludedUrls) {
     const pathname = new URL(rawUrl).pathname;
@@ -69,6 +76,7 @@ test('isPwDarkModeExcludedPath excludes Pi and notes viewer paths and allows reg
 
   const allowedUrls = [
     'https://www.pw.live/study-v2/batches/123?redirect=/study-v2/pi#top',
+    'https://www.pw.live/study-v2/batches/123?ref=notes.pdf',
     'https://www.pw.live/study-v2/pi-notes?tab=recent',
   ];
   for (const rawUrl of allowedUrls) {
@@ -150,6 +158,19 @@ test('shouldEnablePwDarkMode and syncPwDarkMode toggle documentElement class wit
       {},
       '',
       '/study-v2/notes?pdf=https://static.pw.live/test.pdf&permissions=abc',
+    );
+    assert.equal(shouldEnablePwDarkMode(), false);
+    assert.equal(syncPwDarkMode(), false);
+    assert.equal(doc.documentElement.classList.contains(PW_DARK_MODE_CLASS), false);
+
+    // Direct .pdf URLs also keep dark mode off (e.g. native browser PDF viewer on static.pw.live)
+    win.history.pushState({}, '', '/study-v2/my-batches');
+    assert.equal(syncPwDarkMode(), true);
+    assert.equal(doc.documentElement.classList.contains(PW_DARK_MODE_CLASS), true);
+    win.history.pushState(
+      {},
+      '',
+      '/5eb393ee95fab7468a79d189/ADMIN/4043a0c4-faa9-4c4a-9445-08ab030723ff.pdf?token=abc',
     );
     assert.equal(shouldEnablePwDarkMode(), false);
     assert.equal(syncPwDarkMode(), false);

@@ -8,7 +8,7 @@ const EXCLUDED_DARK_MODE_PREFIXES = ['/study-v2/pi', '/study/pi'];
  */
 export function isPwDarkModeExcludedPath(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '').toLowerCase() || '/';
-  if (isPwNotesViewerPath(normalized)) {
+  if (isPwNotesViewerPath(normalized) || normalized.endsWith('.pdf')) {
     return true;
   }
   return EXCLUDED_DARK_MODE_PREFIXES.some(
