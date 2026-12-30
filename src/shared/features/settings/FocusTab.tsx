@@ -47,11 +47,33 @@ const DISTRACTION_TOGGLES: Array<{
   label: string;
   sig: BoolSignal;
   settingKey: keyof PopupSettings;
+  badge?: string;
+  badgeTitle?: string;
 }> = [
   { label: 'Instant Hide Button', sig: enableInstantHide, settingKey: 'enableInstantHide' },
-  { label: "Hide 'Ask AI'", sig: hideAskAI, settingKey: 'hideAskAI' },
-  { label: 'Hide Settings Icon', sig: hideSetting, settingKey: 'hideSetting' },
-  { label: 'Hide Study Notes', sig: hideNotes, settingKey: 'hideNotes' },
+  {
+    label: "Hide 'Ask AI'",
+    sig: hideAskAI,
+    settingKey: 'hideAskAI',
+    badge: 'Recommended',
+    badgeTitle: 'Recommended: Removes the Ask AI button to keep the video player distraction-free.',
+  },
+  {
+    label: 'Hide Settings Icon',
+    sig: hideSetting,
+    settingKey: 'hideSetting',
+    badge: 'Recommended',
+    badgeTitle:
+      "Recommended: PW's settings menu usually isn't needed when you use the Speed Controls and Constant Video Quality.",
+  },
+  {
+    label: 'Hide Study Notes',
+    sig: hideNotes,
+    settingKey: 'hideNotes',
+    badge: 'Recommended',
+    badgeTitle:
+      'Recommended: Hides the Study Notes button during lectures to keep the player clean and focused.',
+  },
   { label: 'Hide Live Chat', sig: hideChat, settingKey: 'hideChat' },
   { label: 'Hide Note Timeline', sig: hideNoteTimeline, settingKey: 'hideNoteTimeline' },
   { label: 'Hide Doubt Q&A', sig: hideDoubt, settingKey: 'hideDoubt' },
@@ -194,6 +216,8 @@ export function FocusTab({ layout = 'popup' }: SettingsTabProps) {
             label={item.label}
             sig={item.sig}
             settingKey={item.settingKey}
+            badge={item.badge}
+            badgeTitle={item.badgeTitle}
           />
         ))}
       </div>

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import {
   createChromeMock,
@@ -6,6 +8,7 @@ import {
   getBridgeBundle,
   getContentBundle,
   loadCjs,
+  rootDir,
   tick,
   withJsdomGlobals,
 } from './helpers.mjs';
@@ -357,4 +360,89 @@ test('Time Display legacy migration covers all 6 combinations, defaults, loadSet
       assert.ok(contentLegacyMock.removes.includes(key), `initState() should remove legacy key ${key}`);
     }
   });
+});
+
+test('new default-ON toggles apply to fresh installs while background update migration preserves existing users', async () => {
+  const { DEFAULT_SETTINGS } = loadCjs('src/shared/types.ts');
+  const defaultOnKeys = [
+    'constantVideoQuality',
+    'enableInstantHide',
+    'nativePdfViewer',
+    'openDppInNewTab',
+    'volumeScrollEnabled',
+    'holdSpaceSpeedUp',
+  ];
+  for (const key of defaultOnKeys) {
+    assert.equal(DEFAULT_SETTINGS[key], true, `Expected ${key} to default to true`);
+  }
+  assert.equal(DEFAULT_SETTINGS.pwDarkMode, false);
+  assert.equal(DEFAULT_SETTINGS.preferredQuality, '720p');
+
+  const bgSource = fs.readFileSync(path.join(rootDir, 'src/background.js'), 'utf8');
+
+  function runBgInstall(initialData, details) {
+    const store = { ...initialData };
+    const sets = [];
+    let onInstalledListener = null;
+    const mockChrome = {
+      runtime: {
+        lastError: null,
+        setUninstallURL: async () => {},
+        onInstalled: {
+          addListener(fn) {
+            onInstalledListener = fn;
+          },
+        },
+        onMessage: { addListener() {} },
+      },
+      storage: {
+        local: {
+          async get(keys) {
+            const list = Array.isArray(keys) ? keys : [keys];
+            const out = {};
+            for (const k of list) {
+              if (k in store) out[k] = store[k];
+            }
+            return out;
+          },
+          async set(obj) {
+            sets.push(obj);
+            Object.assign(store, obj);
+          },
+          async remove() {},
+        },
+      },
+    };
+    new Function('chrome', bgSource)(mockChrome);
+    assert.equal(typeof onInstalledListener, 'function');
+    onInstalledListener(details);
+    return new Promise((resolve) => setTimeout(() => resolve({ store, sets }), 20));
+  }
+
+  // 1. Existing user updating: untouched keys are pinned to false, explicit true stays true
+  const existing = await runBgInstall(
+    { installDate: 12345, holdSpaceSpeedUp: true, nativePdfViewer: false },
+    { reason: 'update' },
+  );
+  assert.equal(existing.store.holdSpaceSpeedUp, true);
+  assert.equal(existing.store.nativePdfViewer, false);
+  assert.equal(existing.store.constantVideoQuality, false);
+  assert.equal(existing.store.enableInstantHide, false);
+  assert.equal(existing.store.openDppInNewTab, false);
+  assert.equal(existing.store.volumeScrollEnabled, false);
+  assert.equal(existing.store.hasMigratedDefaultOnToggles, true);
+
+  // 2. Fresh install: keys remain unset so defaults (true) apply, and flag is set
+  const fresh = await runBgInstall({}, { reason: 'install' });
+  for (const key of defaultOnKeys) {
+    assert.equal(key in fresh.store, false, `Fresh install should not write ${key}`);
+  }
+  assert.equal(fresh.store.hasMigratedDefaultOnToggles, true);
+  assert.ok(fresh.store.installDate > 0);
+
+  // 3. Subsequent update after fresh install: flag prevents downgrading untouched keys to false
+  const laterUpdate = await runBgInstall(fresh.store, { reason: 'update' });
+  for (const key of defaultOnKeys) {
+    assert.equal(key in laterUpdate.store, false, `Later update must not force ${key} to false`);
+  }
 });

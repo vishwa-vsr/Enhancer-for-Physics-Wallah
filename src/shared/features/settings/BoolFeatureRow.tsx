@@ -10,6 +10,7 @@ export function BoolFeatureRow({
   label,
   sublabel,
   badge,
+  badgeTitle,
   sig,
   settingKey,
   ariaLabel,
@@ -17,12 +18,13 @@ export function BoolFeatureRow({
   label: string;
   sublabel?: string;
   badge?: string;
+  badgeTitle?: string;
   sig: BoolSignal;
   settingKey: keyof PopupSettings;
   ariaLabel?: string;
 }) {
   return (
-    <FeatureRow label={label} sublabel={sublabel} badge={badge}>
+    <FeatureRow label={label} sublabel={sublabel} badge={badge} badgeTitle={badgeTitle}>
       <Toggle
         checked={sig.value}
         onChange={(v) => {

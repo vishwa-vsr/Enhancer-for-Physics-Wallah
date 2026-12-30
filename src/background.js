@@ -4,6 +4,15 @@ const UNINSTALL_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScW98YLIwoVbtv27
 const OPEN_DPP_TAB_MESSAGE_TYPE = 'PWC_OPEN_DPP_TAB';
 const OFFICIAL_PW_HOST_SUFFIXES = ['pw.live', 'penpencil.co', 'penpencil.xyz', 'pwnet.in'];
 const DPP_QUIZ_PATH_RE = /^\/practice(?:-v2)?\/dpp\/[^/]+(?:\/.*)?$/i;
+const DEFAULTS_MIGRATION_FLAG = 'hasMigratedDefaultOnToggles';
+const LEGACY_FALSE_DEFAULT_KEYS = [
+  'constantVideoQuality',
+  'enableInstantHide',
+  'nativePdfViewer',
+  'openDppInNewTab',
+  'volumeScrollEnabled',
+  'holdSpaceSpeedUp',
+];
 
 function resolveAllowedDppUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl) return null;
@@ -22,7 +31,7 @@ function resolveAllowedDppUrl(rawUrl) {
   }
 }
 
-async function setupExtensionOnInstall() {
+async function setupExtensionOnInstall(details) {
   try {
     // Configure uninstall survey URL
     if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.setUninstallURL === 'function') {
@@ -33,12 +42,33 @@ async function setupExtensionOnInstall() {
       }
     }
 
-    // Initialize install date if not already recorded and clean up retired v1.1.1.2 keys
+    // Initialize install date, preserve untouched legacy-false defaults for existing users on update, and clean up retired keys
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       try {
-        const result = await chrome.storage.local.get('installDate');
-        if (!result || !result.installDate) {
-          await chrome.storage.local.set({ installDate: Date.now() });
+        const keysToRead = ['installDate', DEFAULTS_MIGRATION_FLAG, ...LEGACY_FALSE_DEFAULT_KEYS];
+        const result = (await chrome.storage.local.get(keysToRead)) || {};
+        const updates = {};
+
+        if (!result.installDate) {
+          updates.installDate = Date.now();
+        }
+
+        const reason = details && details.reason;
+        if (!result[DEFAULTS_MIGRATION_FLAG]) {
+          if (reason === 'update') {
+            for (const key of LEGACY_FALSE_DEFAULT_KEYS) {
+              if (result[key] === undefined) {
+                updates[key] = false;
+              }
+            }
+            updates[DEFAULTS_MIGRATION_FLAG] = true;
+          } else if (reason === 'install') {
+            updates[DEFAULTS_MIGRATION_FLAG] = true;
+          }
+        }
+
+        if (Object.keys(updates).length > 0) {
+          await chrome.storage.local.set(updates);
         }
         if (typeof chrome.storage.local.remove === 'function') {
           await chrome.storage.local.remove('hideSpeed');
@@ -54,8 +84,8 @@ async function setupExtensionOnInstall() {
 
 // Event-driven listener: strictly executed on install or extension update
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onInstalled) {
-  chrome.runtime.onInstalled.addListener(() => {
-    setupExtensionOnInstall();
+  chrome.runtime.onInstalled.addListener((details) => {
+    setupExtensionOnInstall(details);
   });
 }
 

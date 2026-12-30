@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **Recommended Tags**: Added **Recommended** tags with short hover tips on **Hide 'Ask AI'**, **Hide Settings Icon**, and **Hide Study Notes** under **Focus → Distraction Cleaners**.
 - **Remove Dark Overlay ([#58](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/58))**: Added a switch under **Player → Extra Controls** (off by default) to lighten or clear the dark top and bottom edges on videos (`0%`–`100%`, starts at `30%`).
 - **PW Dark Mode ([#78](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/78))**: Added a beta switch under **Player → PW Tools** (off by default). It skips Pi and notes pages, keeps images, videos, the player, and our controls normal, and makes sidebar icons and text white. Based on [FireHead90544/PWUtils](https://github.com/FireHead90544/PWUtils).
 - **Open DPP in New Tab ([#71](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/71))**: Added an **Open DPP in New Tab** switch under **Player → PW Tools** to open DPPs in a new tab.
@@ -15,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **New Default-ON Features**: Turned on **Constant Video Quality (720p)**, **Hold Space to Speed Up**, **Scroll to Adjust Volume**, **Native Browser PDF Viewer**, **Open DPP in New Tab**, and **Instant Hide Button** by default for new installs. Existing users keep their current settings on update. (**PW Dark Mode** stays off while in Beta.)
 - **Time Display ([#75](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/75))**: Merged **Lecture Finish Time** and **Hide Time Display** into one **Time Display** menu and on/off switch under **Player → Smart Lecture Tools** (six presets, starts on `Default + Simple`, or switch off to leave PW's time row alone). Finish time moved to the bottom-left at the same size as the rest of the time row. Click it to cycle through the five visible presets, and narrow windows shrink the text so nothing gets cut off. On live classes, `Simple` and `Detailed` keep PW's time, falling behind shows `| -Xm behind` next to **Go Live**, `None` hides the red dot and **Go Live** too, and hovering lights up the time as one strip. Old settings and backups convert automatically.
 - **PW Tools Card**: Put **Native Browser PDF Viewer**, **Open DPP in New Tab**, and **PW Dark Mode** in a new **PW Tools** card under **Player**.
 - **Speed Controls Card**: Renamed **Speed Widget** to **Speed Controls** and moved **Speed Keyboard Shortcuts** and **Hold Space to Speed Up** into it. **Always Expand Speed Bar** and **Scroll to Adjust Speed** now use the softer sub-setting shade.
