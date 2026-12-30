@@ -4,6 +4,7 @@ import { shouldHideNativeTime } from '../../../shared/time-display';
 import { getActiveVideo, getCachedVideo, isVideoPageContext } from '../video/detector';
 import {
   findSettingsButton,
+  getOuterPlayerContainer,
   setHidden,
   isProtectedPlayerStructure,
   resolvePlayerToolbarSlots,
@@ -32,6 +33,10 @@ export const classMap: Record<keyof HideSettings, string> = {
   hideNoteTimeline: 'pwc-hide-notetimeline',
   hideTimeLine: 'pwc-hide-timeline',
   hideSetting: 'pwc-hide-setting',
+  hidePlayPause: 'pwc-hide-play-pause',
+  hideRewind: 'pwc-hide-rewind',
+  hideForward: 'pwc-hide-forward',
+  hideVolume: 'pwc-hide-volume',
 };
 
 // Helper to detect if the active video is a live stream
@@ -124,6 +129,24 @@ export function applyDistractorsState(): void {
     const settingsBtn = findSettingsButton();
     if (settingsBtn && !isProtectedPlayerStructure(settingsBtn)) {
       setHidden(settingsBtn, activeSettings.hideSetting);
+    }
+
+    const playerContainer = getOuterPlayerContainer();
+    if (playerContainer) {
+      const leftBarControls: Array<[string, boolean]> = [
+        ['#play-pause-action, .vjs-play-control', activeSettings.hidePlayPause],
+        ['#time_backward_button', activeSettings.hideRewind],
+        ['#time_forward_button', activeSettings.hideForward],
+        ['#volume-btn-icon, .vjs-volume-panel', activeSettings.hideVolume],
+      ];
+      for (const [selector, shouldHide] of leftBarControls) {
+        playerContainer.querySelectorAll(selector).forEach((el) => {
+          const isVolumeHost = el.id === 'volume-btn-icon';
+          if (isVolumeHost || !isProtectedPlayerStructure(el)) {
+            setHidden(el, shouldHide, isVolumeHost ? { allowVolumeControl: true } : undefined);
+          }
+        });
+      }
     }
 
     const slots = resolvePlayerToolbarSlots();

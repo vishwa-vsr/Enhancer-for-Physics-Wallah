@@ -104,7 +104,7 @@ const previousDisplayMap = new WeakMap<Element, { value: string; priority: strin
 export function setHidden(
   el: Element | HTMLElement | SVGElement,
   shouldHide: boolean,
-  allowTimelineControl = false,
+  options: { allowTimelineControl?: boolean; allowVolumeControl?: boolean } = {},
 ): void {
   if (!el) return;
   const id = (el.id || '').toLowerCase();
@@ -112,10 +112,17 @@ export function setHidden(
   // Never allow hiding the core player wrapper, interactive layer, or entire footer bars
   if (shouldHide && !isOwnWidget && isProtectedPlayerStructure(el)) {
     const isTimelineBar =
-      allowTimelineControl &&
+      options.allowTimelineControl &&
       (id === 'progress-control' ||
         (el.getAttribute('class') || '').toLowerCase().includes('vjs-progress-control'));
-    if (!isTimelineBar) {
+    // Volume Booster tags PW's #volume-btn-icon with .pwc-volume-boost-active, so allow hiding it explicitly.
+    const isVolumeHost =
+      options.allowVolumeControl &&
+      id === 'volume-btn-icon' &&
+      !el.querySelector(
+        'video, #interactive-layer-wrapper, #footer-right-section, #footer-left-section, #progress-control, .vjs-control-bar',
+      );
+    if (!isTimelineBar && !isVolumeHost) {
       return;
     }
   }
@@ -605,12 +612,12 @@ export function syncTimelineVisibility(shouldHide?: boolean): void {
 
   const hide = Boolean(shouldHide);
   if (exactProgress) {
-    setHidden(exactProgress, hide, true);
+    setHidden(exactProgress, hide, { allowTimelineControl: true });
   } else {
     const fallback = findTimeline();
-    if (fallback) setHidden(fallback, hide, true);
+    if (fallback) setHidden(fallback, hide, { allowTimelineControl: true });
   }
-  customChapterBars.forEach((bar) => setHidden(bar, hide, true));
+  customChapterBars.forEach((bar) => setHidden(bar, hide, { allowTimelineControl: true }));
 
   if (hide) return;
 

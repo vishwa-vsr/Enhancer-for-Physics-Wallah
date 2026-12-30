@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **Hide Player Controls ([#86](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/86))**: Added switches under **Focus → Distraction Cleaners** to hide Play/Pause, Rewind 10s, Fast Forward 10s, and Volume.
 - **Recommended Tags**: Added **Recommended** tags with short hover tips on **Hide 'Ask AI'**, **Hide Settings Icon**, and **Hide Study Notes** under **Focus → Distraction Cleaners**.
 - **Remove Dark Overlay ([#58](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/58))**: Added a switch under **Player → Extra Controls** (off by default) to lighten or clear the dark top and bottom edges on videos (`0%`–`100%`, starts at `30%`).
 - **PW Dark Mode ([#78](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/78))**: Added a beta switch under **Player → PW Tools** (off by default). It skips Pi and notes pages, keeps images, videos, the player, and our controls normal, and makes sidebar icons and text white. Based on [FireHead90544/PWUtils](https://github.com/FireHead90544/PWUtils).

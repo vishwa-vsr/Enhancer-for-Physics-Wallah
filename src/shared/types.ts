@@ -18,6 +18,10 @@ export interface HideSettings {
   hideNoteTimeline: boolean;
   hideTimeLine: boolean;
   hideSetting: boolean;
+  hidePlayPause: boolean;
+  hideRewind: boolean;
+  hideForward: boolean;
+  hideVolume: boolean;
 }
 
 export const DEFAULT_HIDE_SETTINGS: HideSettings = {
@@ -28,6 +32,10 @@ export const DEFAULT_HIDE_SETTINGS: HideSettings = {
   hideNoteTimeline: false,
   hideTimeLine: false,
   hideSetting: false,
+  hidePlayPause: false,
+  hideRewind: false,
+  hideForward: false,
+  hideVolume: false,
 };
 
 export const HIDE_SETTING_KEYS = Object.keys(DEFAULT_HIDE_SETTINGS) as (keyof HideSettings)[];

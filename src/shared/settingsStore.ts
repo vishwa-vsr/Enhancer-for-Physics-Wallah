@@ -41,6 +41,10 @@ export const hideNotes = signal(DEFAULT_SETTINGS.hideNotes);
 export const hideNoteTimeline = signal(DEFAULT_SETTINGS.hideNoteTimeline);
 export const hideTimeLine = signal(DEFAULT_SETTINGS.hideTimeLine);
 export const hideSetting = signal(DEFAULT_SETTINGS.hideSetting);
+export const hidePlayPause = signal(DEFAULT_SETTINGS.hidePlayPause);
+export const hideRewind = signal(DEFAULT_SETTINGS.hideRewind);
+export const hideForward = signal(DEFAULT_SETTINGS.hideForward);
+export const hideVolume = signal(DEFAULT_SETTINGS.hideVolume);
 export const enableInstantHide = signal(DEFAULT_SETTINGS.enableInstantHide);
 export const autoSkipPromoAds = signal(DEFAULT_SETTINGS.autoSkipPromoAds);
 export const blockRecordedPolls = signal(DEFAULT_SETTINGS.blockRecordedPolls);
@@ -178,6 +182,10 @@ const BOOLEAN_SIGNALS: Array<[keyof PopupSettings, { value: boolean }, boolean]>
   ['hideNoteTimeline', hideNoteTimeline, false],
   ['hideTimeLine', hideTimeLine, false],
   ['hideSetting', hideSetting, false],
+  ['hidePlayPause', hidePlayPause, false],
+  ['hideRewind', hideRewind, false],
+  ['hideForward', hideForward, false],
+  ['hideVolume', hideVolume, false],
   ['enableInstantHide', enableInstantHide, true],
   ['autoSkipPromoAds', autoSkipPromoAds, false],
   ['blockRecordedPolls', blockRecordedPolls, false],

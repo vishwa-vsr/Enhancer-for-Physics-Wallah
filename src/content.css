@@ -427,6 +427,86 @@ html.pwc-hide-setting
   display: none !important;
 }
 
+/* --- Hide Bottom-Left Player Icons (Issue #86) --- */
+html.pwc-hide-play-pause
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer,
+    #footer-left-section
+  )
+  :is(#play-pause-action, .vjs-play-control),
+html.pwc-hide-rewind
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer,
+    #footer-left-section
+  )
+  #time_backward_button,
+html.pwc-hide-forward
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer,
+    #footer-left-section
+  )
+  #time_forward_button,
+html.pwc-hide-volume
+  :is(
+    #video-player-container,
+    .video-js,
+    .video-player-app,
+    #interactive-layer-wrapper,
+    #player-footer-controls,
+    .player-footer,
+    #footer-left-section
+  )
+  :is(#volume-btn-icon, .vjs-volume-panel) {
+  display: none !important;
+}
+
+/* Replace Tailwind space-x-* child margins with flex gap so hiding any left-bar icon leaves no dead gap */
+html:is(.pwc-hide-play-pause, .pwc-hide-rewind, .pwc-hide-forward, .pwc-hide-volume)
+  #footer-left-section {
+  gap: 0.25rem;
+}
+
+@media (min-width: 640px) {
+  html:is(.pwc-hide-play-pause, .pwc-hide-rewind, .pwc-hide-forward, .pwc-hide-volume)
+    #footer-left-section {
+    gap: 0.75rem;
+  }
+}
+
+html:is(.pwc-hide-play-pause, .pwc-hide-rewind, .pwc-hide-forward, .pwc-hide-volume)
+  #footer-left-section
+  > * {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Collapse the empty left slice completely when all 4 icons are hidden (unless PW adds another control) */
+html.pwc-hide-play-pause.pwc-hide-rewind.pwc-hide-forward.pwc-hide-volume
+  #footer-left-section:not(
+    :has(
+        > :not(#play-pause-action):not(#time_backward_button):not(#time_forward_button):not(
+            #volume-btn-icon
+          )
+      )
+  ) {
+  display: none !important;
+}
+
 /* --- Hide Time Line: VideoJS progress control / seek bar --- */
 html.pwc-hide-timeline #progress-control,
 html.pwc-hide-timeline .vjs-progress-control,

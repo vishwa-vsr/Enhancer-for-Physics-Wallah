@@ -650,3 +650,115 @@ test('recorded poll auto-dismiss, focusin blur guard, and cancellable 200ms slid
     dom.window.close();
   }
 });
+
+test('bottom-left hide toggles hide/restore controls including volume booster while keeping shortcuts and scroll working', async () => {
+  const html = `<!DOCTYPE html>
+  <html>
+  <head><title>Physics Wallah - Watch</title></head>
+  <body>
+    <div id="video-player-container">
+      <div class="video-js">
+        <video id="my-video" class="vjs-tech" src="blob:http://example.com/test"></video>
+        <div id="interactive-layer-wrapper">
+          <div id="player-footer-controls">
+            <div class="player-footer">
+              <div id="footer-left-section" class="flex-1 space-x-1 sm:space-x-3 flex pl-[8px]">
+                <button type="button" id="play-pause-action" aria-label="Play"></button>
+                <button type="button" id="time_backward_button" aria-label="Seek back 10 seconds"></button>
+                <button type="button" id="time_forward_button" aria-label="Seek forward 10 seconds"></button>
+                <div id="volume-btn-icon" class="flex items-center pwc-volume-boost-active">
+                  <button type="button" aria-label="Mute"></button>
+                  <input type="range" aria-label="Volume" value="50" />
+                  <div id="pwc-vb-control" class="pwc-vb-control"></div>
+                </div>
+              </div>
+              <div id="footer-right-section">
+                <button id="setting-icon">Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+  </html>`;
+
+  const { dom } = createDom(html, {
+    url: 'https://www.pw.live/watch/?batchSlug=test&scheduleId=test',
+    runScripts: true,
+  });
+  try {
+    const win = dom.window;
+    const doc = win.document;
+    const video = doc.getElementById('my-video');
+    video.volume = 0.5;
+    video.muted = false;
+    let playPauseClicks = 0;
+    doc.getElementById('play-pause-action').addEventListener('click', () => {
+      playPauseClicks += 1;
+    });
+
+    const mock = createChromeMock({
+      extensionEnabled: true,
+      volumeScrollEnabled: true,
+      volumeScrollMouseStep: 10,
+      volumeBoosterEnabled: true,
+      hidePlayPause: true,
+      hideRewind: true,
+      hideForward: true,
+      hideVolume: true,
+    });
+    win.chrome = mock.chrome;
+    win.eval(getContentBundle());
+
+    await waitFor(
+      () =>
+        doc.documentElement.classList.contains('pwc-hide-play-pause') &&
+        doc.documentElement.classList.contains('pwc-hide-rewind') &&
+        doc.documentElement.classList.contains('pwc-hide-forward') &&
+        doc.documentElement.classList.contains('pwc-hide-volume'),
+      { message: 'Expected all 4 left-bar hide classes to apply on video page' },
+    );
+
+    const ids = ['play-pause-action', 'time_backward_button', 'time_forward_button', 'volume-btn-icon'];
+    for (const id of ids) {
+      const el = doc.getElementById(id);
+      assert.equal(el.getAttribute('data-pwc-hidden'), 'true', `Expected #${id} to be hidden`);
+      assert.equal(el.style.getPropertyValue('display'), 'none', `Expected #${id} inline display none`);
+    }
+
+    // Play/Pause hidden button remains clickable programmatically (used by Space/shortcut handler)
+    doc.getElementById('play-pause-action').click();
+    assert.equal(playPauseClicks, 1);
+
+    // Wheel scrolling on the video still adjusts volume while Volume icon & boost slider are hidden
+    video.dispatchEvent(new win.WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }));
+    assert.ok(video.volume > 0.5, `Expected wheel up to raise volume above 0.5, got ${video.volume}`);
+
+    // Turning all 4 OFF clears classes and restores elements cleanly
+    mock.emitChange({
+      hidePlayPause: false,
+      hideRewind: false,
+      hideForward: false,
+      hideVolume: false,
+    });
+    await waitFor(
+      () =>
+        !doc.documentElement.classList.contains('pwc-hide-play-pause') &&
+        !doc.documentElement.classList.contains('pwc-hide-rewind') &&
+        !doc.documentElement.classList.contains('pwc-hide-forward') &&
+        !doc.documentElement.classList.contains('pwc-hide-volume'),
+      { message: 'Expected all 4 left-bar hide classes to clear when turned OFF' },
+    );
+    for (const id of ids) {
+      const el = doc.getElementById(id);
+      assert.equal(el.hasAttribute('data-pwc-hidden'), false, `Expected #${id} to be restored`);
+      assert.equal(el.style.getPropertyValue('display'), '', `Expected #${id} inline display cleared`);
+    }
+
+    mock.emitChange({ extensionEnabled: false });
+    await tick(20);
+  } finally {
+    dom.window.close();
+  }
+});

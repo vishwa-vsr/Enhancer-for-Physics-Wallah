@@ -15,6 +15,10 @@ import {
   hideNoteTimeline,
   hideTimeLine,
   hideSetting,
+  hidePlayPause,
+  hideRewind,
+  hideForward,
+  hideVolume,
   enableInstantHide,
   keyChat,
   keyTimeline,
@@ -78,6 +82,10 @@ const DISTRACTION_TOGGLES: Array<{
   { label: 'Hide Note Timeline', sig: hideNoteTimeline, settingKey: 'hideNoteTimeline' },
   { label: 'Hide Doubt Q&A', sig: hideDoubt, settingKey: 'hideDoubt' },
   { label: 'Hide Timeline Line', sig: hideTimeLine, settingKey: 'hideTimeLine' },
+  { label: 'Hide Play / Pause', sig: hidePlayPause, settingKey: 'hidePlayPause' },
+  { label: 'Hide Rewind 10s', sig: hideRewind, settingKey: 'hideRewind' },
+  { label: 'Hide Fast Forward 10s', sig: hideForward, settingKey: 'hideForward' },
+  { label: 'Hide Volume', sig: hideVolume, settingKey: 'hideVolume' },
 ];
 
 type FocusKeyType =

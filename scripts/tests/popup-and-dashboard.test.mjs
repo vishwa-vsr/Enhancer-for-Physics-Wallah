@@ -681,3 +681,77 @@ test('FocusTab removes Hide Time Display and SpeedTab has side-by-side Time Disp
     }
   });
 });
+
+test('FocusTab Distraction Cleaners shows the 4 new left-bar hide switches unchecked at the bottom and saves toggles', async () => {
+  const mock = createChromeMock();
+  const { dom } = createDom('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
+    url: 'https://example.invalid/popup.html',
+  });
+
+  await withJsdomGlobals(dom, { chrome: mock.chrome }, async (win, doc) => {
+    const { h, render, initStore, FocusTab, validateSettingsString } = await loadCjsAsync({
+      stdin: {
+        contents: `
+          import { h, render } from 'preact';
+          import { initStore } from './src/popup/store';
+          import { FocusTab } from './src/shared/features/settings/FocusTab';
+          import { validateSettingsString } from './src/shared/storage';
+          export { h, render, initStore, FocusTab, validateSettingsString };
+        `,
+        loader: 'tsx',
+      },
+      jsxFactory: 'h',
+      jsxFragment: 'Fragment',
+      plugins: [cssModuleStubPlugin],
+    });
+
+    await initStore();
+    const mount = doc.getElementById('app');
+    render(h(FocusTab, null), mount);
+    try {
+      const card = await waitFor(() => mount.querySelector('section[aria-label="Distraction Cleaners"]'));
+      const inputs = [...card.querySelectorAll('input[type="checkbox"]')];
+      const labels = inputs.map((el) => el.getAttribute('aria-label'));
+      assert.deepEqual(labels.slice(-4), [
+        'Toggle Hide Play / Pause',
+        'Toggle Hide Rewind 10s',
+        'Toggle Hide Fast Forward 10s',
+        'Toggle Hide Volume',
+      ]);
+      for (const input of inputs.slice(-4)) {
+        assert.equal(input.checked, false, `Expected ${input.getAttribute('aria-label')} to default OFF`);
+      }
+
+      mock.sets.length = 0;
+      const playPauseToggle = inputs[inputs.length - 4];
+      const volumeToggle = inputs[inputs.length - 1];
+      playPauseToggle.checked = true;
+      playPauseToggle.dispatchEvent(new win.Event('change', { bubbles: true }));
+      volumeToggle.checked = true;
+      volumeToggle.dispatchEvent(new win.Event('change', { bubbles: true }));
+      await waitFor(
+        () =>
+          mock.sets.some((s) => s.hidePlayPause === true) &&
+          mock.sets.some((s) => s.hideVolume === true),
+      );
+
+      const backup = validateSettingsString(
+        JSON.stringify({
+          app: 'Enhancer for Physics Wallah',
+          settings: {
+            hidePlayPause: true,
+            hideRewind: false,
+            hideForward: true,
+            hideVolume: true,
+          },
+        }),
+      );
+      assert.equal(backup.valid, true, backup.error || 'Expected backup with 4 new hide keys to be valid');
+      assert.equal(backup.count, 4);
+      await tick(25);
+    } finally {
+      render(null, mount);
+      await tick(25);
+    }
+  });
+});
