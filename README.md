@@ -2,7 +2,7 @@
   <img src="assets/logo_300.png" width="120" height="120" alt="Enhancer for Physics Wallah Logo" />
 
   # Enhancer for Physics Wallah
-  Fixing everything PW's player somehow fumbled: lock 720p video quality (goodbye potato mode), auto-skip silence, customizable shortcuts, an icon and cursor hider, and more.
+  Fixing everything PW's player somehow fumbled: lock 720p video quality (goodbye potato mode), auto-skip silence, 500% volume boost, dark mode (beta), customizable shortcuts, and more.
 
   <p align="center">
     <a href="https://chromewebstore.google.com/detail/ibepglcdcaanmkledmpgfapaffkhbadj?utm_source=github"><img src="https://developer.chrome.com/static/docs/webstore/branding/image/206x58-chrome-web-bcb82d15b2486.png" alt="Available in the Chrome Web Store" height="46"></a>
@@ -43,45 +43,41 @@ Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
 
 ### Video playback and speed
 
-- Adjust lecture speed from `0.5x` to `4.0x` in `0.1x` steps.
-- Jump between 4 customizable snap points on the slider (default: `1.0x`, `1.5x`, `2.0x`, `2.5x`).
-- Scroll over the speed badge on the player to change speed, or scroll over the video to adjust volume.
-- Hold a key to boost speed (default `2.0x`) while held; the key defaults to Spacebar (tapping it still plays or pauses) and can be remapped in the Player tab.
-- Constant Video Quality lets you lock your preferred resolution (`720p`, `480p`, `360p`, `240p`, or `Auto`).
+- Adjust lecture speed from `0.5x` to `4.0x` in `0.1x` steps with 4 customizable snap points, scroll-to-adjust, and a remappable hold-to-speed key (defaults to Spacebar).
+- Scroll over the video to adjust volume (with separate mouse and trackpad sensitivity).
+- Constant Video Quality locks your preferred resolution (`720p`, `480p`, `360p`, `240p`, or `Auto`).
 
 ### Skip silence and audio
 
-- Speeds through teacher pauses and quiet gaps (`1.5x` to `16.0x`, default `6.0x`), with an option to mute during silence and a low-CPU mode.
-- Uses automatic noise calibration by default, or lets you set a manual dB threshold and minimum pause length.
-- Tracks how much lecture time you saved.
+- Speeds through teacher pauses (`1.5x` to `16.0x`, default `6.0x`) with automatic noise calibration, optional mute, low-CPU mode, and a time-saved counter.
+- Volume Booster pushes quiet lectures up to `500%` right from the popup or PW's own volume bar.
 - Ear Protection clamps sudden loud audio spikes.
 
-### Lecture finish time
+### Time display and live status
 
-- Shows the real clock time when your lecture will finish, updating as speed changes.
-- Switch between a short clock format (`10:45 AM`) and a detailed format (`Ends at 10:45 AM • 28m left`).
-- Shows how far behind live you are during live streams.
+- Shows your lecture finish time at the bottom-left with 4 finish-time presets (plus `Default` and `None`) — click it to cycle through the visible styles.
+- Shows how far behind live you are next to **Go Live** during live streams.
 
 ### Focus mode and lecture tools
 
-- Instant Hide button on the toolbar hides sidebars, chat, and controls; move your mouse or tap to bring them back.
-- Auto-hide player controls and cursor after inactivity.
-- Auto-pause pauses playback when you switch tabs or minimize, and resumes when you come back.
-- Hide individual items you do not want to see: Live Chat, Doubt Q&A, Ask AI, Study Notes, Note Timeline, Timeline Line, Time Display, and Settings Icon.
-- Extra lecture tools: Auto-Skip Promo Ads, Block Recorded Poll Popups, Timeline Slide Viewer (`Shift + T` for fullscreen slides), and Native Browser PDF Viewer for opening notes and DPPs directly in your browser.
+- Instant Hide button, auto-hide controls and cursor, auto-pause on tab switch, a thin bottom progress bar, and a dark overlay dimmer.
+- Hide individual player buttons you do not need, including Ask AI, Settings Icon, Study Notes, Live Chat, Doubt Q&A, Note Timeline, Timeline Line, Play/Pause, Rewind 10s, Fast Forward 10s, and Volume.
+- Auto-Skip Promo Ads, Block Recorded Poll Popups, and Fullscreen Timeline Slide Viewer (`Shift + T` by default).
+
+### PW Tools
 
 <p align="center">
-  <img src="assets/comp%203.png" alt="Enhancer for Physics Wallah Fullscreen Slide Viewer" width="100%" />
+  <img src="assets/comp%203.png" alt="Enhancer for Physics Wallah Dark Mode and Native Browser PDF Viewer" width="100%" />
 </p>
+
+- **PW Dark Mode (Beta)**: Dark theme across PW while skipping Pi, notes, and PDF pages and keeping videos and images normal.
+- **Native Browser PDF Viewer**: Opens class notes and DPPs directly in your browser's own PDF viewer.
+- **Open DPP in New Tab**: Opens interactive DPP quizzes in a new tab instead of replacing your current page.
 
 ### Study planner
 
-<p align="center">
-  <img src="assets/comp%204.png" alt="Enhancer for Physics Wallah Study Planner Dashboard" width="100%" />
-</p>
-
-- Organize lectures, revision, and DPPs by subjects and chapters in a List or Board view.
-- Group tasks by due date (Overdue, Today, Tomorrow, upcoming days) or by label (`Lecture`, `DPP`, `Revision`, `Notes`, `NCERT`, `Test`, or your own tags).
+- Track lectures, DPPs, and revision across **Today**, **Tasks**, and **Inbox** in List or Board view, with live-formatted notes and clickable checklists.
+- Group by due date or color label, reschedule overdue tasks in one click, and export or restore selective backups (Merge or Replace).
 
 ---
 
@@ -130,3 +126,4 @@ Want to fix a bug or add a feature? Check [CONTRIBUTING.md](CONTRIBUTING.md) for
 - Licensed under the [MIT License](LICENSE).
 - Skip Silence audio ideas were inspired by [vantezzen/skip-silence](https://github.com/vantezzen/skip-silence).
 - PW Dark Mode base approach was inspired by [FireHead90544/PWUtils](https://github.com/FireHead90544/PWUtils) by Rudransh Joshi.
+- Questions or bugs? Email [extensionsfeedback@gmail.com](mailto:extensionsfeedback@gmail.com) or open an issue on [GitHub Issues](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues).
