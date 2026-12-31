@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.2.0.0] - 2027-01-01
+
 ### Added
 
 - **Firefox for Android Support (Phones & Tablets)**: Added Android support to the same Firefox Add-ons package (Firefox 140+ on desktop, Firefox 142+ on Android), including reliable Android detection even when Firefox's **Desktop site** mode is turned on.

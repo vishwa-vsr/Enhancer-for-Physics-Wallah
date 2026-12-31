@@ -1,7 +1,7 @@
 # Privacy Policy for Enhancer for Physics Wallah
 
-**Effective Date:** December 25, 2026  
-**Latest Version:** 1.1.3.0  
+**Effective Date:** January 1, 2027  
+**Latest Version:** 1.2.0.0  
 **Official Web Version:** [https://enhancerforpw.vercel.app/privacy](https://enhancerforpw.vercel.app/privacy)
 
 At **Enhancer for Physics Wallah** (also known as **PW Control**), we believe your privacy should always come first. This Privacy Policy explains clearly and transparently how our browser extension operates and how user data is handled.
@@ -33,8 +33,8 @@ The **Skip Silence**, **Volume Booster**, and **Ear Protection** features adjust
 The extension only uses your browser's built-in local storage (`chrome.storage.local` and the extension's own `localStorage`) to save your preferences and planner data directly on your own device:
 
 - Preferred playback speed, custom speed presets, hold-to-speed key, and Constant Video Quality preference (`720p`, `480p`, `360p`, `240p`, or `Auto`).
-- Focus mode visibility choices (e.g., hiding live chat, notes, doubts, or batch details), auto-hide/auto-pause preferences, thin progress bar settings, and custom keyboard shortcuts.
-- Optional lecture tools preferences (Auto-Skip Promo Ads, Block Recorded Polls, Timeline Slide Viewer shortcut, and Native Browser PDF Viewer toggle).
+- Focus mode visibility choices (e.g., hiding live chat, notes, doubts, player controls like Play/Pause, Rewind 10s, Fast Forward 10s, and Volume, or batch details), auto-hide/auto-pause preferences, thin progress bar settings, remove dark overlay opacity, and custom keyboard shortcuts.
+- Optional lecture and PW tools preferences (Auto-Skip Promo Ads, Block Recorded Polls, Timeline Slide Viewer shortcut, Native Browser PDF Viewer, Open DPP in New Tab, and PW Dark Mode Beta).
 - UI theme selection (Dark Mode / Light Mode) and scrollbar preferences.
 - Audio preferences: Skip Silence settings (silence speed, threshold, minimum pause duration, auto-calibration, mute, and Low CPU mode), Volume Booster level, and Ear Protection toggle.
 - Accumulated "Time Saved" study counter.
@@ -59,7 +59,7 @@ All your settings, preferences, and saved time records stay exclusively on your 
 
 The extension only activates on official Physics Wallah lecture portals (`pw.live`, `penpencil.co`, `penpencil.xyz`, and `pwnet.in`).
 
-- It runs solely to provide the custom video control bar (speed slider, Skip Silence visualizer), Volume Booster, Ear Protection, Focus Mode decluttering, Thin Progress Bar, Auto-Skip Promo Ads, Block Recorded Polls, Timeline Slide Viewer, and optional Native Browser PDF Viewer (which checks notes-page PDF requests only when turned on).
+- It runs solely to provide the custom video control bar (speed slider, Skip Silence visualizer), Volume Booster, Ear Protection, Focus Mode decluttering, Thin Progress Bar, Remove Dark Overlay, PW Dark Mode (Beta), Auto-Skip Promo Ads, Block Recorded Polls, Timeline Slide Viewer, Open DPP in New Tab, and Native Browser PDF Viewer (which checks notes-page PDF requests only when turned on).
 - Slide image downloads fetch the selected image directly to your device only when you click download.
 - It does not run on or monitor any other websites you visit.
 

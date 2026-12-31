@@ -250,7 +250,7 @@ export async function exportSettings(options?: ExportOptions): Promise<ExportedS
 
   const payload: ExportedSettingsPayload = {
     app: 'Enhancer for Physics Wallah',
-    version: manifestVersion || '1.1.3.0',
+    version: manifestVersion || '1.2.0.0',
     exportedAt: new Date().toISOString(),
   };
 

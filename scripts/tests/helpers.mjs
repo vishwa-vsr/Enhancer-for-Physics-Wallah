@@ -118,7 +118,7 @@ export function createChromeMock(seed = {}, opts = {}) {
       id: opts.runtimeId ?? 'safety-test',
       lastError: null,
       getURL: (p) => `chrome-extension://safety-test/${p}`,
-      getManifest: () => ({ version: opts.manifestVersion ?? '1.1.3.0' }),
+      getManifest: () => ({ version: opts.manifestVersion ?? '1.2.0.0' }),
     },
     storage: {
       local: {
