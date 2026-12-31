@@ -234,7 +234,7 @@
 
 .settingsToggleBtn,
 .resetSpeedBtn {
-  background: var(--bg-control);
+  background: transparent;
   border: none;
   color: var(--text-muted);
   width: 28px;

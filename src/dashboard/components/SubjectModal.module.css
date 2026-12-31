@@ -19,9 +19,29 @@
   gap: 10px;
 }
 
-.nameColorRow .input {
+.nameColorRow .input,
+.nameColorRow .inputWithIconWrap {
   flex: 1;
   min-width: 0;
+}
+
+.inputWithIconWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.inputLeadingIcon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .input {
@@ -37,6 +57,10 @@
   outline: none;
   box-sizing: border-box;
   transition: background-color var(--transition-fast, 0.15s ease);
+}
+
+.inputWithIcon {
+  padding-left: 38px;
 }
 
 .input:hover {

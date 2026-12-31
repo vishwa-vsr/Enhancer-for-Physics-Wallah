@@ -21,10 +21,8 @@
 .selectedIconLabel {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-primary);
-  background-color: var(--bg-control);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm, 6px);
+  color: var(--text-muted);
+  padding: 0;
   max-width: 180px;
   white-space: nowrap;
   overflow: hidden;

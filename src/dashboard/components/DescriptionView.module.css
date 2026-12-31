@@ -42,6 +42,17 @@
   position: relative;
 }
 
+.checkboxControl {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 2px;
+  margin: -2px;
+  border-radius: 4px;
+}
+
 .checkboxInteractive {
   cursor: pointer;
 }

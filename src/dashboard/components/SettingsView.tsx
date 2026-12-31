@@ -374,25 +374,7 @@ export const SettingsView = () => {
           {/* 1. Appearance Card (Compact) */}
           <div class={`${styles.card} ${styles.appearanceCard}`}>
             <div class={styles.cardHeader}>
-              <div class={styles.cardTitleGroup}>
-                <div class={styles.cardIcon}>
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z" />
-                    <path d="M12 2v20" />
-                  </svg>
-                </div>
-                <h2 class={styles.cardTitle}>Appearance</h2>
-              </div>
+              <h2 class={styles.cardTitle}>Appearance</h2>
             </div>
 
             <div class={styles.appearanceRow}>
@@ -419,24 +401,7 @@ export const SettingsView = () => {
           {/* 2. Study Labels Card */}
           <div class={styles.card}>
             <div class={styles.cardHeader}>
-              <div class={styles.cardTitleGroup}>
-                <div class={styles.cardIcon}>
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                    <line x1="7" y1="7" x2="7.01" y2="7" />
-                  </svg>
-                </div>
-                <h2 class={styles.cardTitle}>Study Labels</h2>
-              </div>
+              <h2 class={styles.cardTitle}>Study Labels</h2>
               <span class={styles.cardBadge}>{customTags.value.length} labels</span>
             </div>
 
@@ -531,25 +496,7 @@ export const SettingsView = () => {
           {/* Storage & Data Card */}
           <div class={styles.card}>
             <div class={styles.cardHeader}>
-              <div class={styles.cardTitleGroup}>
-                <div class={styles.cardIcon}>
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <ellipse cx="12" cy="5" rx="9" ry="3" />
-                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-                  </svg>
-                </div>
-                <h2 class={styles.cardTitle}>Storage & Data</h2>
-              </div>
+              <h2 class={styles.cardTitle}>Storage & Data</h2>
               <div class={styles.storageUsageTitle}>
                 <span class={styles.storageUsedText}>{formatBytes(usedBytes)}</span>
                 <span class={styles.storageTotalText}>/ {formatBytes(storageQuota)}</span>
@@ -629,25 +576,7 @@ export const SettingsView = () => {
           {/* Community & Stores Card */}
           <div class={styles.card}>
             <div class={styles.cardHeader}>
-              <div class={styles.cardTitleGroup}>
-                <div class={styles.cardIcon}>
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                </div>
-                <h2 class={styles.cardTitle}>Community & Stores</h2>
-              </div>
+              <h2 class={styles.cardTitle}>Community & Stores</h2>
             </div>
 
             <div class={styles.cardsGrid}>

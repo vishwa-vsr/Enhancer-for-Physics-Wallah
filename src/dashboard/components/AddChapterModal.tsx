@@ -3,6 +3,7 @@ import { addChapter, updateChapter, deleteChapter, subjects } from '../store';
 import { Chapter } from '../types';
 import { Modal } from '@shared/components/Modal';
 import { IconPicker } from '@shared/components/IconPicker';
+import { StudyIcon } from '@shared/components/StudyIcons';
 import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import styles from './SubjectModal.module.css';
 import modalActions from './ModalActions.module.css';
@@ -81,15 +82,20 @@ export const AddChapterModal = ({
       <form onSubmit={handleSubmit}>
         <div class={styles.formGroup}>
           <label class={styles.label}>Chapter Title</label>
-          <input
-            ref={inputRef}
-            type="text"
-            class={styles.input}
-            placeholder="e.g. Kinematics, Chemical Bonding, Calculus"
-            value={name}
-            onInput={(e) => setName((e.target as HTMLInputElement).value)}
-            required
-          />
+          <div class={styles.inputWithIconWrap}>
+            <span class={styles.inputLeadingIcon} aria-hidden="true">
+              <StudyIcon name={icon} size={17} color={subjectColor} />
+            </span>
+            <input
+              ref={inputRef}
+              type="text"
+              class={`${styles.input} ${styles.inputWithIcon}`}
+              placeholder="e.g. Kinematics, Chemical Bonding, Calculus"
+              value={name}
+              onInput={(e) => setName((e.target as HTMLInputElement).value)}
+              required
+            />
+          </div>
         </div>
 
         {/* Chapter Icon */}

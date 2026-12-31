@@ -58,45 +58,47 @@ export const DescriptionView = ({ text, onToggleCheckbox }: DescriptionViewProps
 
         if (block.type === 'checkbox') {
           return (
-            <label
-              key={block.lineIndex}
-              class={`${styles.checkboxRow} ${interactiveCheckboxes ? styles.checkboxInteractive : ''}`}
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
-              <input
-                type="checkbox"
-                class={styles.checkboxInput}
-                checked={block.checked}
-                disabled={!interactiveCheckboxes}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  onToggleCheckbox?.(block.lineIndex);
-                }}
-              />
-              <span
-                class={`${styles.checkboxBox} ${block.checked ? styles.checkboxBoxChecked : ''}`}
-                aria-hidden="true"
+            <div key={block.lineIndex} class={styles.checkboxRow}>
+              <label
+                class={`${styles.checkboxControl} ${interactiveCheckboxes ? styles.checkboxInteractive : ''}`}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
               >
-                {block.checked && (
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={3.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    width="9"
-                    height="9"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                )}
-              </span>
+                <input
+                  type="checkbox"
+                  class={styles.checkboxInput}
+                  aria-label={block.text ? `Toggle "${block.text}"` : 'Toggle checklist item'}
+                  checked={block.checked}
+                  disabled={!interactiveCheckboxes}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    onToggleCheckbox?.(block.lineIndex);
+                  }}
+                />
+                <span
+                  class={`${styles.checkboxBox} ${block.checked ? styles.checkboxBoxChecked : ''}`}
+                  aria-hidden="true"
+                >
+                  {block.checked && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={3.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      width="9"
+                      height="9"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  )}
+                </span>
+              </label>
               <span class={`${styles.itemText} ${block.checked ? styles.checkedText : ''}`}>
                 {renderInline(block.text)}
               </span>
-            </label>
+            </div>
           );
         }
 

@@ -78,7 +78,6 @@
 .editorToolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border-subtle);
@@ -108,14 +107,14 @@
     color var(--transition-fast, 0.15s ease);
 }
 
-.toolbarBtn:hover:not(:disabled) {
+.toolbarBtn:hover {
   background-color: var(--bg-control-hover);
   color: var(--text-primary);
 }
 
-.toolbarBtn:disabled {
-  opacity: 0.35;
-  cursor: default;
+.toolbarBtnActive {
+  background-color: var(--bg-control-hover);
+  color: var(--text-primary);
 }
 
 .toolbarDivider {
@@ -145,35 +144,10 @@
   line-height: 1;
 }
 
-.previewToggleBtn {
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm, 6px);
-  padding: 3px 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast, 0.15s ease),
-    color var(--transition-fast, 0.15s ease);
-}
-
-.previewToggleBtn:hover {
-  background-color: var(--bg-control-hover);
-  color: var(--text-primary);
-}
-
-.previewToggleBtnActive {
-  background-color: var(--bg-control-hover);
-  color: var(--text-primary);
-}
-
-.textarea {
+.liveEditor {
+  position: relative;
   width: 100%;
   padding: 10px 14px;
-  border-radius: 0;
-  border: none;
   background-color: transparent;
   color: var(--text-primary);
   font-size: 13.5px;
@@ -181,76 +155,166 @@
   line-height: 1.5;
   outline: none;
   box-sizing: border-box;
+  overflow-y: auto;
   resize: vertical;
   min-height: 120px;
   height: 186px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  word-break: break-word;
+  cursor: text;
 }
 
-.textarea:focus {
-  border: none;
-  outline: none;
-  box-shadow: none;
+.liveEditor[data-checkbox-pointer='true'] {
+  cursor: pointer;
 }
 
-.textarea::placeholder {
+.liveEditor > div {
+  position: relative;
+  margin: 0;
+  min-height: 1.5em;
+}
+
+.liveEditor[data-empty='true']::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.liveEditor > div[data-block-type='heading'] {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.liveEditor > div[data-block-type='heading'][data-heading-level='1'] {
+  font-size: 15px;
+}
+
+.liveEditor > div[data-block-type='bullet'] {
+  padding-left: 16px;
+}
+
+.liveEditor > div[data-block-type='bullet']::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  pointer-events: none;
+}
+
+.liveEditor > div[data-block-type='number'] {
+  padding-left: 22px;
+}
+
+.liveEditor > div[data-block-type='number']::before {
+  content: attr(data-number) '.';
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 15px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.liveEditor > div[data-block-type='checkbox'] {
+  padding-left: 22px;
+}
+
+.liveEditor > div[data-block-type='checkbox']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  border: 1.5px solid var(--text-muted);
+  background: transparent;
+  transition:
+    background-color var(--transition-fast, 0.15s ease),
+    border-color var(--transition-fast, 0.15s ease);
+  pointer-events: none;
+}
+
+.liveEditor
+  > div[data-block-type='checkbox'][data-checkbox-hover='true']:not([data-checked='true'])::before {
+  border-color: var(--text-primary);
+}
+
+.liveEditor > div[data-block-type='checkbox'][data-checked='true'] {
+  text-decoration: line-through;
   color: var(--text-muted);
 }
 
-.previewPane {
-  padding: 10px 14px;
-  min-height: 120px;
-  height: 186px;
-  overflow-y: auto;
-  box-sizing: border-box;
+.liveEditor > div[data-block-type='checkbox'][data-checked='true']::before {
+  background-color: var(--text-secondary);
+  border-color: var(--text-secondary);
 }
 
-.textarea,
-.previewPane {
+.liveEditor > div[data-block-type='checkbox'][data-checked='true']::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 5.5px;
+  width: 4px;
+  height: 7px;
+  box-sizing: border-box;
+  border: solid var(--bg-card);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.liveEditor {
   scrollbar-width: thin;
   scrollbar-color: var(--border-subtle) transparent;
 }
 
-.textarea::-webkit-scrollbar,
-.previewPane::-webkit-scrollbar {
+.liveEditor::-webkit-scrollbar {
   width: 6px;
 }
 
-.textarea::-webkit-scrollbar-track,
-.previewPane::-webkit-scrollbar-track {
+.liveEditor::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.textarea::-webkit-scrollbar-thumb,
-.previewPane::-webkit-scrollbar-thumb {
+.liveEditor::-webkit-scrollbar-thumb {
   background-color: var(--border-subtle);
   border-radius: 6px;
 }
 
-.textarea::-webkit-scrollbar-thumb:hover,
-.previewPane::-webkit-scrollbar-thumb:hover {
+.liveEditor::-webkit-scrollbar-thumb:hover {
   background-color: var(--text-muted);
 }
 
-.textarea::-webkit-scrollbar-corner {
+.liveEditor::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-:global(body.hide-dashboard-scrollbars) .textarea,
-:global(body.hide-dashboard-scrollbars) .previewPane {
+:global(body.hide-dashboard-scrollbars) .liveEditor {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
 
-:global(body.hide-dashboard-scrollbars) .textarea::-webkit-scrollbar,
-:global(body.hide-dashboard-scrollbars) .previewPane::-webkit-scrollbar {
+:global(body.hide-dashboard-scrollbars) .liveEditor::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
-}
-
-.previewEmpty {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .taskModalFooter {
@@ -264,8 +328,7 @@
     gap: 16px;
   }
 
-  .textarea,
-  .previewPane {
+  .liveEditor {
     min-height: 90px;
     height: 140px;
   }
@@ -286,8 +349,7 @@
     gap: 12px;
   }
 
-  .textarea,
-  .previewPane {
+  .liveEditor {
     min-height: 80px;
     height: 120px;
   }

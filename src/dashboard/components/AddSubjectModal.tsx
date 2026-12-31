@@ -3,6 +3,7 @@ import { addSubject, updateSubject, deleteSubject } from '../store';
 import { Subject } from '../types';
 import { Modal } from '@shared/components/Modal';
 import { IconPicker } from '@shared/components/IconPicker';
+import { StudyIcon } from '@shared/components/StudyIcons';
 import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import { PRESET_COLORS } from '@shared/colors';
 import { ColorPicker } from '@shared/components/ColorPicker';
@@ -86,15 +87,20 @@ export const AddSubjectModal = ({
         <div class={styles.formGroup}>
           <label class={styles.label}>Subject Name</label>
           <div class={styles.nameColorRow}>
-            <input
-              ref={inputRef}
-              type="text"
-              class={styles.input}
-              placeholder="e.g. Physics, Chemistry, Mathematics"
-              value={name}
-              onInput={(e) => setName((e.target as HTMLInputElement).value)}
-              required
-            />
+            <div class={styles.inputWithIconWrap}>
+              <span class={styles.inputLeadingIcon} aria-hidden="true">
+                <StudyIcon name={icon} size={17} color={color} />
+              </span>
+              <input
+                ref={inputRef}
+                type="text"
+                class={`${styles.input} ${styles.inputWithIcon}`}
+                placeholder="e.g. Physics, Chemistry, Mathematics"
+                value={name}
+                onInput={(e) => setName((e.target as HTMLInputElement).value)}
+                required
+              />
+            </div>
             <ColorPicker value={color} onChange={(c) => setColor(c)} align="right" />
           </div>
         </div>

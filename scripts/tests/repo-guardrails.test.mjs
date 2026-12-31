@@ -31,7 +31,7 @@ const TIMER_BUDGET_BY_FILE = {
   'src/content/modules/video/volume-scroll.ts': 1,
   'src/dashboard/components/AddChapterModal.tsx': 1,
   'src/dashboard/components/AddSubjectModal.tsx': 1,
-  'src/dashboard/components/AddTaskDialog.tsx': 3,
+  'src/dashboard/components/AddTaskDialog.tsx': 1,
   'src/dashboard/components/BackupModal.tsx': 1,
   'src/dashboard/components/SettingsView.tsx': 2,
   'src/dashboard/components/TaskItem.tsx': 2,

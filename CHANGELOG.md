@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **PW Dark Mode ([#78](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/78))**: Added a beta switch under **Player → PW Tools** (off by default). It skips Pi and notes pages, keeps images, videos, the player, and our controls normal, and makes sidebar icons and text white. Based on [FireHead90544/PWUtils](https://github.com/FireHead90544/PWUtils).
 - **Open DPP in New Tab ([#71](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/71))**: Added an **Open DPP in New Tab** switch under **Player → PW Tools** to open DPPs in a new tab.
 - **In-Player Volume Booster**: Extended PW's volume bar to `500%` when boost is on (yellow dot past `100%`, synced with the popup).
+- **Subject & Chapter Name Icons**: Shows the picked icon inside the left side of the **Subject Name** and **Chapter Title** boxes while you pick icons and colors.
 
 ### Changed
 
@@ -27,10 +28,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **GitHub Checks**: Added a GitHub workflow that runs the full build and safety tests on pushes to `main` and pull requests.
 - **Fewer Wait Timers**: Cut timers in `src/` from 65 to 53. Removed the three zero-delay timers in speed controls, quality setup, and hold-to-speed-up, and replaced stacked poll and timeline retries with single timers that cancel old runs.
 - **Cleaner Types & Notes**: Tightened settings and build-config types, removed all 9 rule-skip comments in `src/`, replaced the filename character check with a plain loop, and cleaned up stale comments.
+- **Live Task Description Editor**: Removed the **Preview** button from **Add Task** and **Edit Task**. Notes now format bold, italic, headings, lists, and checkboxes live as you type.
+- **Flatter UI Polish**: Removed the boxes and icons from the four **Settings** card headers, the pill behind the label count and icon name (and matched the icon name color to its label), the resting circles on the **Reset** and **Gear** buttons, and the purple glow on the **Got it** and **Review** buttons.
 
 ### Fixed
 
 - **Safety Tests**: Updated the page-watcher order check to read actual code instead of comments, fixed the test counter labels, and added tests for poll dismissal, timeline sync cancellation, per-file timer limits, rule-skip bans, `vite.config.ts` types, and rule file paths.
+- **Checklist Expand Bug**: Clicking the text on a checklist line now expands or collapses the note instead of checking it off. Clicking the square still checks it off.
 
 ## [1.1.3.0] - 2026-12-23
 

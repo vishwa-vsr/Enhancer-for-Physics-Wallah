@@ -575,6 +575,57 @@ test('Dashboard Description parser, checklist toggle, Enter continuation, and fo
   assert.deepEqual(ital, { value: 'hello *world*', selStart: 7, selEnd: 12 });
 });
 
+test('DescriptionView checkbox square toggles without bubbling, while text clicks bubble to expand', async () => {
+  const { dom } = createDom('<!DOCTYPE html><html><body><div id="app"></div></body></html>');
+
+  await withJsdomGlobals(dom, {}, async (win, doc) => {
+    const { h, render, DescriptionView } = await loadCjsAsync({
+      stdin: {
+        contents: `
+          import { h, render } from 'preact';
+          import { DescriptionView } from './src/dashboard/components/DescriptionView';
+          export { h, render, DescriptionView };
+        `,
+        loader: 'tsx',
+      },
+      jsxFactory: 'h',
+      jsxFragment: 'Fragment',
+      plugins: [cssModuleStubPlugin],
+    });
+
+    const mount = doc.getElementById('app');
+    let toggledLine = -1;
+    let wrapperClicks = 0;
+
+    render(
+      h(
+        'div',
+        { id: 'note-wrapper', onClick: () => { wrapperClicks += 1; } },
+        h(DescriptionView, {
+          text: '**Target:** Read chapter\n- [ ] Solve exercises',
+          onToggleCheckbox: (idx) => { toggledLine = idx; },
+        }),
+      ),
+      mount,
+    );
+
+    const checkbox = await waitFor(() => mount.querySelector('input[type="checkbox"]'));
+    const labelText = [...mount.querySelectorAll('span')].find(
+      (el) => el.textContent === 'Solve exercises',
+    );
+    assert.ok(labelText, 'Expected checklist item text');
+
+    labelText.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+    assert.equal(wrapperClicks, 1, 'Clicking checklist text should bubble up to expand the note');
+    assert.equal(toggledLine, -1, 'Clicking checklist text should not toggle the checkbox');
+
+    checkbox.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+    assert.equal(wrapperClicks, 1, 'Clicking checkbox square should not bubble up to expand/collapse');
+    checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.equal(toggledLine, 1, 'Changing checkbox square should toggle line index 1');
+  });
+});
+
 test('FocusTab removes Hide Time Display and SpeedTab has side-by-side Time Display dropdown + toggle', async () => {
   const mock = createChromeMock({ timeDisplayEnabled: true, timeDisplayMode: 'default-simple' });
   const { dom } = createDom('<!DOCTYPE html><html><body><div id="app"></div></body></html>', {
