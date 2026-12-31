@@ -23,6 +23,8 @@ import {
   syncViewportMode,
   closeMobileSidebar,
   toggleSidebarCollapsed,
+  MOBILE_QUERY,
+  MEDIUM_QUERY,
 } from './store';
 import { Subject, Chapter, Task, TaskGroup } from './types';
 import { Sidebar } from './components/Sidebar';
@@ -60,8 +62,8 @@ export const App = () => {
   // Track viewport breakpoints without overwriting saved desktop sidebar state
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mobileQuery = window.matchMedia('(max-width: 640px)');
-    const mediumQuery = window.matchMedia('(min-width: 641px) and (max-width: 1023px)');
+    const mobileQuery = window.matchMedia(MOBILE_QUERY);
+    const mediumQuery = window.matchMedia(MEDIUM_QUERY);
 
     const handleChange = () => syncViewportMode();
     handleChange();

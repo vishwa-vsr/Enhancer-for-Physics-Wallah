@@ -14,6 +14,8 @@ export function BoolFeatureRow({
   sig,
   settingKey,
   ariaLabel,
+  disabled = false,
+  desktopOnly = false,
 }: {
   label: string;
   sublabel?: string;
@@ -22,12 +24,23 @@ export function BoolFeatureRow({
   sig: BoolSignal;
   settingKey: keyof PopupSettings;
   ariaLabel?: string;
+  disabled?: boolean;
+  desktopOnly?: boolean;
 }) {
   return (
-    <FeatureRow label={label} sublabel={sublabel} badge={badge} badgeTitle={badgeTitle}>
+    <FeatureRow
+      label={label}
+      sublabel={sublabel}
+      badge={badge}
+      badgeTitle={badgeTitle}
+      disabled={disabled}
+      desktopOnly={desktopOnly}
+    >
       <Toggle
-        checked={sig.value}
+        checked={disabled ? false : sig.value}
+        disabled={disabled}
         onChange={(v) => {
+          if (disabled) return;
           sig.value = v;
           saveSetting(settingKey, v);
         }}

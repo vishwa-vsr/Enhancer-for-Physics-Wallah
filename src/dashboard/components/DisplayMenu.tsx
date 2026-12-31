@@ -25,7 +25,9 @@ export const DisplayMenu = () => {
   }, [view.type, view.subjectId, view.chapterId]);
 
   const measureMobilePopoverTop = (): number | null => {
-    if (window.innerWidth <= 640 && wrapperRef.current) {
+    const isNarrowOrLandscape =
+      window.innerWidth <= 640 || (window.innerWidth <= 960 && window.innerHeight <= 520);
+    if (isNarrowOrLandscape && wrapperRef.current) {
       const rect = wrapperRef.current.getBoundingClientRect();
       return Math.max(12, Math.round(rect.bottom + 8));
     }

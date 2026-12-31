@@ -31,7 +31,15 @@ Install directly from your browser's store:
 | [**Firefox Add-ons**](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Users](https://img.shields.io/amo/users/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=orange&label=Users)](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) | [![Firefox Add-ons Rating](https://img.shields.io/amo/rating/enhancer-for-physics-wallah?style=flat&logo=firefox-browser&logoColor=white&color=brightgreen&label=Rating)](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) |
 | [**Microsoft Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Users](https://img.shields.io/badge/dynamic/json?style=flat&logo=microsoft-edge&logoColor=white&color=0078D7&label=Users&query=%24.activeInstallCount&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fcnoboofnelihfmnjfbpbelpfdmogfaan)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) | [![Edge Rating](https://img.shields.io/badge/dynamic/json?style=flat&logo=microsoft-edge&logoColor=white&color=brightgreen&label=Rating&suffix=%2F5&query=%24.averageRating&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fcnoboofnelihfmnjfbpbelpfdmogfaan)](https://microsoftedge.microsoft.com/addons/detail/pw-control/cnoboofnelihfmnjfbpbelpfdmogfaan) |
 
-Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 128+.
+Works on Chrome, Brave, Edge, Opera, Vivaldi, and Firefox 140+ (Android 142+).
+
+### Android (Tablets & Phones)
+
+1. Install **Firefox for Android** (142+) from the Google Play Store.
+2. Open [Enhancer for Physics Wallah on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/enhancer-for-physics-wallah/) and tap **Add to Firefox**.
+3. Reload any open Physics Wallah tab. To open settings or the Study Planner, tap the **Extensions** button (puzzle icon) on tablets or **⋮** → **Extensions** on phones.
+
+Chrome on Android does not support extensions. On the video player, tap the speed badge or speaker icon to open the sliders, and tap outside to close them.
 
 ---
 

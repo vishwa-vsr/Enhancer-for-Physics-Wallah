@@ -4,6 +4,7 @@ import {
   parseDescriptionBlocks,
   parseInlineTokens,
 } from '../utils/description';
+import { isAndroid } from '@shared/platform';
 import styles from './AddTaskDialog.module.css';
 
 type BlockType = 'paragraph' | 'heading' | 'bullet' | 'number' | 'checkbox';
@@ -559,7 +560,9 @@ function tryApplyBlockShortcut(editor: HTMLElement): boolean {
 
 function isCaretInCheckboxGutter(block: HTMLElement, clientX: number, clientY: number): boolean {
   const rect = block.getBoundingClientRect();
-  return clientX - rect.left <= CHECKBOX_HIT_X && clientY - rect.top <= CHECKBOX_HIT_Y;
+  const hitX = isAndroid() ? 32 : CHECKBOX_HIT_X;
+  const hitY = isAndroid() ? 32 : CHECKBOX_HIT_Y;
+  return clientX - rect.left <= hitX && clientY - rect.top <= hitY;
 }
 
 interface DescriptionEditorProps {

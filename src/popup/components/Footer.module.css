@@ -44,3 +44,25 @@
     transition: none;
   }
 }
+
+:global(html.pwc-android) .footer {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 6px 14px 4px;
+}
+
+:global(html.pwc-android) .link,
+:global(html.pwc-android) .shareBtn {
+  min-height: 40px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) {
+  .link,
+  .shareBtn {
+    min-height: 40px;
+    padding: 4px 6px;
+    box-sizing: border-box;
+  }
+}

@@ -336,3 +336,19 @@
     transition: none;
   }
 }
+
+@media (pointer: coarse) {
+  .codeArea {
+    resize: none;
+  }
+
+  .uploadZone {
+    min-height: 48px;
+  }
+
+  .btnSecondary,
+  .btnPrimary,
+  .actionsRow .modalDangerBtn {
+    min-height: 40px;
+  }
+}

@@ -5,6 +5,7 @@ import { FeatureRow } from '@shared/components/FeatureRow';
 import { Stepper } from '@shared/components/Stepper';
 import { ShortcutInput } from '@shared/components/ShortcutInput';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
+import { useIsAndroid } from '@shared/components/useIsAndroid';
 import { saveSetting } from '@shared/storage';
 import type { PopupSettings } from '@shared/types';
 import {
@@ -179,6 +180,7 @@ const FOCUS_SHORTCUT_ROWS: Array<{
 ];
 
 export function FocusTab({ layout = 'popup' }: SettingsTabProps) {
+  const isAndroid = useIsAndroid();
   const autoHideSection = (
     <section class={shared.sectionGroup} aria-label="Auto-Hide Controls">
       <h2 class={shared.sectionTitle}>Auto-Hide Controls</h2>
@@ -187,8 +189,10 @@ export function FocusTab({ layout = 'popup' }: SettingsTabProps) {
           label="Auto-Hide Controls & Cursor"
           sig={autoHideControls}
           settingKey="autoHideControls"
+          disabled={isAndroid}
+          desktopOnly={isAndroid}
         />
-        <CollapsibleSubOption isOpen={autoHideControls.value}>
+        <CollapsibleSubOption isOpen={!isAndroid && autoHideControls.value}>
           <div class={shared.featureConfigRow}>
             <span class={shared.configLabel}>Inactivity Delay</span>
             <Stepper
@@ -256,6 +260,7 @@ export function FocusTab({ layout = 'popup' }: SettingsTabProps) {
 }
 
 function ShortcutsSection() {
+  const isAndroid = useIsAndroid();
   const [hotkeyNotice, setHotkeyNotice] = useState<{
     keyType: FocusKeyType;
     message: string;
@@ -298,9 +303,11 @@ function ShortcutsSection() {
           label="Enable Keyboard Shortcuts"
           sig={enableFocusShortcuts}
           settingKey="enableFocusShortcuts"
+          disabled={isAndroid}
+          desktopOnly={isAndroid}
         />
 
-        <CollapsibleSubOption isOpen={enableFocusShortcuts.value}>
+        <CollapsibleSubOption isOpen={!isAndroid && enableFocusShortcuts.value}>
           <div class={styles.shortcutsExpandBox}>
             <BoolFeatureRow
               label="Show On-Screen Shortcut Alerts"

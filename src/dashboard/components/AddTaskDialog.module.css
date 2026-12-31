@@ -358,3 +358,14 @@
     padding-top: 12px;
   }
 }
+
+@media (pointer: coarse) {
+  .toolbarBtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .liveEditor {
+    resize: none;
+  }
+}

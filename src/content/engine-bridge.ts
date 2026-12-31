@@ -1058,6 +1058,9 @@ import {
   }
 
   window.addEventListener('PWC_QUICK_EXIT', () => {
+    if (document.documentElement?.classList?.contains('pwc-android')) {
+      return;
+    }
     purgeBeforeUnload();
 
     const currentUrl = window.location.href;

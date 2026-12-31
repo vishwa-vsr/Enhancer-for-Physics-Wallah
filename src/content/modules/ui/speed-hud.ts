@@ -1,4 +1,5 @@
 import { state, sanitizeSnapPoints } from '../../state';
+import { isAndroid } from '../../../shared/platform';
 import { applyDistractorsState } from '../distractions/focus-css';
 import {
   isSpeedAdjustmentBlocked,
@@ -136,6 +137,34 @@ export function applyAlwaysExpandState(targetContainer?: HTMLElement | null): vo
 
 // Track the slider element currently being dragged so updateUI never overwrites its value mid-drag (critical in Firefox)
 let activeDraggingSlider: HTMLInputElement | null = null;
+let isSpeedOutsideTapBound = false;
+
+function isTouchOrAndroid(): boolean {
+  if (isAndroid()) return true;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  );
+}
+
+function handleSpeedOutsideTap(e: Event): void {
+  if (!isTouchOrAndroid() || state.alwaysExpandWidget || activeDraggingSlider) return;
+  const target = e.target;
+  if (target instanceof Element && target.closest('.pwc-speed-container')) return;
+  document.querySelectorAll<HTMLElement>('.pwc-speed-container.pwc-expanded').forEach((el) => {
+    setExpanded(el, false);
+  });
+}
+
+function bindSpeedOutsideTapListener(): void {
+  if (isSpeedOutsideTapBound || typeof document === 'undefined') return;
+  isSpeedOutsideTapBound = true;
+  document.addEventListener('pointerdown', handleSpeedOutsideTap, {
+    capture: true,
+    passive: true,
+  });
+}
 
 // Bind mouse drag and input events to a speed control container
 export function setupUIEventListeners(container: HTMLElement): void {
@@ -217,6 +246,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
   };
 
   container.addEventListener('mouseenter', () => {
+    if (isTouchOrAndroid()) return;
     if (mouseLeaveTimer) {
       clearTimeout(mouseLeaveTimer);
       mouseLeaveTimer = null;
@@ -225,6 +255,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
   });
 
   container.addEventListener('mouseleave', () => {
+    if (isTouchOrAndroid()) return;
     container.classList.remove('pwc-escape-collapsed');
     if (activeDraggingSlider === slider) return;
     releaseSliderFocus();
@@ -244,12 +275,20 @@ export function setupUIEventListeners(container: HTMLElement): void {
 
   badge.addEventListener('click', (e: MouseEvent) => {
     e.stopPropagation();
+    if (isTouchOrAndroid()) {
+      if (state.alwaysExpandWidget) return;
+      const nextExpanded = !container.classList.contains('pwc-expanded');
+      setExpanded(container, nextExpanded);
+      return;
+    }
     setExpanded(container, true);
     speedInput.value = formatSpeed(state.currentSpeed);
     setBadgeEditing(container, true);
     speedInput.focus();
     speedInput.select();
   });
+
+  bindSpeedOutsideTapListener();
 
   badge.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -421,6 +460,7 @@ export function setupUIEventListeners(container: HTMLElement): void {
     (e: WheelEvent) => {
       if (
         !state.extensionEnabled ||
+        isAndroid() ||
         !state.videoSpeedEnabled ||
         !state.speedScrollEnabled ||
         isSpeedAdjustmentBlocked()

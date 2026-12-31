@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'preact/hooks';
 import { Modal } from '@shared/components/Modal';
 import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import { ResetIcon } from '@shared/components/ResetIcon';
+import { useIsAndroid } from '@shared/components/useIsAndroid';
 import {
   exportSettings,
   validateBackupString,
@@ -273,6 +274,7 @@ export interface ImportModalProps {
 }
 
 export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
+  const isAndroid = useIsAndroid();
   const [inputText, setInputText] = useState('');
   const [step, setStep] = useState<'input' | 'confirm'>('input');
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('merge');
@@ -420,7 +422,7 @@ export const ImportModal = ({ open, onClose, onSuccess }: ImportModalProps) => {
               <span class={styles.uploadText}>Click to choose a backup file (.json)</span>
               <input
                 type="file"
-                accept=".json,text/plain"
+                accept={isAndroid ? 'application/json,.json,text/plain,*/*' : '.json,text/plain'}
                 class={styles.fileInputHidden}
                 onChange={handleFileUpload}
               />

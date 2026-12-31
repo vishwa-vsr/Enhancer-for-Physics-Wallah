@@ -125,3 +125,41 @@
     animation: none;
   }
 }
+
+/* Android full-tab popup layout (desktop stays fixed at 375x500) */
+:global(html.pwc-android),
+:global(html.pwc-android) body {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+:global(html.pwc-android) .popupContainer {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  height: auto;
+  overflow: visible;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-left: env(safe-area-inset-left);
+}
+
+:global(html.pwc-android) .popupContent {
+  flex: 1 0 auto;
+  overflow-y: visible;
+  padding: 3px 14px 12px 14px;
+}
+
+:global(html.pwc-android) .tabPanel {
+  width: 100%;
+}
+
+:global(html.pwc-android) .loadingOverlay {
+  position: fixed;
+}

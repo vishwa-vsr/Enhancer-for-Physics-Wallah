@@ -4,6 +4,7 @@ import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elem
 import { applyDistractorsState } from '../distractions/focus-css';
 import { getActiveVideo, hasActiveVideoPlayer } from '../video/detector';
 import { isReservedPlayerKey } from '../../../shared/shortcuts';
+import { isAndroid } from '../../../shared/platform';
 import { showShortcutBanner } from '../ui/player-banner';
 import {
   scheduleTimelineSlideSync,
@@ -127,6 +128,7 @@ function toggleFullscreen(): void {
 }
 
 function executeQuickExit(): void {
+  if (isAndroid()) return;
   // 1. Exit HTML5 fullscreen if currently active
   exitFullscreen();
 
@@ -161,7 +163,7 @@ export function initKeyboardShortcuts(): void {
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled || e.isComposing || !hasActiveVideoPlayer()) return;
+      if (!state.extensionEnabled || isAndroid() || e.isComposing || !hasActiveVideoPlayer()) return;
 
       // Safety check: Ignore if typing in text fields
       if (isUserTyping(e.target)) return;

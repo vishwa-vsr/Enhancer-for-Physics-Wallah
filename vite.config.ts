@@ -72,18 +72,26 @@ function copyExtensionAssetsPlugin(): Plugin {
           const srcFile = resolve(srcDir, file);
           if (fs.existsSync(srcFile)) {
             const rawContent = fs.readFileSync(srcFile, 'utf-8');
+            const cssContent =
+              target === 'firefox' && file === 'content.css'
+                ? rawContent.replace(/chrome-extension:\/\/__MSG_@@extension_id__\//g, '')
+                : rawContent;
             try {
               if (file.endsWith('.js')) {
                 const minified = transformSync(rawContent, { minify: true, target: 'chrome90' });
                 fs.writeFileSync(resolve(targetDir, file), minified.code, 'utf-8');
               } else if (file.endsWith('.css')) {
-                const minified = transformSync(rawContent, { loader: 'css', minify: true });
+                const minified = transformSync(cssContent, { loader: 'css', minify: true });
                 fs.writeFileSync(resolve(targetDir, file), minified.code, 'utf-8');
               } else {
                 fs.copyFileSync(srcFile, resolve(targetDir, file));
               }
             } catch {
-              fs.copyFileSync(srcFile, resolve(targetDir, file));
+              if (file.endsWith('.css')) {
+                fs.writeFileSync(resolve(targetDir, file), cssContent, 'utf-8');
+              } else {
+                fs.copyFileSync(srcFile, resolve(targetDir, file));
+              }
             }
           }
         }
@@ -124,8 +132,11 @@ function copyExtensionAssetsPlugin(): Plugin {
           targetManifest.browser_specific_settings = {
             gecko: {
               id: 'pw-control@visha.dev',
-              strict_min_version: '128.0',
+              strict_min_version: '140.0',
               data_collection_permissions: { required: ['none'] },
+            },
+            gecko_android: {
+              strict_min_version: '142.0',
             },
           };
         }

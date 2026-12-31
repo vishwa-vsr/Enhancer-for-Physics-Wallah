@@ -2,6 +2,7 @@
 
 const UNINSTALL_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScW98YLIwoVbtv27qBN9e9ECJSoDfJfPEHHZ6EdEL_WLHqCfQ/viewform';
 const OPEN_DPP_TAB_MESSAGE_TYPE = 'PWC_OPEN_DPP_TAB';
+const GET_PLATFORM_MESSAGE_TYPE = 'PWC_GET_PLATFORM';
 const OFFICIAL_PW_HOST_SUFFIXES = ['pw.live', 'penpencil.co', 'penpencil.xyz', 'pwnet.in'];
 const DPP_QUIZ_PATH_RE = /^\/practice(?:-v2)?\/dpp\/[^/]+(?:\/.*)?$/i;
 const DEFAULTS_MIGRATION_FLAG = 'hasMigratedDefaultOnToggles';
@@ -89,10 +90,76 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onInstalle
   });
 }
 
-// Open validated PW interactive DPP quiz URLs in a focused tab next to the sender tab
+let cachedIsAndroid = null;
+
+function isAndroidUserAgent() {
+  return typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '');
+}
+
+function resolveIsAndroid(callback) {
+  if (cachedIsAndroid !== null) {
+    callback(cachedIsAndroid);
+    return true;
+  }
+  const fallback = isAndroidUserAgent();
+  if (
+    typeof chrome === 'undefined' ||
+    !chrome.runtime ||
+    typeof chrome.runtime.getPlatformInfo !== 'function'
+  ) {
+    cachedIsAndroid = fallback;
+    callback(cachedIsAndroid);
+    return true;
+  }
+
+  let settled = false;
+  const finish = (value) => {
+    if (settled) return;
+    settled = true;
+    cachedIsAndroid = value;
+    callback(value);
+  };
+
+  try {
+    const maybePromise = chrome.runtime.getPlatformInfo((info) => {
+      const os = info && info.os;
+      finish(typeof os === 'string' ? os.toLowerCase() === 'android' : fallback);
+    });
+    if (maybePromise && typeof maybePromise.then === 'function') {
+      maybePromise.then(
+        (info) => {
+          const os = info && info.os;
+          finish(typeof os === 'string' ? os.toLowerCase() === 'android' : fallback);
+        },
+        () => finish(fallback),
+      );
+    }
+  } catch {
+    finish(fallback);
+  }
+  return settled;
+}
+
+// Warm platform cache on load so Desktop-site mode on Firefox for Android is detected early
+if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getPlatformInfo === 'function') {
+  resolveIsAndroid(() => {});
+}
+
+// Handle platform detection and open validated PW interactive DPP quiz URLs
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (!message || message.type !== OPEN_DPP_TAB_MESSAGE_TYPE) {
+    if (!message) {
+      return undefined;
+    }
+
+    if (message.type === GET_PLATFORM_MESSAGE_TYPE) {
+      const syncDone = resolveIsAndroid((android) => {
+        sendResponse({ isAndroid: android });
+      });
+      return syncDone ? undefined : true;
+    }
+
+    if (message.type !== OPEN_DPP_TAB_MESSAGE_TYPE) {
       return undefined;
     }
     const senderTab = sender && sender.tab;
@@ -110,17 +177,40 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
     if (typeof senderTab.index === 'number') {
       createProps.index = senderTab.index + 1;
     }
-    if (typeof senderTab.id === 'number') {
+    const isAndroidNow = cachedIsAndroid !== null ? cachedIsAndroid : isAndroidUserAgent();
+    if (!isAndroidNow && typeof senderTab.id === 'number') {
       createProps.openerTabId = senderTab.id;
     }
+
+    const createTabWithoutOpener = () => {
+      const fallbackProps = { ...createProps };
+      delete fallbackProps.openerTabId;
+      try {
+        chrome.tabs.create(fallbackProps, () => {
+          const fallbackErr = chrome.runtime && chrome.runtime.lastError;
+          sendResponse({ ok: !fallbackErr });
+        });
+        return true;
+      } catch {
+        sendResponse({ ok: false });
+        return undefined;
+      }
+    };
 
     try {
       chrome.tabs.create(createProps, () => {
         const err = chrome.runtime && chrome.runtime.lastError;
+        if (err && createProps.openerTabId !== undefined) {
+          createTabWithoutOpener();
+          return;
+        }
         sendResponse({ ok: !err });
       });
       return true;
     } catch {
+      if (createProps.openerTabId !== undefined) {
+        return createTabWithoutOpener();
+      }
       sendResponse({ ok: false });
       return undefined;
     }

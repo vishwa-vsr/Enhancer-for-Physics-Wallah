@@ -135,3 +135,15 @@
   flex-shrink: 0;
   user-select: none;
 }
+
+@media (pointer: coarse) {
+  .stepperBox {
+    height: 36px;
+    width: 112px;
+  }
+
+  .stepperBtn {
+    width: 32px;
+    height: 32px;
+  }
+}

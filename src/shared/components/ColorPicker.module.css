@@ -327,3 +327,29 @@
     animation: none;
   }
 }
+
+@media (pointer: coarse) {
+  .triggerSm {
+    height: 40px;
+  }
+
+  .hueSlider {
+    height: 22px;
+    border-radius: 11px;
+  }
+
+  .hueThumb {
+    width: 20px;
+    height: 20px;
+  }
+
+  .eyedropperBtn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .presetDot {
+    width: 22px;
+    height: 22px;
+  }
+}

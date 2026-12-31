@@ -83,3 +83,35 @@
     transition: none;
   }
 }
+
+:global(html.pwc-android) .actionBtn,
+:global(html.pwc-android) .themeBtn {
+  width: 40px;
+  height: 40px;
+}
+
+:global(html.pwc-android) .masterToggle {
+  transform: none;
+}
+
+:global(html.pwc-android) .brand {
+  gap: 8px;
+  min-width: 0;
+}
+
+:global(html.pwc-android) .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (pointer: coarse) {
+  .actionBtn,
+  .themeBtn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .masterToggle {
+    transform: none;
+  }
+}

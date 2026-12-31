@@ -6,6 +6,7 @@ import {
   sanitizeVolumeBoosterLevel,
 } from '../../../shared/audio';
 import { safeSetSettings, state } from '../../state';
+import { isAndroid } from '../../../shared/platform';
 import { ensureAudioPipelineIfNeeded, getCachedAudioGraph } from '../audio/audio-graph';
 import { syncVolumeBooster } from '../audio/volume-booster';
 import { getOuterPlayerContainer } from '../distractions/elements';
@@ -14,13 +15,72 @@ import { getActiveVideo } from '../video/detector';
 export const VOLUME_BOOST_CONTROL_ID = 'pwc-vb-control';
 export const VOLUME_BOOST_HOST_CLASS = 'pwc-volume-boost-active';
 export const VOLUME_BOOST_DRAGGING_CLASS = 'pwc-vb-dragging';
+export const VOLUME_BOOST_EXPANDED_CLASS = 'pwc-vb-expanded';
 const VOLUME_BOOST_SLIDER_MAX = 1000;
 const VOLUME_BOOST_MIDPOINT = 500;
 const VOLUME_BOOST_STEPS = (VOLUME_BOOSTER_MAX - VOLUME_BOOSTER_MIN) / VOLUME_BOOSTER_STEP;
 
 let boundVideo: HTMLVideoElement | null = null;
+let boundHost: HTMLElement | null = null;
 let isDragging = false;
 let activeDragCleanup: (() => void) | null = null;
+
+function isTouchOrAndroid(): boolean {
+  if (isAndroid()) return true;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  );
+}
+
+function handleHostClick(e: Event): void {
+  if (!isTouchOrAndroid()) return;
+  const target = e.target;
+  if (target instanceof Element && target.closest(`#${VOLUME_BOOST_CONTROL_ID}`)) {
+    return;
+  }
+  if (isDragging) return;
+  e.preventDefault();
+  e.stopPropagation();
+  boundHost?.classList.toggle(VOLUME_BOOST_EXPANDED_CLASS);
+}
+
+function handleDocumentOutsideTap(e: Event): void {
+  if (!isTouchOrAndroid() || isDragging || !boundHost) return;
+  if (!boundHost.classList.contains(VOLUME_BOOST_EXPANDED_CLASS)) return;
+  const target = e.target;
+  if (target instanceof Node && boundHost.contains(target)) return;
+  boundHost.classList.remove(VOLUME_BOOST_EXPANDED_CLASS);
+}
+
+function bindHostListener(host: HTMLElement | null): void {
+  if (boundHost === host) return;
+  if (boundHost) {
+    boundHost.removeEventListener('click', handleHostClick, true);
+  }
+  const hadHost = boundHost !== null;
+  boundHost = host;
+  if (boundHost) {
+    boundHost.addEventListener('click', handleHostClick, true);
+    if (!hadHost) {
+      document.addEventListener('pointerdown', handleDocumentOutsideTap, {
+        capture: true,
+        passive: true,
+      });
+    }
+  } else if (hadHost) {
+    document.removeEventListener('pointerdown', handleDocumentOutsideTap, true);
+  }
+}
+
+export function syncVolumeBoostPlatformState(): void {
+  if (!isTouchOrAndroid()) {
+    document
+      .querySelectorAll<HTMLElement>(`.${VOLUME_BOOST_EXPANDED_CLASS}`)
+      .forEach((el) => el.classList.remove(VOLUME_BOOST_EXPANDED_CLASS));
+  }
+}
 
 export function findVolumeHost(): HTMLElement | null {
   const outer = getOuterPlayerContainer();
@@ -191,11 +251,18 @@ export function isVolumeBoostControlHealthy(): boolean {
 export function removeVolumeBoostControl(): void {
   activeDragCleanup?.();
   clearDraggingState();
+  bindHostListener(null);
   bindVideoListener(null);
   document.getElementById(VOLUME_BOOST_CONTROL_ID)?.remove();
   document
     .querySelectorAll<HTMLElement>(`.${VOLUME_BOOST_HOST_CLASS}`)
-    .forEach((el) => el.classList.remove(VOLUME_BOOST_HOST_CLASS, VOLUME_BOOST_DRAGGING_CLASS));
+    .forEach((el) =>
+      el.classList.remove(
+        VOLUME_BOOST_HOST_CLASS,
+        VOLUME_BOOST_DRAGGING_CLASS,
+        VOLUME_BOOST_EXPANDED_CLASS,
+      ),
+    );
 }
 
 function updateVolumeBoostUI(): void {
@@ -245,6 +312,7 @@ export function injectVolumeBoostControl(): void {
   if (!host) return;
 
   host.classList.add(VOLUME_BOOST_HOST_CLASS);
+  bindHostListener(host);
   bindVideoListener(getActiveVideo());
 
   let control = document.getElementById(VOLUME_BOOST_CONTROL_ID) as HTMLElement | null;

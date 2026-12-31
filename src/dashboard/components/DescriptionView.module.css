@@ -141,3 +141,10 @@
     transition: none;
   }
 }
+
+@media (pointer: coarse) {
+  .checkboxControl {
+    padding: 8px;
+    margin: -8px;
+  }
+}

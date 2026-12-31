@@ -1,4 +1,5 @@
 import { state } from '../../state';
+import { isAndroid } from '../../../shared/platform';
 import { getActiveVideo } from '../video/detector';
 import { getOuterPlayerContainer, triggerPlayerSlot } from '../distractions/elements';
 import { showShortcutBanner } from './player-banner';
@@ -353,7 +354,7 @@ function isNativeSlideBadgeWhite(card: HTMLElement): boolean {
 
 // Inject [ ⤢ ] enlarge-only button onto every slide card in the timeline sidebar
 export function syncTimelineSlideActions(): void {
-  if (!state.extensionEnabled || !state.enableSlideViewer) {
+  if (!state.extensionEnabled || !state.enableSlideViewer || isAndroid()) {
     removeAllSlideActions();
     closeSlideViewer();
     disconnectTimelineWatcher();
@@ -468,6 +469,7 @@ function handleRotate(): void {
 
 // Open the Enlarged Pop-up Modal at a given slide index
 export function openSlideViewer(targetIndex: number, options?: { viaShortcut?: boolean }): void {
+  if (isAndroid()) return;
   openedViaShortcut = Boolean(options?.viaShortcut);
   cachedSlides = queryAllSlideCards();
   if (cachedSlides.length === 0) return;
@@ -498,6 +500,7 @@ export function isSlideLoading(): boolean {
 let timelineSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function scheduleTimelineSlideSync(): void {
+  if (isAndroid()) return;
   syncTimelineSlideActions();
   if (timelineSyncTimer !== null) {
     clearTimeout(timelineSyncTimer);
@@ -523,7 +526,7 @@ export function cancelPendingSlideLoad(): void {
 
 // Jump straight to active slide in fullscreen (even if timeline is closed or slow to render)
 export function openActiveSlideViewer(): void {
-  if (!state.extensionEnabled || !state.enableSlideViewer || isSlideViewerOpen()) return;
+  if (!state.extensionEnabled || !state.enableSlideViewer || isAndroid() || isSlideViewerOpen()) return;
 
   if (isPendingSlideLoad) {
     cancelPendingSlideLoad();

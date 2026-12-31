@@ -301,3 +301,27 @@
     animation: none;
   }
 }
+
+@media (pointer: coarse) {
+  .sliderTrackContainer,
+  .rangeSlider {
+    height: 32px;
+  }
+
+  .rangeSlider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
+  }
+
+  .rangeSlider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .settingsToggleBtn,
+  .resetSpeedBtn {
+    width: 36px;
+    height: 36px;
+  }
+}

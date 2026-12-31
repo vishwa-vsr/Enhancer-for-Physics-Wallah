@@ -28,6 +28,7 @@ import { injectSkipSilenceButton, updateSkipSilenceUI } from './modules/ui/silen
 import {
   injectVolumeBoostControl,
   removeVolumeBoostControl,
+  syncVolumeBoostPlatformState,
 } from './modules/ui/volume-boost-hud';
 import {
   ssInit,
@@ -56,6 +57,9 @@ import {
   initWakeupTriggers,
 } from './modules/dom/observer';
 import { initAutoHide, syncAutoHide } from './modules/ui/autohide';
+import {
+  removeAllSlideActions,
+} from './modules/ui/slide-viewer';
 import { initVolumeScroll } from './modules/video/volume-scroll';
 import { handlePromoAds } from './modules/distractions/promo-skipper';
 import {
@@ -65,6 +69,12 @@ import {
 } from './modules/distractions/poll-blocker';
 import { hideVolumeHudImmediately } from './modules/ui/volume-hud';
 import { isPwNotesViewerPath } from '../shared/pdf';
+import {
+  ANDROID_HTML_CLASS,
+  initPlatformDetection,
+  isAndroidUserAgent,
+  onPlatformDetected,
+} from '../shared/platform';
 import { syncNativePdfViewer } from './modules/pdf/native-pdf-viewer';
 import { syncOpenDppNewTab } from './modules/dpp/open-dpp-new-tab';
 import { syncPwDarkMode } from './modules/ui/dark-mode';
@@ -371,6 +381,22 @@ function bootPlayerFeatures(applyInitialImmediately = false): void {
     syncThinProgressBar();
   });
   window.addEventListener('resize', throttledMonitor);
+
+  // 7. Re-sync platform-gated features if async getPlatformInfo() flips Android detection
+  // (e.g. Firefox Android "Desktop site" mode spoofing the UA string)
+  onPlatformDetected((android) => {
+    if (android) {
+      cancelSpaceHold();
+      cancelPendingSlideLoad();
+      closeSlideViewer({ closeSidebar: true });
+      removeAllSlideActions();
+      hideVolumeHudImmediately();
+    }
+    syncTimelineSlideActions();
+    syncAutoHide();
+    applyAlwaysExpandState();
+    syncVolumeBoostPlatformState();
+  });
 }
 
 function initNotesOnlyMode(watchNavigation: boolean): void {
@@ -410,6 +436,11 @@ function initNotesOnlyMode(watchNavigation: boolean): void {
 
 // Entry point initialization
 function init(): void {
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.toggle(ANDROID_HTML_CLASS, isAndroidUserAgent());
+  }
+  void initPlatformDetection();
+
   const hasVideo = Boolean(document.querySelector('video'));
   const onNotesViewer = isPwNotesViewerPath(window.location.pathname);
 

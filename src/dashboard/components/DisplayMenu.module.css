@@ -229,3 +229,10 @@
     transition: none;
   }
 }
+
+@media (pointer: coarse) {
+  .triggerBtn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+}

@@ -1,11 +1,13 @@
 import { signal } from '@preact/signals';
+import { isAndroid, onPlatformDetected } from './platform';
 import { loadSettings, saveSetting, onSettingsChanged } from './storage';
 
 export const showDashboardScrollbars = signal<boolean>(true);
 export const showPopupScrollbar = signal<boolean>(true);
 
 export function applyDashboardScrollbars(show: boolean): void {
-  if (show) {
+  const effectiveShow = isAndroid() ? true : show;
+  if (effectiveShow) {
     document.body.classList.add('show-dashboard-scrollbars');
     document.body.classList.remove('hide-dashboard-scrollbars');
   } else {
@@ -15,7 +17,8 @@ export function applyDashboardScrollbars(show: boolean): void {
 }
 
 export function applyPopupScrollbar(show: boolean): void {
-  if (show) {
+  const effectiveShow = isAndroid() ? true : show;
+  if (effectiveShow) {
     document.body.classList.add('show-popup-scrollbar');
     document.body.classList.remove('hide-popup-scrollbar');
   } else {
@@ -33,6 +36,10 @@ export async function initDashboardScrollbars(): Promise<void> {
   const popupShow = settings.showPopupScrollbar ?? true;
   showPopupScrollbar.value = popupShow;
 
+  onPlatformDetected(() => {
+    applyDashboardScrollbars(showDashboardScrollbars.value);
+  });
+
   onSettingsChanged((changes) => {
     if (changes.showDashboardScrollbars !== undefined) {
       showDashboardScrollbars.value = changes.showDashboardScrollbars;
@@ -49,6 +56,10 @@ export async function initPopupScrollbars(): Promise<void> {
   const show = settings.showPopupScrollbar ?? true;
   showPopupScrollbar.value = show;
   applyPopupScrollbar(show);
+
+  onPlatformDetected(() => {
+    applyPopupScrollbar(showPopupScrollbar.value);
+  });
 
   onSettingsChanged((changes) => {
     if (changes.showPopupScrollbar !== undefined) {

@@ -60,3 +60,25 @@
   line-height: 1.35;
   margin-top: 1px;
 }
+
+.featureRowDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.featureRowDisabled:hover {
+  background-color: var(--card-main-bg, var(--bg-card));
+}
+
+.desktopOnlyBadge {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  background: var(--bg-control);
+  padding: 4px 7px;
+  border-radius: var(--radius-sm, 6px);
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}

@@ -86,3 +86,11 @@
     transition: none;
   }
 }
+
+@media (pointer: coarse) {
+  .switch::after {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+}

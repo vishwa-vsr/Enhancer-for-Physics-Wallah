@@ -212,6 +212,17 @@
   }
 }
 
+@media (pointer: coarse) {
+  .boosterTicksRow {
+    height: 26px;
+    margin-top: 6px;
+  }
+
+  .boosterTickLabel {
+    padding: 4px 2px;
+  }
+}
+
 .ssTimeSavedValue {
   font-family: 'Inter', var(--font-sans);
   font-size: var(--font-size-md);

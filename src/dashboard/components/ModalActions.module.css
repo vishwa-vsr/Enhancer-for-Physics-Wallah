@@ -99,3 +99,10 @@
     padding: 0 12px;
   }
 }
+
+@media (pointer: coarse) {
+  .cancelBtn,
+  .submitBtn {
+    min-height: 40px;
+  }
+}

@@ -15,6 +15,7 @@ import { ColorPicker } from '@shared/components/ColorPicker';
 import { Toggle } from '@shared/components/Toggle';
 import { ConfirmDeleteButton } from '@shared/components/ConfirmDeleteButton';
 import { ResetIcon } from '@shared/components/ResetIcon';
+import { useIsAndroid } from '@shared/components/useIsAndroid';
 import { getAlphaColor } from '@shared/theme';
 import {
   showDashboardScrollbars,
@@ -242,6 +243,7 @@ function formatBytes(bytes: number): string {
 }
 
 export const SettingsView = () => {
+  const isAndroid = useIsAndroid();
   const [newLabelName, setNewLabelName] = useState('');
   const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[0]);
   const [labelError, setLabelError] = useState('');
@@ -273,12 +275,43 @@ export const SettingsView = () => {
 
   useEffect(() => {
     const measureStorage = () => {
-      if (typeof chrome !== 'undefined' && chrome.storage?.local?.getBytesInUse) {
-        chrome.storage.local.getBytesInUse(null, (bytes) => {
-          setStorageBytes(bytes || 0);
-        });
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
         if (chrome.storage.local.QUOTA_BYTES) {
           setStorageQuota(chrome.storage.local.QUOTA_BYTES);
+        }
+        if (chrome.storage.local.getBytesInUse) {
+          chrome.storage.local.getBytesInUse(null, (bytes) => {
+            setStorageBytes(bytes || 0);
+          });
+        } else {
+          let settled = false;
+          const updateBytes = (all: unknown) => {
+            if (settled) return;
+            settled = true;
+            try {
+              setStorageBytes(new Blob([JSON.stringify(all || {})]).size);
+            } catch {
+              setStorageBytes(0);
+            }
+          };
+          try {
+            const maybePromise: unknown = chrome.storage.local.get(null, (all) => {
+              updateBytes(all);
+            });
+            if (
+              maybePromise &&
+              typeof (maybePromise as { then?: unknown }).then === 'function'
+            ) {
+              (maybePromise as Promise<unknown>).then(updateBytes, () => {
+                if (!settled) {
+                  settled = true;
+                  setStorageBytes(0);
+                }
+              });
+            }
+          } catch {
+            setStorageBytes(0);
+          }
         }
       } else {
         try {
@@ -378,20 +411,40 @@ export const SettingsView = () => {
             </div>
 
             <div class={styles.appearanceRow}>
-              <div class={styles.settingBox}>
-                <span class={styles.settingLabel}>Dashboard Scrollbar</span>
+              <div
+                class={`${styles.settingBox} ${isAndroid ? styles.settingBoxDisabled : ''}`}
+                aria-disabled={isAndroid ? 'true' : undefined}
+              >
+                <div class={styles.settingLabelStack}>
+                  <span class={styles.settingLabel}>Dashboard Scrollbar</span>
+                  {isAndroid && <span class={styles.desktopOnlyNote}>Desktop only</span>}
+                </div>
                 <Toggle
-                  checked={showDashboardScrollbars.value}
-                  onChange={(val) => toggleDashboardScrollbars(val)}
+                  checked={isAndroid ? false : showDashboardScrollbars.value}
+                  disabled={isAndroid}
+                  onChange={(val) => {
+                    if (isAndroid) return;
+                    toggleDashboardScrollbars(val);
+                  }}
                   ariaLabel="Toggle Dashboard Scrollbar"
                 />
               </div>
 
-              <div class={styles.settingBox}>
-                <span class={styles.settingLabel}>Popup Scrollbar</span>
+              <div
+                class={`${styles.settingBox} ${isAndroid ? styles.settingBoxDisabled : ''}`}
+                aria-disabled={isAndroid ? 'true' : undefined}
+              >
+                <div class={styles.settingLabelStack}>
+                  <span class={styles.settingLabel}>Popup Scrollbar</span>
+                  {isAndroid && <span class={styles.desktopOnlyNote}>Desktop only</span>}
+                </div>
                 <Toggle
-                  checked={showPopupScrollbar.value}
-                  onChange={(val) => togglePopupScrollbar(val)}
+                  checked={isAndroid ? false : showPopupScrollbar.value}
+                  disabled={isAndroid}
+                  onChange={(val) => {
+                    if (isAndroid) return;
+                    togglePopupScrollbar(val);
+                  }}
                   ariaLabel="Toggle Popup Scrollbar"
                 />
               </div>

@@ -305,6 +305,32 @@
   background-color: var(--card-sub-bg-hover, var(--bg-control-hover));
 }
 
+.hudFooterRowDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hudFooterRowDisabled:hover {
+  background-color: var(--card-sub-bg, var(--bg-control));
+}
+
+.hudFooterRowDisabled .hudFooterTitle {
+  cursor: not-allowed;
+}
+
+.desktopOnlyBadge {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  background: var(--card-sub-control-bg, var(--bg-card));
+  padding: 4px 7px;
+  border-radius: var(--radius-sm, 6px);
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+
 .hudFooterTitle {
   font-size: var(--font-size-base);
   font-weight: 500;
@@ -373,5 +399,21 @@
   .hotkeysEditor {
     transition: none;
     animation: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .ticksRow {
+    height: 24px;
+    margin-top: 6px;
+  }
+
+  .tickLabel {
+    padding: 4px 2px;
+  }
+
+  .snapResetDefaultsBtn {
+    min-height: 32px;
+    padding: 6px 10px;
   }
 }

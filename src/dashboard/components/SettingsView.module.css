@@ -97,6 +97,30 @@
   overflow-wrap: break-word;
 }
 
+.settingLabelStack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settingBoxDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settingBoxDisabled:hover {
+  background-color: var(--bg-control);
+}
+
+.desktopOnlyNote {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.2;
+  user-select: none;
+}
+
 /* Study Labels Grid & Modern Tag Styling */
 .labelsGrid {
   display: flex;

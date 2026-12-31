@@ -9,6 +9,7 @@ import {
 } from '../video/controller';
 import { isUserTyping } from './keyboard';
 import { HOLD_SPEED_SPACE_KEY, isHoldSpeedKeyEvent } from '../../../shared/shortcuts';
+import { isAndroid } from '../../../shared/platform';
 
 export const NATIVE_HOLD_SPEED = 2.0;
 export const NATIVE_HOLD_DELAY_MS = 400;
@@ -147,7 +148,7 @@ export function initSpaceHold(): void {
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (!state.extensionEnabled || e.isComposing || !hasActiveVideoPlayer()) return;
+      if (!state.extensionEnabled || isAndroid() || e.isComposing || !hasActiveVideoPlayer()) return;
       if (!matchesHoldKey(e)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Shift+<key> stays reserved for Shift-based shortcuts (e.g. Slide Viewer)
@@ -189,6 +190,12 @@ export function initSpaceHold(): void {
   document.addEventListener(
     'keyup',
     (e: KeyboardEvent) => {
+      if (isAndroid()) {
+        if (spaceKeyDownIntercepted || isHoldingSpace || spacePressTimer) {
+          cancelSpaceHold();
+        }
+        return;
+      }
       if (!matchesHoldKey(e)) return;
       if (!spaceKeyDownIntercepted && !isHoldingSpace && !spacePressTimer) return;
       if (!state.extensionEnabled && !isHoldingSpace && !spacePressTimer) return;

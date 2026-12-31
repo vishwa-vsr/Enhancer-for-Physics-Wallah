@@ -294,3 +294,16 @@
     animation: none;
   }
 }
+
+@media (pointer: coarse) {
+  .triggerSm {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .optionItem,
+  .optionItemSm {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+}

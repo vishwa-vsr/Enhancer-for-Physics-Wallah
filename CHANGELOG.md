@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **Firefox for Android Support (Phones & Tablets)**: Added Android support to the same Firefox Add-ons package (Firefox 140+ on desktop, Firefox 142+ on Android), including reliable Android detection even when Firefox's **Desktop site** mode is turned on.
 - **Hide Player Controls ([#86](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/86))**: Added switches under **Focus → Distraction Cleaners** to hide Play/Pause, Rewind 10s, Fast Forward 10s, and Volume.
 - **Recommended Tags**: Added **Recommended** tags with short hover tips on **Hide 'Ask AI'**, **Hide Settings Icon**, and **Hide Study Notes** under **Focus → Distraction Cleaners**.
 - **Remove Dark Overlay ([#58](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/58))**: Added a switch under **Player → Extra Controls** (off by default) to lighten or clear the dark top and bottom edges on videos (`0%`–`100%`, starts at `30%`).
@@ -18,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **Android Layout & Touch Controls**: Made the popup fill Android phone and tablet screens (while keeping the fixed `375×500` box on computers), enlarged touch targets across the popup, Study Planner, and video sliders, kept the Study Planner sidebar as a slide-out menu on sideways phones, made tapping the speed badge and speaker button open/close their sliders (and close when tapping outside) without popping up the phone keyboard, and broadened the Android backup picker so `.json` files stay visible.
+- **Desktop-Only Features on Android**: Dimmed and locked off **Auto-Hide Controls & Cursor**, **Keyboard Shortcuts** (including Quick Exit), **Hold Space/Key to Speed Up**, **Scroll to Adjust Speed & Volume**, **Timeline Slide Viewer**, and **Scrollbar Styling** on Android devices without changing your saved computer settings. **Instant Hide Button**, **Native Browser PDF Viewer**, **Auto-Pause**, and PW's own press-and-hold 2x gesture stay enabled on Android.
 - **New Default-ON Features**: Turned on **Constant Video Quality (720p)**, **Hold Space to Speed Up**, **Scroll to Adjust Volume**, **Native Browser PDF Viewer**, **Open DPP in New Tab**, and **Instant Hide Button** by default for new installs. Existing users keep their current settings on update. (**PW Dark Mode** stays off while in Beta.)
 - **Time Display ([#75](https://github.com/vishwa-vsr/Enhancer-for-Physics-Wallah/issues/75))**: Merged **Lecture Finish Time** and **Hide Time Display** into one **Time Display** menu and on/off switch under **Player → Smart Lecture Tools** (six presets, starts on `Default + Simple`, or switch off to leave PW's time row alone). Finish time moved to the bottom-left at the same size as the rest of the time row. Click it to cycle through the five visible presets, and narrow windows shrink the text so nothing gets cut off. On live classes, `Simple` and `Detailed` keep PW's time, falling behind shows `| -Xm behind` next to **Go Live**, `None` hides the red dot and **Go Live** too, and hovering lights up the time as one strip. Old settings and backups convert automatically.
 - **PW Tools Card**: Put **Native Browser PDF Viewer**, **Open DPP in New Tab**, and **PW Dark Mode** in a new **PW Tools** card under **Player**.
@@ -33,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- **Firefox & Android Compatibility Fixes**: Fixed the bundled Inter font path in Firefox builds, stopped **Open DPP in New Tab** from failing on Firefox for Android when `openerTabId` is unsupported (with a safe retry), stopped desktop-only scrollbar-hiding rules from applying on Android, and fixed the Study Planner storage meter fallback so it reports actual saved size instead of `0 B` when `getBytesInUse` is unavailable.
 - **Safety Tests**: Updated the page-watcher order check to read actual code instead of comments, fixed the test counter labels, and added tests for poll dismissal, timeline sync cancellation, per-file timer limits, rule-skip bans, `vite.config.ts` types, and rule file paths.
 - **Checklist Expand Bug**: Clicking the text on a checklist line now expands or collapses the note instead of checking it off. Clicking the square still checks it off.
 

@@ -678,3 +678,57 @@
     transition: none;
   }
 }
+
+@media (max-width: 960px) and (max-height: 520px) {
+  .pinnedHeader {
+    padding: 10px 16px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .viewTitle {
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .scrollArea {
+    padding: 6px 16px 20px 16px;
+  }
+
+  .scrollAreaBoard {
+    padding: 6px 0 0 0;
+  }
+
+  .boardContainer {
+    padding-left: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+:global(html.pwc-android) .dashboardContainer {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) {
+  .sidebarToggleBtn,
+  .themeToggleBtn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .feedbackBtn,
+  .addTaskBtn {
+    min-height: 38px;
+  }
+
+  .rescheduleBtn {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+}

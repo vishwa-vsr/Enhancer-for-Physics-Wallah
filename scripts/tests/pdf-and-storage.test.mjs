@@ -446,3 +446,183 @@ test('new default-ON toggles apply to fresh installs while background update mig
     assert.equal(key in laterUpdate.store, false, `Later update must not force ${key} to false`);
   }
 });
+
+test('background PWC_GET_PLATFORM detects Android via getPlatformInfo and omits/retries openerTabId', async () => {
+  const bgSource = fs.readFileSync(path.join(rootDir, 'src/background.js'), 'utf8');
+  const dppUrl = 'https://www.pw.live/practice-v2/dpp/6a1ade3101248195ba4cc4db?type=Start';
+
+  function loadBg({ os, getPlatformInfoMode = 'callback', userAgent = 'Mozilla/5.0 (Windows NT 10.0)', onCreate } = {}) {
+    let messageListener = null;
+    const createdTabs = [];
+    const mockChrome = {
+      runtime: {
+        lastError: null,
+        onInstalled: { addListener() {} },
+        onMessage: {
+          addListener(fn) {
+            messageListener = fn;
+          },
+        },
+        ...(getPlatformInfoMode !== 'missing'
+          ? {
+              getPlatformInfo(cb) {
+                if (getPlatformInfoMode === 'promise') {
+                  return Promise.resolve({ os });
+                }
+                if (cb) cb({ os });
+                return undefined;
+              },
+            }
+          : {}),
+      },
+      tabs: {
+        create(props, cb) {
+          createdTabs.push(props);
+          if (onCreate) {
+            onCreate(props, cb, mockChrome);
+            return;
+          }
+          if (cb) cb();
+        },
+      },
+    };
+    const mockNav = { userAgent };
+    new Function('chrome', 'navigator', bgSource)(mockChrome, mockNav);
+    assert.equal(typeof messageListener, 'function');
+    return { messageListener, createdTabs, mockChrome };
+  }
+
+  // 1. Desktop-site spoofed UA still detected as Android via callback getPlatformInfo
+  const androidBg = loadBg({ os: 'android' });
+  let platformRes = null;
+  androidBg.messageListener({ type: 'PWC_GET_PLATFORM' }, {}, (res) => {
+    platformRes = res;
+  });
+  assert.deepEqual(platformRes, { isAndroid: true });
+
+  // Android omits openerTabId when creating DPP tab
+  let dppRes = null;
+  androidBg.messageListener(
+    { type: 'PWC_OPEN_DPP_TAB', url: dppUrl },
+    { tab: { id: 7, index: 2 } },
+    (res) => {
+      dppRes = res;
+    },
+  );
+  assert.deepEqual(androidBg.createdTabs, [{ url: dppUrl, active: true, index: 3 }]);
+  assert.deepEqual(dppRes, { ok: true });
+
+  // 2. Promise-only getPlatformInfo works and returns async true
+  const promiseAndroidBg = loadBg({ os: 'android', getPlatformInfoMode: 'promise' });
+  const asyncRes = await new Promise((resolve) => {
+    const keepOpen = promiseAndroidBg.messageListener({ type: 'PWC_GET_PLATFORM' }, {}, resolve);
+    assert.equal(keepOpen, true);
+  });
+  assert.deepEqual(asyncRes, { isAndroid: true });
+
+  // 3. Missing getPlatformInfo falls back to navigator.userAgent
+  const uaFallbackBg = loadBg({
+    getPlatformInfoMode: 'missing',
+    userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:142.0) Gecko/142.0 Firefox/142.0',
+  });
+  let uaRes = null;
+  uaFallbackBg.messageListener({ type: 'PWC_GET_PLATFORM' }, {}, (res) => {
+    uaRes = res;
+  });
+  assert.deepEqual(uaRes, { isAndroid: true });
+
+  // 4. Retry without openerTabId when tabs.create fails with runtime.lastError
+  const retryErrBg = loadBg({
+    os: 'win',
+    onCreate(props, cb, mockChrome) {
+      if (props.openerTabId !== undefined) {
+        mockChrome.runtime.lastError = { message: 'Property openerTabId is unsupported' };
+        cb();
+        mockChrome.runtime.lastError = null;
+      } else {
+        mockChrome.runtime.lastError = null;
+        cb();
+      }
+    },
+  });
+  let retryErrRes = null;
+  retryErrBg.messageListener(
+    { type: 'PWC_OPEN_DPP_TAB', url: dppUrl },
+    { tab: { id: 9, index: 1 } },
+    (res) => {
+      retryErrRes = res;
+    },
+  );
+  assert.deepEqual(retryErrBg.createdTabs, [
+    { url: dppUrl, active: true, index: 2, openerTabId: 9 },
+    { url: dppUrl, active: true, index: 2 },
+  ]);
+  assert.deepEqual(retryErrRes, { ok: true });
+
+  // 5. Retry without openerTabId when tabs.create throws synchronously
+  const retryThrowBg = loadBg({
+    os: 'win',
+    onCreate(props, cb) {
+      if (props.openerTabId !== undefined) {
+        throw new Error('Property openerTabId is unsupported');
+      }
+      cb();
+    },
+  });
+  let retryThrowRes = null;
+  retryThrowBg.messageListener(
+    { type: 'PWC_OPEN_DPP_TAB', url: dppUrl },
+    { tab: { id: 11, index: 0 } },
+    (res) => {
+      retryThrowRes = res;
+    },
+  );
+  assert.deepEqual(retryThrowBg.createdTabs, [
+    { url: dppUrl, active: true, index: 1, openerTabId: 11 },
+    { url: dppUrl, active: true, index: 1 },
+  ]);
+  assert.deepEqual(retryThrowRes, { ok: true });
+});
+
+test('shared platform helper syncs pwc-android class and notifies listeners on async flip', async () => {
+  const { dom } = createDom('<!doctype html><html><body></body></html>');
+  const mockChrome = {
+    runtime: {
+      lastError: null,
+      sendMessage(msg, cb) {
+        assert.equal(msg.type, 'PWC_GET_PLATFORM');
+        if (cb) {
+          Promise.resolve().then(() => cb({ isAndroid: true }));
+        }
+      },
+    },
+  };
+
+  await withJsdomGlobals(
+    dom,
+    {
+      chrome: mockChrome,
+      navigator: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:142.0) Gecko/20100101 Firefox/142.0' },
+    },
+    async () => {
+      const platform = loadCjs('src/shared/platform.ts');
+      assert.equal(platform.GET_PLATFORM_MESSAGE_TYPE, 'PWC_GET_PLATFORM');
+      assert.equal(platform.ANDROID_HTML_CLASS, 'pwc-android');
+      assert.equal(platform.isAndroidUserAgent(), false);
+      assert.equal(platform.isAndroid(), false);
+
+      const events = [];
+      const unsubscribe = platform.onPlatformDetected((val) => events.push(val));
+
+      const resolved = await platform.initPlatformDetection();
+      assert.equal(resolved, true);
+      assert.equal(platform.isAndroid(), true);
+      assert.equal(dom.window.document.documentElement.classList.contains('pwc-android'), true);
+      assert.deepEqual(events, [true]);
+
+      unsubscribe();
+      assert.equal(await platform.initPlatformDetection(), true);
+      assert.deepEqual(events, [true]);
+    },
+  );
+});

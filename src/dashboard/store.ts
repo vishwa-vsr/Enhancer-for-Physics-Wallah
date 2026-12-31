@@ -36,8 +36,8 @@ export const displaySettings = signal<Record<string, ViewDisplaySettings>>({});
 export const collapsedGroups = signal<Record<string, string[]>>({});
 
 const SIDEBAR_COLLAPSED_KEY = 'pw_sidebar_collapsed';
-const MOBILE_QUERY = '(max-width: 640px)';
-const MEDIUM_QUERY = '(min-width: 641px) and (max-width: 1023px)';
+export const MOBILE_QUERY = '(max-width: 640px), (max-width: 960px) and (max-height: 520px)';
+export const MEDIUM_QUERY = '(min-width: 641px) and (max-width: 1023px)';
 
 export type ViewportMode = 'mobile' | 'medium' | 'desktop';
 

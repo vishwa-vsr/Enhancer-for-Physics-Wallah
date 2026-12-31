@@ -7,6 +7,7 @@ import { SelectDropdown } from '@shared/components/SelectDropdown';
 import { ColorPicker } from '@shared/components/ColorPicker';
 import { CollapsibleSubOption } from '@shared/components/CollapsibleSubOption';
 import { ResetIcon } from '@shared/components/ResetIcon';
+import { useIsAndroid } from '@shared/components/useIsAndroid';
 import { THIN_BAR_COLOR_PRESETS, THIN_BAR_MAX_HEIGHT, THIN_BAR_MIN_HEIGHT } from '@shared/colors';
 import {
   DARK_OVERLAY_MAX_OPACITY,
@@ -117,6 +118,7 @@ function resolveSliderSpeed(
 type SpeedKeyType = 'keySpeedUp' | 'keySlowDown' | 'keyReset';
 
 export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
+  const isAndroid = useIsAndroid();
   const [editorOpen, setEditorOpen] = useState(false);
   const [hotkeyNotice, setHotkeyNotice] = useState<string | null>(null);
   const [holdKeyNotice, setHoldKeyNotice] = useState<string | null>(null);
@@ -506,41 +508,59 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
               />
             </div>
 
-            <div class={styles.hudFooterRow}>
+            <div
+              class={`${styles.hudFooterRow} ${isAndroid ? styles.hudFooterRowDisabled : ''}`}
+              aria-disabled={isAndroid ? 'true' : undefined}
+            >
               <label
                 class={styles.hudFooterTitle}
-                onClick={() => {
-                  speedScrollEnabled.value = !speedScrollEnabled.value;
-                  saveSetting('speedScrollEnabled', speedScrollEnabled.value);
-                }}
+                onClick={
+                  isAndroid
+                    ? undefined
+                    : () => {
+                        speedScrollEnabled.value = !speedScrollEnabled.value;
+                        saveSetting('speedScrollEnabled', speedScrollEnabled.value);
+                      }
+                }
               >
                 Scroll to Adjust Speed
               </label>
-              <Toggle
-                checked={speedScrollEnabled.value}
-                onChange={(v) => {
-                  speedScrollEnabled.value = v;
-                  saveSetting('speedScrollEnabled', v);
-                }}
-                ariaLabel="Toggle Scroll to Adjust Speed"
-              />
+              <div class={shared.rowControls}>
+                {isAndroid && <span class={styles.desktopOnlyBadge}>Desktop only</span>}
+                <Toggle
+                  checked={isAndroid ? false : speedScrollEnabled.value}
+                  disabled={isAndroid}
+                  onChange={(v) => {
+                    if (isAndroid) return;
+                    speedScrollEnabled.value = v;
+                    saveSetting('speedScrollEnabled', v);
+                  }}
+                  ariaLabel="Toggle Scroll to Adjust Speed"
+                />
+              </div>
             </div>
           </div>
         </CollapsibleSubOption>
 
         <div class={styles.hudExtras}>
           <div class={shared.settingRowGroup}>
-            <FeatureRow label="Speed Keyboard Shortcuts">
+            <FeatureRow
+              label="Speed Keyboard Shortcuts"
+              disabled={isAndroid}
+              desktopOnly={isAndroid}
+            >
               <Toggle
-                checked={enableHotkeys.value}
+                checked={isAndroid ? false : enableHotkeys.value}
+                disabled={isAndroid}
                 onChange={(v) => {
+                  if (isAndroid) return;
                   enableHotkeys.value = v;
                   saveSetting('enableHotkeys', v);
                 }}
                 ariaLabel="Toggle Speed Keyboard Shortcuts"
               />
             </FeatureRow>
-            <CollapsibleSubOption isOpen={enableHotkeys.value}>
+            <CollapsibleSubOption isOpen={!isAndroid && enableHotkeys.value}>
               <div class={styles.hotkeysEditor}>
                 <div class={styles.inputRow}>
                   <span class={styles.inputLabel}>Speed Up</span>
@@ -594,17 +614,23 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           </div>
 
           <div class={shared.settingRowGroup}>
-            <FeatureRow label={`Hold ${formatHoldSpeedKey(holdSpeedKey.value)} to Speed Up`}>
+            <FeatureRow
+              label={`Hold ${formatHoldSpeedKey(holdSpeedKey.value)} to Speed Up`}
+              disabled={isAndroid}
+              desktopOnly={isAndroid}
+            >
               <Toggle
-                checked={holdSpaceSpeedUp.value}
+                checked={isAndroid ? false : holdSpaceSpeedUp.value}
+                disabled={isAndroid}
                 onChange={(v) => {
+                  if (isAndroid) return;
                   holdSpaceSpeedUp.value = v;
                   saveSetting('holdSpaceSpeedUp', v);
                 }}
                 ariaLabel="Toggle Hold to Speed Up"
               />
             </FeatureRow>
-            <CollapsibleSubOption isOpen={holdSpaceSpeedUp.value}>
+            <CollapsibleSubOption isOpen={!isAndroid && holdSpaceSpeedUp.value}>
               <div class={shared.featureConfigRow}>
                 <span class={shared.configLabel}>Hold Key</span>
                 <div class={styles.holdKeyInputWrap}>
@@ -758,8 +784,10 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
           label="Timeline Slide Viewer (Fullscreen)"
           sig={enableSlideViewer}
           settingKey="enableSlideViewer"
+          disabled={isAndroid}
+          desktopOnly={isAndroid}
         />
-        <CollapsibleSubOption isOpen={enableSlideViewer.value}>
+        <CollapsibleSubOption isOpen={!isAndroid && enableSlideViewer.value}>
           <div class={shared.featureConfigRow}>
             <span class={shared.configLabel}>Current Slide in Fullscreen</span>
             <div class={shared.rowControls}>
@@ -806,8 +834,10 @@ export function SpeedTab({ layout = 'popup' }: SettingsTabProps) {
             label="Scroll to Adjust Volume"
             sig={volumeScrollEnabled}
             settingKey="volumeScrollEnabled"
+            disabled={isAndroid}
+            desktopOnly={isAndroid}
           />
-          <CollapsibleSubOption isOpen={volumeScrollEnabled.value}>
+          <CollapsibleSubOption isOpen={!isAndroid && volumeScrollEnabled.value}>
             <div class={shared.featureConfigRow}>
               <span class={shared.configLabel}>Mouse Sensy</span>
               <Stepper

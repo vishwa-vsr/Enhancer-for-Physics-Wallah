@@ -352,3 +352,25 @@
     transition: none;
   }
 }
+
+@media (pointer: coarse) {
+  .iconBtn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .navBtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dayCell {
+    max-width: 38px;
+    height: 38px;
+  }
+
+  .footerBtn {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+}

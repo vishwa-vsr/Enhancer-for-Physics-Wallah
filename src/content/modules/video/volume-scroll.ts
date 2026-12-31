@@ -1,4 +1,5 @@
 import { state } from '../../state';
+import { isAndroid } from '../../../shared/platform';
 import { getActiveVideo } from './detector';
 import { getOuterPlayerContainer } from '../distractions/elements';
 import { showVolumeHud } from '../ui/volume-hud';
@@ -60,8 +61,8 @@ function applyVolumeAdjustment(video: HTMLVideoElement, deltaPercent: number): v
 }
 
 function handleWheel(event: WheelEvent): void {
-  // 1. Guard: feature must be enabled
-  if (!state.extensionEnabled || !state.volumeScrollEnabled) {
+  // 1. Guard: feature must be enabled and not on Android (desktop wheel-only control)
+  if (!state.extensionEnabled || isAndroid() || !state.volumeScrollEnabled) {
     return;
   }
 

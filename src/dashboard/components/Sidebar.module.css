@@ -556,7 +556,7 @@
     visibility 0s linear 0s;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 960px) and (max-height: 520px) {
   .sidebar {
     position: fixed;
     top: 0;
@@ -583,6 +583,26 @@
     transition:
       transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
       visibility 0s linear 0s;
+  }
+}
+
+@media (pointer: coarse) {
+  .navItem,
+  .subjectItem,
+  .chapterItem,
+  .settingsBtn {
+    min-height: 40px;
+  }
+
+  .addBtnSmall,
+  .subjectMenuBtn,
+  .chapterMenuBtn {
+    min-inline-size: 36px;
+    min-block-size: 36px;
+  }
+
+  .addChapterRowBtn {
+    min-height: 36px;
   }
 }
 
